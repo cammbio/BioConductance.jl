@@ -5,7 +5,7 @@ using NamedArrays
 using Statistics
 include("genetic_codes.jl")
 
-#Methode, welche ausgibt, ob zwei RNA-Sequenzen sich in nur eine Base unterscheiden
+
 function is_punct_mutation(rna_seq_1::LongRNA{2}, rna_seq_2::LongRNA{2})
     #length(rna_seq_1) == length(rna_seq_2) && rna_seq_1 ≠ rna_seq_2 && occursin(ApproximateSearchQuery(rna_seq_1), 1, rna_seq_2)
     mutations = 0
@@ -29,7 +29,7 @@ function is_punct_mutation(rna_seq_1::LongRNA{2}, rna_seq_2::LongRNA{2})
     end
 end
 
-#Gewichtetabelle für Punktmutationen
+
 normalized_weights = NamedArray(
     [
         0 0.6 0.6 0.6;
@@ -49,7 +49,7 @@ normalized_weights = NamedArray(
     ("from", "to", "position")
 )
 
-#Gewichtetabelle für Punktmutationen
+
 opt_evolalg_weights = NamedArray(
     [
     0 0.003 0.005 0.002
@@ -70,18 +70,16 @@ opt_evolalg_weights = NamedArray(
 )
 
 #TODO for all following functions
-# Change all parameter to position-arguments -> muss aber auch nicht sein
-
-#Funktion, welche das Punktmutationsgewicht ausgibt
+# Change all parameter to position-arguments
 function get_punct_mutation_weight(;from::RNA, to::RNA, position::Int, weight_table::NamedArray)
 
     #println(weight_table[from, to, position])
     weight_table[from,to, position]
 end
 
-#get_punct_mutation_weight(from=RNA_A, to= RNA_C, position=3, weight_table=opt_evolalg_weights)
+get_punct_mutation_weight(from=RNA_A, to= RNA_C, position=3, weight_table=opt_evolalg_weights)
 
-#Folgender Abschnitt war wichtig für das Stambukpaper -> muss eventuell noch aufgeräumt und entfernt werden
+
 function get_codons_of_amino_acid(;amino_acid::AminoAcid, aa_order::NamedArray=sgc.aa_order)
     names(aa_order,1)[aa_order .== amino_acid]
 

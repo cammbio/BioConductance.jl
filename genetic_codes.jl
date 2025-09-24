@@ -22,7 +22,7 @@ sgc = NamedArray(
 )
 =#
 
-#Struct für einen Genetischen Code
+
 mutable struct GeneticCode
     aa_order::NamedArray
 
@@ -41,11 +41,11 @@ mutable struct GeneticCode
     end
 end
 
-#Globale Variable für den standard genetischen Code
+
 sgc = GeneticCode(map(codon -> BioSequences.translate(codon, code=ncbi_trans_table[1], allow_ambiguous_codons=true, alternative_start=false)[1], rna_codon_list))
 
-#=
-#Funktion, welche eine Aminosäure zu einem genetischen Code hinzufügt
+
+
 function add_new_aa_to_gc(genetic_code::GeneticCode, new_aa::AminoAcid, new_places::Vector{Bool})
     if length(new_places) != length(genetic_code.aa_order)
         error("new_places needs the same length like genetic_code.aa_order")
@@ -57,7 +57,7 @@ function add_new_aa_to_gc(genetic_code::GeneticCode, new_aa::AminoAcid, new_plac
 
 end
 
-#Funktion, welche eine Aminosäure zu einem genetischen Code hinzufügt
+
 function add_new_aa_to_gc!(genetic_code::GeneticCode, aa_new::AminoAcid, aa_new_places::Vector{Bool})
     if length(aa_new_places) != length(genetic_code.aa_order)
         error("new_places needs the same length like genetic_code.aa_order")
@@ -67,9 +67,8 @@ function add_new_aa_to_gc!(genetic_code::GeneticCode, aa_new::AminoAcid, aa_new_
     genetic_code.aa_order
 
 end
-=#
 
-#Funktion, welche eine Aminosäure zu einem genetischen Code hinzufügt
+
 function add_new_aa_to_gc(genetic_code::GeneticCode, new_aa::Vector{AminoAcid}, new_places::Vector{Int})
     if length(new_places) != length(genetic_code.aa_order)
         error("new_places needs the same length like genetic_code.aa_order")
@@ -84,7 +83,7 @@ function add_new_aa_to_gc(genetic_code::GeneticCode, new_aa::Vector{AminoAcid}, 
 
 end
 
-#Funktion, welche eine Aminosäure zu einem genetischen Code hinzufügt
+
 function add_new_aa_to_gc!(genetic_code::GeneticCode, aa_new::Vector{AminoAcid}, aa_new_places::Vector{Int})
     if length(aa_new_places) != length(genetic_code.aa_order)
         error("new_places needs the same length like genetic_code.aa_order")
@@ -99,7 +98,7 @@ function add_new_aa_to_gc!(genetic_code::GeneticCode, aa_new::Vector{AminoAcid},
 end
 
 
-#Folgender Abschnitt berechnet die Isomorphien des Standgardgenetischen Codes unter berücksichtigung von Basensymboltauschen und Positionstauschen
+
 
 Σ_permutations = permutations(Σ)
 
@@ -158,16 +157,10 @@ end
 unique!(isomorph_sgc_list)
 
 
-
-
-
 #map(codon -> BioSequences.translate(codon, code=ncbi_trans_table[1], allow_ambiguous_codons=true, alternative_start=false)[1], isomorph_rna_codon_list[1])
 #sgc
 #length(intersect([RNA_A,RNA_B],[RNA_A, RNA_D, RNA_A]))
 #findall(x->x==AA_Term,sgc.aa_order)
-
-
-#Methode, welche die Abweichung eines Genetischen Codes zu einem sgc berechnet
 function sgc_accordance(gc::GeneticCode, sgc::GeneticCode=sgc)
 
     used_aa = unique(gc.aa_order)
@@ -192,7 +185,7 @@ end
 #gc_test = GeneticCode(pushfirst!(fill(AA_Term,63),AA_Term))
 #sgc_accordance(gc_test, sgc)
 
-#Methode, welche den minimalen Abstand, zu isomorphen Standard genetischen Codes zurückgibt
+
 function isomorph_sgc_accordance(gc::GeneticCode, isomorph_list::Vector{GeneticCode}=isomorph_sgc_list)
 
     minimum(map(sgc->sgc_accordance(gc,sgc),isomorph_sgc_list))
@@ -205,15 +198,9 @@ end
 #sgc.aa_order
 
 
-#Methode welche die Degeneration eines genetischen Codes zum einem Standard-Genetischen Code ausrechnet
-#Folgende Sachen werden zurückgegeben. Anzahl der Felder des gesamten genetischen Codes, die unterberücksichtigung der degeneration korrekt sind, 
-#anzahl der Felder des gesamten genetischen Codes, die unter berücksichtigung der degeneartion falsch sind.
-#Anzahl Aminosäuren, die genauso häufig vorkommen, wie im SGC
-#Aminosäuren, die die genauso häufig im genetischen Code vorkommen wie im SGC
-#Anzahl Aminosäuren, die nicht genauso häufig vorkommen, wie im SGC
-#Aminosäuren, die nicht genauso häufig vorkommen, wie im SGC
+
 function degeneration_accordance(gc::GeneticCode, sgc::GeneticCode=sgc)
-    
+    #println("fickenfotzeneierkuchen")
     aa_with_same_degeneration::Vector{AminoAcid} = []
     aa_with_different_degeneration::Vector{AminoAcid} = []
     

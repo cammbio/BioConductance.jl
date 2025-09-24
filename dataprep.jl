@@ -2,7 +2,6 @@
 using DataFrames
 include("genetic_algorithm.jl")
 
-#Methode um Dataframe mit gefundenen Ergebnissen, vorzubereiten.
 function prepare_gc_dataframe(folderpath::String)
     subfoldernames = readdir(folderpath)
 

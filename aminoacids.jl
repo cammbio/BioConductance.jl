@@ -58,16 +58,16 @@ amino_acid_names = [
 polar_values = [
     7.0,   # Alanine
     9.1,   # Arginine
-   10.0,   # Asparagine
-   13.0,   # Aspartic Acid
+    10.0,   # Asparagine
+    13.0,   # Aspartic Acid
     4.8,   # Cysteine
     8.6,   # Glutamine
-   12.5,   # Glutamic Acid
+    12.5,   # Glutamic Acid
     7.9,   # Glycine
     8.4,   # Histidine
     4.9,   # Isoleucine
     4.9,   # Leucine
-   10.1,   # Lysine
+    10.1,   # Lysine
     5.3,   # Methionine
     5.0,   # Phenylalanine
     6.6,   # Proline
@@ -83,24 +83,24 @@ polar_values = [
 
 hydropathy_values = [
     1.8,   # Alanine
-   -4.5,   # Arginine
-   -3.5,   # Asparagine
-   -3.5,   # Aspartic Acid
+    -4.5,   # Arginine
+    -3.5,   # Asparagine
+    -3.5,   # Aspartic Acid
     2.5,   # Cysteine
-   -3.5,   # Glutamine
-   -3.5,   # Glutamic Acid
-   -0.4,   # Glycine
-   -3.2,   # Histidine
+    -3.5,   # Glutamine
+    -3.5,   # Glutamic Acid
+    -0.4,   # Glycine
+    -3.2,   # Histidine
     4.5,   # Isoleucine
     3.8,   # Leucine
-   -3.9,   # Lysine
+    -3.9,   # Lysine
     1.9,   # Methionine
     2.8,   # Phenylalanine
-   -1.6,   # Proline
-   -0.8,   # Serine
-   -0.7,   # Threonine
-   -0.9,   # Tryptophan
-   -1.3,   # Tyrosine
+    -1.6,   # Proline
+    -0.8,   # Serine
+    -0.7,   # Threonine
+    -0.9,   # Tryptophan
+    -1.3,   # Tyrosine
     4.2,   # Valine
     0      # Stop
 ]
@@ -108,26 +108,26 @@ hydropathy_values = [
 
 molecularvolume_values = [
     31,   # Alanine
-   124,   # Arginine
+    124,   # Arginine
     56,   # Asparagine
     54,   # Aspartic Acid
     55,   # Cysteine
     85,   # Glutamine
     83,   # Glutamic Acid
-     3,   # Glycine
+    3,   # Glycine
     96,   # Histidine
-   111,   # Isoleucine
-   111,   # Leucine
-   119,   # Lysine
-   105,   # Methionine
-   132,   # Phenylalanine
+    111,   # Isoleucine
+    111,   # Leucine
+    119,   # Lysine
+    105,   # Methionine
+    132,   # Phenylalanine
     32.5, # Proline
     32,   # Serine
     61,   # Threonine
-   170,   # Tryptophan
-   136,   # Tyrosine
+    170,   # Tryptophan
+    136,   # Tyrosine
     84,   # Valine
-     0    # Stop
+    0    # Stop
 ]
 
 
@@ -136,7 +136,7 @@ molecularvolume_values = [
 
 isoelectric_values = [
     6.00,  # Alanine
-   10.76,  # Arginine
+    10.76,  # Arginine
     5.41,  # Asparagine
     2.77,  # Aspartic Acid 
     5.07,  # Cysteine
@@ -163,34 +163,33 @@ isoelectric_values = [
 
 
 aa_chemical_characteristics = NamedArray(
-[amino_acid_names;;polar_values;;hydropathy_values;;molecularvolume_values;;isoelectric_values],
-(standard_amino_acids, ["longname","polar","hydropathy","molecularvolume","isoelectric"]),
-("aminoacid","characteristics")
+    [amino_acid_names;; polar_values;; hydropathy_values;; molecularvolume_values;; isoelectric_values],
+    (standard_amino_acids, ["longname", "polar", "hydropathy", "molecularvolume", "isoelectric"]),
+    ("aminoacid", "characteristics")
 )
 
 
 #Da die verschiedenen Eigenschaften unterschiedliche Wertebereich abdecken, werden sie nun jeweils standardisiert auf den Mittelwert 0 mit einer Standardabweichung von 1
 aa_chemical_characteristics_standardized = NamedArray(
-[amino_acid_names;;standardize(ZScoreTransform, [polar_values;;hydropathy_values;;molecularvolume_values;;isoelectric_values], dims = 1)],
-(standard_amino_acids, ["longname","polar","hydropathy","molecularvolume","isoelectric"]),
-("aminoacid","characteristics")
+    [amino_acid_names;; standardize(ZScoreTransform, [polar_values;; hydropathy_values;; molecularvolume_values;; isoelectric_values], dims=1)],
+    (standard_amino_acids, ["longname", "polar", "hydropathy", "molecularvolume", "isoelectric"]),
+    ("aminoacid", "characteristics")
 )
 #display(aa_chemical_characteristics_standardized)
 
 
 #Funktion zum Berechnen des Unterschieds zwischen zwei Aminosäuren anhand von Eigenschaften
-function amino_acid_difference(aa_1::AminoAcid,aa_2::AminoAcid, characteristics::Vector{String} = ["polar","hydropathy","molecularvolume","isoelectric"], amino_acid_characteristic_values::NamedArray=aa_chemical_characteristics_standardized)
+function amino_acid_difference(aa_1::AminoAcid, aa_2::AminoAcid, characteristics::Vector{String}=["polar", "hydropathy", "molecularvolume", "isoelectric"], amino_acid_characteristic_values::NamedArray=aa_chemical_characteristics_standardized)
     difference = 0
-    
+
     for c in characteristics
-        difference = difference + abs(amino_acid_characteristic_values[aa_1,c] - amino_acid_characteristic_values[aa_2,c])
+        difference = difference + abs(amino_acid_characteristic_values[aa_1, c] - amino_acid_characteristic_values[aa_2, c])
     end
     #println(difference)
     difference
 
 end
 
-#Struct für Differenz Matrizen für Aminosäuren. Speichert welche Charakteristiken verwendet wurden, welche Werte und dann die Matrix an sich
 struct AminoacidDiffMatrix
     chemical_characteristics::Vector{String}
     chemical_values::NamedArray
@@ -198,7 +197,6 @@ struct AminoacidDiffMatrix
 
 end
 
-#Methode um eine AminoacidDiffMatrix zu erhalten
 function get_AminoacidDiffMatrix(characteristics::Vector{String}=["polar", "hydropathy", "molecularvolume", "isoelectric"]; standardized_values::Bool=true)
     aa_diff_matrix = NamedArray(
         zeros(Float64, 21, 21),
@@ -220,7 +218,7 @@ function get_AminoacidDiffMatrix(characteristics::Vector{String}=["polar", "hydr
 
 
     #aa_diff_matrix
-    AminoacidDiffMatrix(characteristics,amino_acid_characteristic_values,aa_diff_matrix)
+    AminoacidDiffMatrix(characteristics, amino_acid_characteristic_values, aa_diff_matrix)
 
 end
 
@@ -309,4 +307,4 @@ values(amino_acid_color_dict)
 
 
 #Trifonov-Reihenfolge
-trifonov_order::Vector{Vector{AminoAcid}}=[[AA_G, AA_A],[AA_V, AA_D], [AA_P], [AA_S], [AA_E,AA_L], [AA_T], [AA_R], [AA_N], [AA_K], [AA_Q], [AA_I], [AA_C], [AA_H], [AA_F], [AA_M], [AA_Y], [AA_W]]
+trifonov_order::Vector{Vector{AminoAcid}} = [[AA_G, AA_A], [AA_V, AA_D], [AA_P], [AA_S], [AA_E, AA_L], [AA_T], [AA_R], [AA_N], [AA_K], [AA_Q], [AA_I], [AA_C], [AA_H], [AA_F], [AA_M], [AA_Y], [AA_W]]

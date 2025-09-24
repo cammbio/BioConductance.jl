@@ -288,7 +288,6 @@ end
 =#
 
 
-#Funktion um einen Genetischen Code in UCAG-Darstellung in Form einer Heatmap zu erhalten
 using PlotlyJS
 using BioSymbols
 using BioSequences
