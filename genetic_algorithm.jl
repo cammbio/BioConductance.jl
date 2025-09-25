@@ -1,6 +1,7 @@
 #Bin im modelingbranch
 # Genetic Algorithm zur Simulation der Evolution des genetischen Codes
 
+#=
 using Evolutionary
 using BioSequences
 using Random
@@ -9,14 +10,55 @@ using Random
 using Serialization
 using BioSymbols
 using Dates
+using Statistics
+using NamedArrays
 include("aminoacids.jl")
+using .AminoAcidsForGCAT
+
 include("genetic_codes.jl")
+using .GeneticCodesForGCAT
+
+include("punctMutation.jl")
+using .PunctMutationForGCAT
+
 include("mutation_graph.jl")
+using .MutationGraphsForGCAT
 include("conductance.jl")
+using .ConductanceForGCAT
 include("gcvis.jl")
 #println("da")
 #include("gcsave.jl")
 #include("punctMutation.jl")
+=#
+
+
+module GeneticAlgorithmForGCAT
+using Evolutionary
+using BioSequences
+using Random
+using Serialization
+using Dates
+using Statistics
+using NamedArrays
+#println("Aminoacids")
+include("aminoacids.jl")
+using .AminoAcidsForGCAT
+#println("Genetic Codes")
+include("genetic_codes.jl")
+using .GeneticCodesForGCAT
+#println("Punct Mutation")
+include("punctMutation.jl")
+using .PunctMutationForGCAT
+#println("Mutation Graphs")
+include("mutation_graph.jl")
+using .MutationGraphsForGCAT
+#println("Conductance")
+include("conductance.jl")
+using .ConductanceForGCAT
+#println("GC Vis")
+#include("gcvis.jl")
+
+
 
 # Definiere den genetischen Algorithmus-Typ
 mutable struct GCEvolAlgorithm <: Evolutionary.AbstractOptimizer
@@ -33,11 +75,11 @@ mutable struct GCEvolAlgorithm <: Evolutionary.AbstractOptimizer
 
     aa_new::Vector{AminoAcid}
     #aa_diff_matrix::NamedArray #NamedMatrix{Float64, Matrix{Float64}, Tuple{OrderedDict{AminoAcid, Int64}, OrderedDict{AminoAcid, Int64}}}
-    aa_diff_matrix::AminoacidDiffMatrix
+    aa_diff_matrix::AminoAcidsForGCAT.AminoacidDiffMatrix
 
 
     #punct_mutation_ground_graph::SimpleWeightedGraph
-    punct_mutation_ground_graph::PunctMutationGroundGraph
+    punct_mutation_ground_graph::MutationGraphsForGCAT.PunctMutationGroundGraph
 
 end
 
@@ -62,8 +104,33 @@ mutable struct GCEvolAlgorithmState <: Evolutionary.AbstractOptimizerState
 end
 
 # Konstruktor mit Standardwerten
-GCEvolAlgorithm(; populationSize=100, mutationProbability=0.05, crossoverProbability=0.6, selection=Evolutionary.roulette, crossover=Evolutionary.SPX, mutation=rangeflip, obj_func=gc_evol_alg_fitness_func, iterations=100, gc=GeneticCode(fill(AA_Term, 64)), aa_new=[AA_G], aa_diff_matrix=get_aa_diff_matrix(), punct_mutation_ground_graph=get_punct_mutation_ground_graph()[1]) =
-    GCEvolAlgorithm(populationSize, mutationProbability, crossoverProbability, selection, crossover, mutation, obj_func, iterations, gc, aa_new, aa_diff_matrix, punct_mutation_ground_graph)
+GCEvolAlgorithm(;
+    populationSize = 100,
+    mutationProbability = 0.05,
+    crossoverProbability = 0.6,
+    selection = Evolutionary.roulette,
+    crossover = Evolutionary.SPX,
+    mutation = rangeflip,
+    obj_func = gc_evol_alg_fitness_func,
+    iterations = 100,
+    gc = GeneticCode(fill(AA_Term, 64)),
+    aa_new = [AA_G],
+    aa_diff_matrix = get_aa_diff_matrix(),
+    punct_mutation_ground_graph = get_punct_mutation_ground_graph()[1],
+) = GCEvolAlgorithm(
+    populationSize,
+    mutationProbability,
+    crossoverProbability,
+    selection,
+    crossover,
+    mutation,
+    obj_func,
+    iterations,
+    gc,
+    aa_new,
+    aa_diff_matrix,
+    punct_mutation_ground_graph,
+)
 
 
 
@@ -96,13 +163,14 @@ function initial_state(algo::GCEvolAlgorithm)
     end
     =#
 
-    fitness = algo.obj_func(genetic_codes, algo.punct_mutation_ground_graph, algo.aa_diff_matrix)
+    fitness =
+        algo.obj_func(genetic_codes, algo.punct_mutation_ground_graph, algo.aa_diff_matrix)
 
     #fitness, genetic_codes  = algo.obj_func(population, algo.gc, algo.aa_new)
     global_best_code = genetic_codes[argmax(fitness)]
     global_best_fitness = maximum(fitness)
 
-    global_best_fitness_mean = mean(fitness)
+    global_best_fitness_mean = Statistics.mean(fitness)
     iteration_with_no_progress = 0
 
     #=
@@ -113,11 +181,19 @@ function initial_state(algo::GCEvolAlgorithm)
     global_smallest_sgc_gap = minimum(accordance_to_sgc)
     =#
     #GCEvolAlgorithmState(population, genetic_codes, fitness, global_best_code, global_best_fitness, accordance_to_sgc, global_smallest_sgc_gap, global_nearest_sgc_code, global_nearest_sgc_code_fitness)
-    GCEvolAlgorithmState(population, genetic_codes, fitness, global_best_code, global_best_fitness, global_best_fitness_mean, iteration_with_no_progress)
+    GCEvolAlgorithmState(
+        population,
+        genetic_codes,
+        fitness,
+        global_best_code,
+        global_best_fitness,
+        global_best_fitness_mean,
+        iteration_with_no_progress,
+    )
 end
 
 function initial_population(algo::GCEvolAlgorithm, individual::Vector{Int})
-    [rand(vcat(0:length(algo.aa_new)), length(individual)) for i in 1:algo.populationSize]
+    [rand(vcat(0:length(algo.aa_new)), length(individual)) for i = 1:algo.populationSize]
 end
 
 function initial_population(algo::GCEvolAlgorithm)
@@ -168,7 +244,7 @@ function maximizer(state::GCEvolAlgorithmState)
 end
 
 function meanvalue(state::GCEvolAlgorithmState)
-    mean(state.fitness)
+    Statistics.mean(state.fitness)
 end
 
 
@@ -291,7 +367,11 @@ function update_state!(algo::GCEvolAlgorithm, state::GCEvolAlgorithmState)
 
     #state.fitness, state.genetic_codes = algo.obj_func(state.population, algo.gc, algo.aa_new)
     #fitness_old = state.fitness 
-    state.fitness = algo.obj_func(state.genetic_codes, algo.punct_mutation_ground_graph, algo.aa_diff_matrix)
+    state.fitness = algo.obj_func(
+        state.genetic_codes,
+        algo.punct_mutation_ground_graph,
+        algo.aa_diff_matrix,
+    )
     #println(state.fitness == fitness_old)
 
 
@@ -354,11 +434,20 @@ function gc_evol_alg_fitness_func(genetic_codes::Vector{GeneticCode}, punct_muta
 end
 =#
 
-function gc_evol_alg_fitness_func(genetic_codes::Vector{GeneticCode}, punct_mutation_ground_graph::PunctMutationGroundGraph, aa_diff_matrix::AminoacidDiffMatrix)
+function gc_evol_alg_fitness_func(
+    genetic_codes::Vector{GeneticCode},
+    punct_mutation_ground_graph::PunctMutationGroundGraph,
+    aa_diff_matrix::AminoAcidsForGCAT.AminoacidDiffMatrix,
+)
     fitness::Vector{Float64} = []
     for individual in genetic_codes
-        new_gc_pm_graph = get_punct_mutation_graph(individual.aa_order, punct_mutation_ground_graph.graph, aa_diff_matrix.diff_matrix)
-        fit_score = partition_robustness(new_gc_pm_graph, individual.aa_order)
+        new_gc_pm_graph = MutationGraphsForGCAT.get_punct_mutation_graph(
+            individual.aa_order,
+            punct_mutation_ground_graph.graph,
+            aa_diff_matrix.diff_matrix,
+        )
+        fit_score =
+            ConductanceForGCAT.partition_robustness(new_gc_pm_graph, individual.aa_order)
         push!(fitness, fit_score)
     end
 
@@ -403,19 +492,53 @@ end
 =#
 
 
-function get_GCEvolAlgorithm(aa_new::Vector{AminoAcid}, start_gc::GeneticCode=GeneticCode(fill(AA_Term, 64));
-    populationSize::Int=100, mutationProbability::Float64=0.05, crossoverProbability::Float64=0.6, selection::Function=Evolutionary.roulette, crossover::Function=Evolutionary.UX,
-    mutation::Function=rangeflip, obj_func::Function=gc_evol_alg_fitness_func, iterations::Int=100,
-    chemical_characteristics::Vector{String}=["polar", "hydropathy", "molecularvolume", "isoelectric"],
-    standardized_values::Bool=true,
-    weighted_mutations::Bool=false, weight_table::NamedArray=opt_evolalg_weights)
+function get_GCEvolAlgorithm(
+    aa_new::Vector{AminoAcid},
+    start_gc::GeneticCode = GeneticCode(fill(AA_Term, 64));
+    populationSize::Int = 100,
+    mutationProbability::Float64 = 0.05,
+    crossoverProbability::Float64 = 0.6,
+    selection::Function = Evolutionary.roulette,
+    crossover::Function = Evolutionary.UX,
+    mutation::Function = rangeflip,
+    obj_func::Function = gc_evol_alg_fitness_func,
+    iterations::Int = 100,
+    chemical_characteristics::Vector{String} = [
+        "polar",
+        "hydropathy",
+        "molecularvolume",
+        "isoelectric",
+    ],
+    standardized_values::Bool = true,
+    weighted_mutations::Bool = false,
+    weight_table::NamedArray = opt_evolalg_weights,
+)
 
 
-    aa_diff_matrix = get_AminoacidDiffMatrix(chemical_characteristics, standardized_values=standardized_values)
-    punct_mutation_ground_graph = get_PunctMutationGroundGraph(weighted_mutations=weighted_mutations, weight_table=weight_table)
+    aa_diff_matrix = AminoAcidsForGCAT.get_AminoacidDiffMatrix(
+        chemical_characteristics,
+        standardized_values = standardized_values,
+    )
+    punct_mutation_ground_graph = get_PunctMutationGroundGraph(
+        weighted_mutations = weighted_mutations,
+        weight_table = weight_table,
+    )
 
 
-    GCEvolAlgorithm(populationSize, mutationProbability, crossoverProbability, selection, crossover, mutation, obj_func, iterations, start_gc, aa_new, aa_diff_matrix, punct_mutation_ground_graph)
+    GCEvolAlgorithm(
+        populationSize,
+        mutationProbability,
+        crossoverProbability,
+        selection,
+        crossover,
+        mutation,
+        obj_func,
+        iterations,
+        start_gc,
+        aa_new,
+        aa_diff_matrix,
+        punct_mutation_ground_graph,
+    )
 
 end
 
@@ -425,12 +548,19 @@ end
 
 
 
-function optimize(algo::GCEvolAlgorithm; maxiter_with_no_progress=50)
+function optimize(algo::GCEvolAlgorithm; maxiter_with_no_progress = 50)
     state = initial_state(algo)
-    for iter in 1:algo.iterations
+    for iter = 1:algo.iterations
         #println(iter)
         update_state!(algo, state)
-        println("Iteration $iter: Best value = ", maxvalue(state), ", mean = ", meanvalue(state), ", iteration with no progress = ", state.iteration_with_no_progress)
+        println(
+            "Iteration $iter: Best value = ",
+            maxvalue(state),
+            ", mean = ",
+            meanvalue(state),
+            ", iteration with no progress = ",
+            state.iteration_with_no_progress,
+        )
         #println(" Smallest sgc gap: ", state.global_smallest_sgc_gap, " Nearest gc to sgc fitness: ", state.global_nearest_sgc_code_fitness)
         #println("Populationsgröße: ", length(state.population))
         #println(mean(state.fitness))
@@ -514,8 +644,24 @@ end
 
 
 
-function save_simulated_gc(step_of_evolution::Int, aa_adding_order::Vector{Vector{AminoAcid}}, algo::GCEvolAlgorithm, gc::GeneticCode, fitness::Float64, gap_to_sgc::Int, savepath::String)
-    sim_gc = simulated_gc(step_of_evolution, aa_adding_order, gc, algo.gc, algo, fitness, gap_to_sgc)
+function save_simulated_gc(
+    step_of_evolution::Int,
+    aa_adding_order::Vector{Vector{AminoAcid}},
+    algo::GCEvolAlgorithm,
+    gc::GeneticCode,
+    fitness::Float64,
+    gap_to_sgc::Int,
+    savepath::String,
+)
+    sim_gc = simulated_gc(
+        step_of_evolution,
+        aa_adding_order,
+        gc,
+        algo.gc,
+        algo,
+        fitness,
+        gap_to_sgc,
+    )
 
     #println(sim_gc)
 
@@ -527,11 +673,29 @@ function save_simulated_gc(step_of_evolution::Int, aa_adding_order::Vector{Vecto
 
     time = Dates.format(Dates.now(), "yyyymmdd-HHMMSSsss")
 
-    filename = string("gc_", "f_", round(fitness, digits=8), "_sgcgap_", gap_to_sgc, "_time_", time, ".dat")
+    filename = string(
+        "gc_",
+        "f_",
+        round(fitness, digits = 8),
+        "_sgcgap_",
+        gap_to_sgc,
+        "_time_",
+        time,
+        ".dat",
+    )
     #println(length(filename))
     while isfile(string(folderpath, "/", filename))
         time = Dates.format(Dates.now(), "yyyymmdd-HHMMSSsss")
-        filename = string("gc_", "f_", round(fitness, digits=8), "_sgcgap_", gap_to_sgc, "_time_", time, ".dat")
+        filename = string(
+            "gc_",
+            "f_",
+            round(fitness, digits = 8),
+            "_sgcgap_",
+            gap_to_sgc,
+            "_time_",
+            time,
+            ".dat",
+        )
     end
 
     filepath = string(folderpath * "/" * filename)
@@ -546,11 +710,36 @@ function save_simulated_gc(step_of_evolution::Int, aa_adding_order::Vector{Vecto
 
 end
 
-function save_simulated_gc_with_deg(step_of_evolution::Int, aa_adding_order::Vector{Vector{AminoAcid}}, algo::GCEvolAlgorithm, gc::GeneticCode, fitness::Float64, gap_to_sgc::Int,
-    aa_with_same_degeneration::Vector{AminoAcid}, count_aa_with_same_degeneration::Int, aa_with_different_degeneration::Vector{AminoAcid},
-    count_aa_with_different_degeneration::Int, correct_fields_degeneration::Int, wrong_fields_degeneration::Int, savepath::String)
-    sim_gc = simulated_gc_with_deg(step_of_evolution, aa_adding_order, gc, algo.gc, algo, fitness, gap_to_sgc, aa_with_same_degeneration, count_aa_with_same_degeneration, aa_with_different_degeneration, count_aa_with_different_degeneration,
-        correct_fields_degeneration, wrong_fields_degeneration)
+function save_simulated_gc_with_deg(
+    step_of_evolution::Int,
+    aa_adding_order::Vector{Vector{AminoAcid}},
+    algo::GCEvolAlgorithm,
+    gc::GeneticCode,
+    fitness::Float64,
+    gap_to_sgc::Int,
+    aa_with_same_degeneration::Vector{AminoAcid},
+    count_aa_with_same_degeneration::Int,
+    aa_with_different_degeneration::Vector{AminoAcid},
+    count_aa_with_different_degeneration::Int,
+    correct_fields_degeneration::Int,
+    wrong_fields_degeneration::Int,
+    savepath::String,
+)
+    sim_gc = simulated_gc_with_deg(
+        step_of_evolution,
+        aa_adding_order,
+        gc,
+        algo.gc,
+        algo,
+        fitness,
+        gap_to_sgc,
+        aa_with_same_degeneration,
+        count_aa_with_same_degeneration,
+        aa_with_different_degeneration,
+        count_aa_with_different_degeneration,
+        correct_fields_degeneration,
+        wrong_fields_degeneration,
+    )
 
     #println(sim_gc)
 
@@ -562,11 +751,37 @@ function save_simulated_gc_with_deg(step_of_evolution::Int, aa_adding_order::Vec
 
     time = Dates.format(Dates.now(), "yyyymmdd-HHMMSSsss")
 
-    filename = string("gc_", "f_", round(fitness, digits=8), "_sgcgap_", gap_to_sgc, "_dg_", count_aa_with_same_degeneration, "_df_", correct_fields_degeneration, "_time_", time, ".dat")
+    filename = string(
+        "gc_",
+        "f_",
+        round(fitness, digits = 8),
+        "_sgcgap_",
+        gap_to_sgc,
+        "_dg_",
+        count_aa_with_same_degeneration,
+        "_df_",
+        correct_fields_degeneration,
+        "_time_",
+        time,
+        ".dat",
+    )
     #println(length(filename))
     while isfile(string(folderpath, "/", filename))
         time = Dates.format(Dates.now(), "yyyymmdd-HHMMSSsss")
-        filename = string("gc_", "f_", round(fitness, digits=8), "_sgcgap_", gap_to_sgc, "_dg_", count_aa_with_same_degeneration, "_df_", correct_fields_degeneration, "_time_", time, ".dat")
+        filename = string(
+            "gc_",
+            "f_",
+            round(fitness, digits = 8),
+            "_sgcgap_",
+            gap_to_sgc,
+            "_dg_",
+            count_aa_with_same_degeneration,
+            "_df_",
+            correct_fields_degeneration,
+            "_time_",
+            time,
+            ".dat",
+        )
     end
 
     filepath = string(folderpath * "/" * filename)
@@ -600,13 +815,30 @@ function load_simulated_gc_with_deg(filepath::String)
 end
 
 
-function full_genetic_code_evolution(amino_acid_adding_order::Vector{Vector{AminoAcid}}, start_gc::GeneticCode=GeneticCode(fill(AA_Term, 64)); savepath::String="gnce_results/", save_codes::Bool=true,
-    populationSize::Int=100, mutationProbability::Float64=0.05, crossoverProbability::Float64=0.8, selection::Function=Evolutionary.roulette, crossover::Function=Evolutionary.UX,
-    mutation::Function=rangeflip, obj_func::Function=gc_evol_alg_fitness_func, iterations::Int=100,
-    chemical_characteristics::Vector{String}=["polar", "hydropathy", "molecularvolume", "isoelectric"],
-    standardized_values::Bool=true,
-    weighted_mutations::Bool=false, weight_table::NamedArray=opt_evolalg_weights,
-    maxiter_with_no_progress=50)
+function full_genetic_code_evolution(
+    amino_acid_adding_order::Vector{Vector{AminoAcid}},
+    start_gc::GeneticCode = GeneticCode(fill(AA_Term, 64));
+    savepath::String = "gnce_results/",
+    save_codes::Bool = true,
+    populationSize::Int = 100,
+    mutationProbability::Float64 = 0.05,
+    crossoverProbability::Float64 = 0.8,
+    selection::Function = Evolutionary.roulette,
+    crossover::Function = Evolutionary.UX,
+    mutation::Function = rangeflip,
+    obj_func::Function = gc_evol_alg_fitness_func,
+    iterations::Int = 100,
+    chemical_characteristics::Vector{String} = [
+        "polar",
+        "hydropathy",
+        "molecularvolume",
+        "isoelectric",
+    ],
+    standardized_values::Bool = true,
+    weighted_mutations::Bool = false,
+    weight_table::NamedArray = opt_evolalg_weights,
+    maxiter_with_no_progress = 50,
+)
 
     #start_gc = GeneticCode(fill(AA_Term, 64))
     #nearest_sgc_gc = GeneticCode(fill(AA_Term, 64))
@@ -625,10 +857,23 @@ function full_genetic_code_evolution(amino_acid_adding_order::Vector{Vector{Amin
         #println(start_gc)
         #algo = GCEvolAlgorithm(populationSize=1000, mutationProbability=0.1, crossoverProbability=0.8, selection=Evolutionary.roulette, crossover=Evolutionary.UX, obj_func=gc_evol_alg_fitness_func, gc=start_gc, aa_new=aa_new, punct_mutation_ground_graph=get_punct_mutation_ground_graph(weighted_mutations=true, weight_table=normalized_weights)[1], aa_diff_matrix=get_aa_diff_matrix(["polar", "isoelectric"], standardized_values=false))
 
-        algo = get_GCEvolAlgorithm(aa_new, start_gc, populationSize=populationSize, mutationProbability=mutationProbability, crossoverProbability=crossoverProbability,
-            selection=selection, crossover=crossover, mutation=mutation, obj_func=obj_func, iterations=iterations, chemical_characteristics=chemical_characteristics,
-            standardized_values=standardized_values, weighted_mutations=weighted_mutations, weight_table=weight_table)
-        algo, state = optimize(algo, maxiter_with_no_progress=maxiter_with_no_progress)
+        algo = get_GCEvolAlgorithm(
+            aa_new,
+            start_gc,
+            populationSize = populationSize,
+            mutationProbability = mutationProbability,
+            crossoverProbability = crossoverProbability,
+            selection = selection,
+            crossover = crossover,
+            mutation = mutation,
+            obj_func = obj_func,
+            iterations = iterations,
+            chemical_characteristics = chemical_characteristics,
+            standardized_values = standardized_values,
+            weighted_mutations = weighted_mutations,
+            weight_table = weight_table,
+        )
+        algo, state = optimize(algo, maxiter_with_no_progress = maxiter_with_no_progress)
         println("Neuer bester Code")
         println(state.global_best_code.aa_order)
         println(state.global_best_fitness)
@@ -656,14 +901,27 @@ function full_genetic_code_evolution(amino_acid_adding_order::Vector{Vector{Amin
         #println(accordance_to_sgc)
 
         if save_codes
-            for i in 1:algo.populationSize
+            for i = 1:algo.populationSize
                 #println(i)
 
                 #save_simulated_gc(step_of_evolution, amino_acid_adding_order, algo, state.genetic_codes[i], state.fitness[i],state.accordance_to_sgc[i], savepath)
                 #save_simulated_gc_with_deg(step_of_evolution, amino_acid_adding_order, algo, state.genetic_codes[i], state.fitness[i],state.accordance_to_sgc[i],
                 #deg[i][1], deg[i][2], deg[i][3], deg[i][4], deg[i][5], deg[i][6], savepath)
-                save_simulated_gc_with_deg(step_of_evolution, amino_acid_adding_order, algo, state.genetic_codes[i], state.fitness[i], accordance_to_sgc[i],
-                    deg[i][1], deg[i][2], deg[i][3], deg[i][4], deg[i][5], deg[i][6], savepath)
+                save_simulated_gc_with_deg(
+                    step_of_evolution,
+                    amino_acid_adding_order,
+                    algo,
+                    state.genetic_codes[i],
+                    state.fitness[i],
+                    accordance_to_sgc[i],
+                    deg[i][1],
+                    deg[i][2],
+                    deg[i][3],
+                    deg[i][4],
+                    deg[i][5],
+                    deg[i][6],
+                    savepath,
+                )
 
             end
         end
@@ -677,12 +935,17 @@ function full_genetic_code_evolution(amino_acid_adding_order::Vector{Vector{Amin
 
 end
 
+end # Ende des Moduls
+
+
+
+#=
 println("Start")
 #evol_gc, nearest_sgc, gc_evolution, deg = full_genetic_code_evolution([[AA_G, AA_A], [AA_V, AA_D]], populationSize = 100, savepath="gnce_results2/", save_codes=false)
-evol_gc, nearest_sgc, gc_evolution, deg = full_genetic_code_evolution(trifonov_order[1:3], populationSize=100, iterations=100, savepath="gnce_results8/", save_codes=true,
-    chemical_characteristics=["isoelectric"], standardized_values=true, weighted_mutations=true, weight_table=opt_evolalg_weights, maxiter_with_no_progress=50)
+evol_gc, nearest_sgc, gc_evolution, deg = GeneticAlogrithmForGCAT.full_genetic_code_evolution(AminoAcidsForGCAT.trifonov_order[1:3], populationSize=100, iterations=100, savepath="gnce_results9/", save_codes=true,
+    chemical_characteristics=["isoelectric"], standardized_values=true, weighted_mutations=true, weight_table=PunctMutationForGCAT.opt_evolalg_weights, maxiter_with_no_progress=50)
 genetic_code_visualisation(evol_gc)
-
+=#
 #deg[1][7]
 
 #evol_gc, nearest_sgc, gc_evolution = full_genetic_code_evolution([[AA_G, AA_A]])

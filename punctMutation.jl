@@ -1,10 +1,23 @@
+#=
 using DataFrames
 using BioSequences
 using BioSymbols
 using NamedArrays
 using Statistics
-include("genetic_codes.jl")
+#include("genetic_codes.jl")
+=#
 
+module PunctMutationForGCAT
+using BioSequences
+using BioSymbols
+using NamedArrays
+export is_punct_mutation,
+    get_punct_mutation_weight,
+    get_distance_of_codons,
+    get_distance_of_amino_acids,
+    get_codons_of_amino_acid,
+    normalized_weights,
+    opt_evolalg_weights
 
 function is_punct_mutation(rna_seq_1::LongRNA{2}, rna_seq_2::LongRNA{2})
     #length(rna_seq_1) == length(rna_seq_2) && rna_seq_1 ≠ rna_seq_2 && occursin(ApproximateSearchQuery(rna_seq_1), 1, rna_seq_2)
@@ -138,3 +151,5 @@ function get_distance_of_amino_acids(;
     dist_art(distances)
 
 end
+
+end #module

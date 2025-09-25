@@ -1,10 +1,28 @@
+#=
 using BioSequences
 using BioSymbols
 using NamedArrays
 using Combinatorics
+=#
 
-
-
+module GeneticCodesForGCAT
+using BioSequences
+using BioSymbols
+using NamedArrays
+using Combinatorics
+export GeneticCode,
+    sgc,
+    add_new_aa_to_gc,
+    add_new_aa_to_gc!,
+    sgc_accordance,
+    isomorph_sgc_accordance,
+    degeneration_accordance,
+    isomorph_sgc_list,
+    isomorph_info,
+    rna_codons,
+    rna_codon_list,
+    Σ,
+    Σ_permutations
 #TODO Maybe change to a constant
 ##Change to UCAG-Format
 Σ = [RNA_A, RNA_C, RNA_G, RNA_U]
@@ -145,10 +163,10 @@ for perm in Σ_permutations
 
 end
 
-isomorph_info
+#isomorph_info
 
 
-isomorph_rna_codon_list
+#isomorph_rna_codon_list
 #typeof(isomorph_rna_codon_list)
 unique!(isomorph_rna_codon_list)
 
@@ -282,3 +300,5 @@ function degeneration_accordance(gc::GeneticCode, sgc::GeneticCode = sgc)
     wrong_fields_degeneration
 
 end
+
+end #module GeneticCodesForGCAT

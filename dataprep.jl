@@ -1,6 +1,6 @@
 
 using DataFrames
-include("genetic_algorithm.jl")
+#include("genetic_algorithm.jl")
 
 function prepare_gc_dataframe(folderpath::String)
     subfoldernames = readdir(folderpath)

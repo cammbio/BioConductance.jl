@@ -1,8 +1,28 @@
+#=
 using BioSequences
 using BioSymbols
 using NamedArrays
 using Plots
 using StatsBase
+=#
+
+module AminoAcidsForGCAT
+using BioSequences
+using BioSymbols
+using NamedArrays
+using Plots
+using StatsBase
+export standard_amino_acids,
+    amino_acid_names,
+    aa_chemical_characteristics,
+    aa_chemical_characteristics_standardized,
+    amino_acid_colors,
+    amino_acid_color_dict,
+    trifonov_order,
+    get_AminoacidDiffMatrix,
+    AminoacidDiffMatrix
+
+
 
 standard_amino_acids = [
     AA_A,  # Alanine
@@ -352,8 +372,8 @@ aa_diff_matrix
 amino_acid_colors = palette(:tab10, 21)
 amino_acid_color_dict = Dict(standard_amino_acids .=> amino_acid_colors)
 
-amino_acid_color_dict[AA_Term]
-values(amino_acid_color_dict)
+#amino_acid_color_dict[AA_Term]
+#values(amino_acid_color_dict)
 
 
 
@@ -377,3 +397,4 @@ trifonov_order::Vector{Vector{AminoAcid}} = [
     [AA_Y],
     [AA_W],
 ]
+end

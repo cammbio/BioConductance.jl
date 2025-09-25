@@ -293,14 +293,21 @@ using BioSymbols
 using BioSequences
 
 include("aminoacids.jl")
+using .AminoAcidsForGCAT
 include("genetic_codes.jl")
+using .GeneticCodesForGCAT
 
-function genetic_code_visualisation(gc::GeneticCode = sgc; isomorphie = isomorph_info[1])
+#function genetic_code_visualisation(gc::GeneticCode = GeneticCodesForGCAT.sgc; isomorphie = isomorph_info[1])
+function genetic_code_visualisation(
+    gc = GeneticCodesForGCAT.sgc;
+    isomorphie = GeneticCodesForGCAT.isomorph_info[1],
+)
     #println(isomorphie)
     #println(isomorphie[1])
     #println(isomorphie[2])
     # Map amino acids to numbers
-    amino_acid_to_number_for_vis_dict = Dict(zip(standard_amino_acids, collect(1:21)))
+    amino_acid_to_number_for_vis_dict =
+        Dict(zip(AminoAcidsForGCAT.standard_amino_acids, collect(1:21)))
     Σ_UCAG = [RNA_U, RNA_C, RNA_A, RNA_G]
 
     # Generate codons in UCAG order
@@ -328,7 +335,8 @@ function genetic_code_visualisation(gc::GeneticCode = sgc; isomorphie = isomorph
         [amino_acid_to_number_for_vis_dict[aa] for aa in gc_ucag_aa_matrix]
 
     # Colorscale
-    gc_colorscale = [[x, y] for (x, y) in zip(collect(0:(1/20):1), amino_acid_colors)]
+    gc_colorscale =
+        [[x, y] for (x, y) in zip(collect(0:(1/20):1), AminoAcidsForGCAT.amino_acid_colors)]
 
     # Labels
     y_labels_left =

@@ -1,11 +1,17 @@
 #TODO Notebooks
 
-
+module MutationGraphsForGCAT
+export get_PunctMutationGroundGraph,
+    PunctMutationGroundGraph, get_PunctMutationGraph, PunctMutationGraph
 include("punctMutation.jl")
 include("aminoacids.jl")
 include("conductance.jl")
 include("genetic_codes.jl")
 
+using .PunctMutationForGCAT
+using .AminoAcidsForGCAT
+using .ConductanceForGCAT
+using .GeneticCodesForGCAT
 using BioSequences
 using NamedArrays
 using SimpleWeightedGraphs
@@ -115,7 +121,7 @@ struct PunctMutationGraph
     adjm::Any
     aa_order::NamedArray
     punct_mutation_ground_graph::PunctMutationGroundGraph
-    aa_diff_matrix::AminoacidDiffMatrix
+    aa_diff_matrix::AminoAcidsForGCAT.AminoacidDiffMatrix
 
 end
 
@@ -154,7 +160,7 @@ end
 function get_PunctMutationGraph(
     aa_order::NamedArray,
     punct_mutation_ground_graph::PunctMutationGroundGraph,
-    aa_diff_matrix::AminoacidDiffMatrix,
+    aa_diff_matrix::AminoAcidsForGCAT.AminoacidDiffMatrix,
 )
     edges = findall(x->x>0, punct_mutation_ground_graph.adjm)
     punct_mutation_graph_adjm = deepcopy(punct_mutation_ground_graph.adjm) #adjacency_matrix(punct_mutation_ground_graph) 
@@ -182,7 +188,7 @@ function get_PunctMutationGraph(
 
 end
 
-
+end #module
 
 #punct_mutation_graph=get_punct_mutation_graph(sgc.aa_order, punct_mutation_ground_graph)
 #partion_conductance(punct_mutation_graph, sgc)
