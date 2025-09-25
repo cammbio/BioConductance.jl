@@ -1,3 +1,5 @@
+#Bin im modelingbranch
+
 using Evolutionary
 using BioSequences
 using Random
