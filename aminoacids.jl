@@ -25,7 +25,7 @@ standard_amino_acids = [
     AA_W,  # Tryptophan
     AA_Y,  # Tyrosine
     AA_V,  # Valine
-    AA_Term # Stop
+    AA_Term, # Stop
 ]
 
 
@@ -50,7 +50,7 @@ amino_acid_names = [
     "Tryptophan",
     "Tyrosine",
     "Valine",
-    "Stop"
+    "Stop",
 ]
 
 
@@ -76,7 +76,7 @@ polar_values = [
     5.2,   # Tryptophan
     5.4,   # Tyrosine
     5.6,   # Valine
-    0      # Stop
+    0,      # Stop
 ]
 
 
@@ -102,7 +102,7 @@ hydropathy_values = [
     -0.9,   # Tryptophan
     -1.3,   # Tyrosine
     4.2,   # Valine
-    0      # Stop
+    0,      # Stop
 ]
 
 
@@ -127,7 +127,7 @@ molecularvolume_values = [
     170,   # Tryptophan
     136,   # Tyrosine
     84,   # Valine
-    0    # Stop
+    0,    # Stop
 ]
 
 
@@ -155,7 +155,7 @@ isoelectric_values = [
     5.89,  # Tryptophan
     5.66,  # Tyrosine
     5.96,  # Valine
-    0      # Stop
+    0,      # Stop
 ]
 
 
@@ -163,27 +163,65 @@ isoelectric_values = [
 
 
 aa_chemical_characteristics = NamedArray(
-    [amino_acid_names;; polar_values;; hydropathy_values;; molecularvolume_values;; isoelectric_values],
-    (standard_amino_acids, ["longname", "polar", "hydropathy", "molecularvolume", "isoelectric"]),
-    ("aminoacid", "characteristics")
+    [
+        amino_acid_names;;
+        polar_values;;
+        hydropathy_values;;
+        molecularvolume_values;;
+        isoelectric_values
+    ],
+    (
+        standard_amino_acids,
+        ["longname", "polar", "hydropathy", "molecularvolume", "isoelectric"],
+    ),
+    ("aminoacid", "characteristics"),
 )
 
 
 #Da die verschiedenen Eigenschaften unterschiedliche Wertebereich abdecken, werden sie nun jeweils standardisiert auf den Mittelwert 0 mit einer Standardabweichung von 1
 aa_chemical_characteristics_standardized = NamedArray(
-    [amino_acid_names;; standardize(ZScoreTransform, [polar_values;; hydropathy_values;; molecularvolume_values;; isoelectric_values], dims=1)],
-    (standard_amino_acids, ["longname", "polar", "hydropathy", "molecularvolume", "isoelectric"]),
-    ("aminoacid", "characteristics")
+    [
+        amino_acid_names;;
+        standardize(
+            ZScoreTransform,
+            [
+                polar_values;;
+                hydropathy_values;;
+                molecularvolume_values;;
+                isoelectric_values
+            ],
+            dims = 1,
+        )
+    ],
+    (
+        standard_amino_acids,
+        ["longname", "polar", "hydropathy", "molecularvolume", "isoelectric"],
+    ),
+    ("aminoacid", "characteristics"),
 )
 #display(aa_chemical_characteristics_standardized)
 
 
 #Funktion zum Berechnen des Unterschieds zwischen zwei Aminosäuren anhand von Eigenschaften
-function amino_acid_difference(aa_1::AminoAcid, aa_2::AminoAcid, characteristics::Vector{String}=["polar", "hydropathy", "molecularvolume", "isoelectric"], amino_acid_characteristic_values::NamedArray=aa_chemical_characteristics_standardized)
+function amino_acid_difference(
+    aa_1::AminoAcid,
+    aa_2::AminoAcid,
+    characteristics::Vector{String} = [
+        "polar",
+        "hydropathy",
+        "molecularvolume",
+        "isoelectric",
+    ],
+    amino_acid_characteristic_values::NamedArray = aa_chemical_characteristics_standardized,
+)
     difference = 0
 
     for c in characteristics
-        difference = difference + abs(amino_acid_characteristic_values[aa_1, c] - amino_acid_characteristic_values[aa_2, c])
+        difference =
+            difference + abs(
+                amino_acid_characteristic_values[aa_1, c] -
+                amino_acid_characteristic_values[aa_2, c],
+            )
     end
     #println(difference)
     difference
@@ -197,11 +235,19 @@ struct AminoacidDiffMatrix
 
 end
 
-function get_AminoacidDiffMatrix(characteristics::Vector{String}=["polar", "hydropathy", "molecularvolume", "isoelectric"]; standardized_values::Bool=true)
+function get_AminoacidDiffMatrix(
+    characteristics::Vector{String} = [
+        "polar",
+        "hydropathy",
+        "molecularvolume",
+        "isoelectric",
+    ];
+    standardized_values::Bool = true,
+)
     aa_diff_matrix = NamedArray(
         zeros(Float64, 21, 21),
         (standard_amino_acids, standard_amino_acids),
-        ("minuend", "subtrahend")
+        ("minuend", "subtrahend"),
     )
 
     if standardized_values
@@ -212,7 +258,12 @@ function get_AminoacidDiffMatrix(characteristics::Vector{String}=["polar", "hydr
 
     for minuend in standard_amino_acids
         for subtrahend in standard_amino_acids
-            aa_diff_matrix[minuend, subtrahend] = amino_acid_difference(minuend, subtrahend, characteristics, amino_acid_characteristic_values)
+            aa_diff_matrix[minuend, subtrahend] = amino_acid_difference(
+                minuend,
+                subtrahend,
+                characteristics,
+                amino_acid_characteristic_values,
+            )
         end
     end
 
@@ -307,4 +358,22 @@ values(amino_acid_color_dict)
 
 
 #Trifonov-Reihenfolge
-trifonov_order::Vector{Vector{AminoAcid}} = [[AA_G, AA_A], [AA_V, AA_D], [AA_P], [AA_S], [AA_E, AA_L], [AA_T], [AA_R], [AA_N], [AA_K], [AA_Q], [AA_I], [AA_C], [AA_H], [AA_F], [AA_M], [AA_Y], [AA_W]]
+trifonov_order::Vector{Vector{AminoAcid}} = [
+    [AA_G, AA_A],
+    [AA_V, AA_D],
+    [AA_P],
+    [AA_S],
+    [AA_E, AA_L],
+    [AA_T],
+    [AA_R],
+    [AA_N],
+    [AA_K],
+    [AA_Q],
+    [AA_I],
+    [AA_C],
+    [AA_H],
+    [AA_F],
+    [AA_M],
+    [AA_Y],
+    [AA_W],
+]

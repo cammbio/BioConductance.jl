@@ -36,7 +36,7 @@ for (i, codon_1) in enumerate(rna_codons)
             #punct_mutation_graph_adjm[j,i]=1
         end
     end
-        
+
 end
 
 
@@ -55,20 +55,27 @@ struct PunctMutationGroundGraph
 end
 
 
-function get_PunctMutationGroundGraph(;weighted_mutations::Bool=false, weight_table::NamedArray=opt_evolalg_weights)
-    punct_mutation_ground_graph_adjm = NamedArray(
-    zeros(64,64),
-    (rna_codon_list, rna_codon_list)
-    )
+function get_PunctMutationGroundGraph(;
+    weighted_mutations::Bool = false,
+    weight_table::NamedArray = opt_evolalg_weights,
+)
+    punct_mutation_ground_graph_adjm =
+        NamedArray(zeros(64, 64), (rna_codon_list, rna_codon_list))
 
     for (i, codon_1) in enumerate(rna_codons)
         for (j, codon_2) in enumerate(rna_codons)
             #println(i, " ", codon_1, " ", j, " ", codon_2)
-            punct_mutation, mutation_position, from, to = is_punct_mutation(codon_1, codon_2)
+            punct_mutation, mutation_position, from, to =
+                is_punct_mutation(codon_1, codon_2)
             if punct_mutation
                 #println(codon_1," -> ", codon_2)
                 if weighted_mutations == true
-                    punct_mutation_ground_graph_adjm[i, j] = get_punct_mutation_weight(from=from, to=to, position=mutation_position, weight_table=weight_table)
+                    punct_mutation_ground_graph_adjm[i, j] = get_punct_mutation_weight(
+                        from = from,
+                        to = to,
+                        position = mutation_position,
+                        weight_table = weight_table,
+                    )
                 else
                     punct_mutation_ground_graph_adjm[i, j] = 1
                 end
@@ -81,7 +88,12 @@ function get_PunctMutationGroundGraph(;weighted_mutations::Bool=false, weight_ta
     punct_mutation_ground_graph = SimpleWeightedGraph(punct_mutation_ground_graph_adjm)
     #punct_mutation_ground_graph, punct_mutation_ground_graph_adjm
 
-    PunctMutationGroundGraph(punct_mutation_ground_graph, punct_mutation_ground_graph_adjm, weighted_mutations, weight_table)
+    PunctMutationGroundGraph(
+        punct_mutation_ground_graph,
+        punct_mutation_ground_graph_adjm,
+        weighted_mutations,
+        weight_table,
+    )
 
 
 end
@@ -100,7 +112,7 @@ adjacency_matrix(punct_mutation_ground_graph)[1,2]
 
 struct PunctMutationGraph
     graph::SimpleWeightedGraph
-    adjm
+    adjm::Any
     aa_order::NamedArray
     punct_mutation_ground_graph::PunctMutationGroundGraph
     aa_diff_matrix::AminoacidDiffMatrix
@@ -112,7 +124,11 @@ end
 #Vorallem wegen dem hintergedanken, dass man der Funktion ein Parameter verpassen können, der die Art und Weise der Gewichtsberechnung vorgeben könnte
 #hätte dann mehr flexibilität
 #UND Wie greife ich dann auf die Werte zu, muss ich die dann vorher auch übergeben?
-function get_punct_mutation_graph(aa_order::NamedArray, punct_mutation_ground_graph::SimpleWeightedGraph, aa_diff_matrix::NamedArray)
+function get_punct_mutation_graph(
+    aa_order::NamedArray,
+    punct_mutation_ground_graph::SimpleWeightedGraph,
+    aa_diff_matrix::NamedArray,
+)
     edges = findall(x->x>0, adjacency_matrix(punct_mutation_ground_graph))
     punct_mutation_graph_adjm = deepcopy(adjacency_matrix(punct_mutation_ground_graph)) #adjacency_matrix(punct_mutation_ground_graph) 
     for e in edges
@@ -122,7 +138,9 @@ function get_punct_mutation_graph(aa_order::NamedArray, punct_mutation_ground_gr
         #println(punct_mutation_graph_adjm[e] * (aa_hydropathy_diff_matrix[aa_order[e[1]], aa_order[e[2]]] + 1))
 
         #Problem mit Rundungen -> Nicht mehr runden -> erledigt
-        punct_mutation_graph_adjm[e] = punct_mutation_graph_adjm[e] * (aa_diff_matrix[aa_order[e[1]], aa_order[e[2]]] + 1)
+        punct_mutation_graph_adjm[e] =
+            punct_mutation_graph_adjm[e] *
+            (aa_diff_matrix[aa_order[e[1]], aa_order[e[2]]] + 1)
     end
     #println(punct_mutation_graph_adjm)
     punct_mutation_graph = SimpleWeightedGraph(punct_mutation_graph_adjm)
@@ -133,7 +151,11 @@ end
 
 
 
-function get_PunctMutationGraph(aa_order::NamedArray, punct_mutation_ground_graph::PunctMutationGroundGraph, aa_diff_matrix::AminoacidDiffMatrix)
+function get_PunctMutationGraph(
+    aa_order::NamedArray,
+    punct_mutation_ground_graph::PunctMutationGroundGraph,
+    aa_diff_matrix::AminoacidDiffMatrix,
+)
     edges = findall(x->x>0, punct_mutation_ground_graph.adjm)
     punct_mutation_graph_adjm = deepcopy(punct_mutation_ground_graph.adjm) #adjacency_matrix(punct_mutation_ground_graph) 
     for e in edges
@@ -143,12 +165,20 @@ function get_PunctMutationGraph(aa_order::NamedArray, punct_mutation_ground_grap
         #println(punct_mutation_graph_adjm[e] * (aa_hydropathy_diff_matrix[aa_order[e[1]], aa_order[e[2]]] + 1))
 
         #Problem mit Rundungen -> Nicht mehr runden -> erledigt
-        punct_mutation_graph_adjm[e] = punct_mutation_graph_adjm[e] * (aa_diff_matrix.diff_matrix[aa_order[e[1]], aa_order[e[2]]] + 1)
+        punct_mutation_graph_adjm[e] =
+            punct_mutation_graph_adjm[e] *
+            (aa_diff_matrix.diff_matrix[aa_order[e[1]], aa_order[e[2]]] + 1)
     end
     #println(punct_mutation_graph_adjm)
     punct_mutation_graph = SimpleWeightedGraph(punct_mutation_graph_adjm)
     #punct_mutation_graph
-    PunctMutationGraph(punct_mutation_graph,punct_mutation_graph_adjm, aa_order, punct_mutation_ground_graph, aa_diff_matrix)
+    PunctMutationGraph(
+        punct_mutation_graph,
+        punct_mutation_graph_adjm,
+        aa_order,
+        punct_mutation_ground_graph,
+        aa_diff_matrix,
+    )
 
 end
 
@@ -197,7 +227,7 @@ graphplot(G,
         #ethdo = :sfdp,
         #method = :arcdiagram,
         #method = :chorddiagram,
-        
+
         names = rna_codons,
         #names = sgc,
         nodeshape = :circle,
@@ -236,7 +266,7 @@ for (i, codon_1) in enumerate(rna_codons)
             #punct_mutation_graph_adjm[j,i]=1
         end
     end
-        
+
 end
 
 punct_mutation_ground_graph_adjm

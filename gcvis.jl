@@ -20,9 +20,9 @@
 
 # Definiere ein benutzerdefiniertes Layout
 #custom_layout = [Point(0.0, 0.5),  # Position von Knoten 1
-                 #Point(1.0, 0.0),  # Position von Knoten 2
-                 #Point(1.0, 1.0),  # Position von Knoten 3
-                 #Point(0.5, 1.0)]  # Position von Knoten 4
+#Point(1.0, 0.0),  # Position von Knoten 2
+#Point(1.0, 1.0),  # Position von Knoten 3
+#Point(0.5, 1.0)]  # Position von Knoten 4
 
 # Plotten des Graphen mit dem benutzerdefinierten Layout
 #GraphMakie.graphplot(g, layout=custom_layout)
@@ -52,7 +52,7 @@ function genetic_code_visualisation(gc::GeneticCode = sgc)
 
     #adjacency_matrix(punct_mutation_ground_graph)
 
-   
+
 
     #[amino_acid_color_dict[aa] for aa in sgc.aa_order]
     hidespines!(ax)
@@ -137,7 +137,7 @@ function genetic_code_visualisation(gc::GeneticCode = sgc)
     register_interaction!(ax, :nodeclick, nclick)
 
     current_figure()
-    
+
 
 end
 =#
@@ -295,7 +295,7 @@ using BioSequences
 include("aminoacids.jl")
 include("genetic_codes.jl")
 
-function genetic_code_visualisation(gc::GeneticCode=sgc;isomorphie = isomorph_info[1])
+function genetic_code_visualisation(gc::GeneticCode = sgc; isomorphie = isomorph_info[1])
     #println(isomorphie)
     #println(isomorphie[1])
     #println(isomorphie[2])
@@ -304,7 +304,8 @@ function genetic_code_visualisation(gc::GeneticCode=sgc;isomorphie = isomorph_in
     Σ_UCAG = [RNA_U, RNA_C, RNA_A, RNA_G]
 
     # Generate codons in UCAG order
-    rna_codon_list_UCAG = [LongRNA{2}([a, b, c]) for a ∈ Σ_UCAG for b ∈ Σ_UCAG for c ∈ Σ_UCAG]
+    rna_codon_list_UCAG =
+        [LongRNA{2}([a, b, c]) for a ∈ Σ_UCAG for b ∈ Σ_UCAG for c ∈ Σ_UCAG]
     rna_codon_UCAG_matrix = reshape(rna_codon_list_UCAG, 4, 16)
 
     # Reorder blocks for U, C, A, G
@@ -312,87 +313,119 @@ function genetic_code_visualisation(gc::GeneticCode=sgc;isomorphie = isomorph_in
     rna_codon_C_block = rna_codon_UCAG_matrix[1:4, 5:8]
     rna_codon_A_block = rna_codon_UCAG_matrix[1:4, 9:12]
     rna_codon_G_block = rna_codon_UCAG_matrix[1:4, 13:16]
-    rna_codon_UCAG_matrix = cat(dims=1, rna_codon_U_block, rna_codon_C_block, rna_codon_A_block, rna_codon_G_block)
-    reverse!(rna_codon_UCAG_matrix, dims=1)
+    rna_codon_UCAG_matrix = cat(
+        dims = 1,
+        rna_codon_U_block,
+        rna_codon_C_block,
+        rna_codon_A_block,
+        rna_codon_G_block,
+    )
+    reverse!(rna_codon_UCAG_matrix, dims = 1)
 
     # Map codons to amino acids
     gc_ucag_aa_matrix = map(codon -> gc.aa_order[codon], rna_codon_UCAG_matrix)
-    gc_ucag_amino_acid_in_numerical_matrix = [amino_acid_to_number_for_vis_dict[aa] for aa in gc_ucag_aa_matrix]
+    gc_ucag_amino_acid_in_numerical_matrix =
+        [amino_acid_to_number_for_vis_dict[aa] for aa in gc_ucag_aa_matrix]
 
     # Colorscale
-    gc_colorscale = [[x, y] for (x, y) in zip(collect(0:1/20:1), amino_acid_colors)]
+    gc_colorscale = [[x, y] for (x, y) in zip(collect(0:(1/20):1), amino_acid_colors)]
 
     # Labels
-    y_labels_left  = ["G","G","G","G","A","A","A","A","C","C","C","C","U","U","U","U"]
-    y_labels_right = ["G","A","C","U","G","A","C","U","G","A","C","U","G","A","C","U"]
-    x_labels = ["U","C","A","G"]
+    y_labels_left =
+        ["G", "G", "G", "G", "A", "A", "A", "A", "C", "C", "C", "C", "U", "U", "U", "U"]
+    y_labels_right =
+        ["G", "A", "C", "U", "G", "A", "C", "U", "G", "A", "C", "U", "G", "A", "C", "U"]
+    x_labels = ["U", "C", "A", "G"]
 
     # Heatmap
     hm = PlotlyJS.heatmap(
-        x=1:4,
-        y=1:16,
-        z=gc_ucag_amino_acid_in_numerical_matrix,
-        colorscale=gc_colorscale,
-        showscale=false,
-        hoverinfo="none"
+        x = 1:4,
+        y = 1:16,
+        z = gc_ucag_amino_acid_in_numerical_matrix,
+        colorscale = gc_colorscale,
+        showscale = false,
+        hoverinfo = "none",
     )
 
     # Dummy trace for secondary axis
     dummy_trace = PlotlyJS.scatter(
-        x=[NaN],
-        y=[NaN],
-        mode="markers",
-        yaxis="y2",
-        marker=attr(color="rgba(0,0,0,0)")
+        x = [NaN],
+        y = [NaN],
+        mode = "markers",
+        yaxis = "y2",
+        marker = attr(color = "rgba(0,0,0,0)"),
     )
 
     # Annotations
     annotations = []
-    for i in 1:16, j in 1:4
-        push!(annotations, attr(
-            x=j,
-            y=i,
-            text=string(rna_codon_UCAG_matrix[i, j], ": (", gc_ucag_aa_matrix[i, j], ")"),
-            showarrow=false,
-            font=attr(size=12, color="white"),
-            align="center"
-        ))
+    for i = 1:16, j = 1:4
+        push!(
+            annotations,
+            attr(
+                x = j,
+                y = i,
+                text = string(
+                    rna_codon_UCAG_matrix[i, j],
+                    ": (",
+                    gc_ucag_aa_matrix[i, j],
+                    ")",
+                ),
+                showarrow = false,
+                font = attr(size = 12, color = "white"),
+                align = "center",
+            ),
+        )
     end
 
 
-    titlestring = string("Base: A -> ",isomorphie[1][1],", C -> ", isomorphie[1][2], ", G -> ", isomorphie[1][3],", U -> ", isomorphie[1][4], "; Position: 1 -> ", isomorphie[2][1],", 2 -> ", isomorphie[2][2],", 3 -> ",isomorphie[2][3])
+    titlestring = string(
+        "Base: A -> ",
+        isomorphie[1][1],
+        ", C -> ",
+        isomorphie[1][2],
+        ", G -> ",
+        isomorphie[1][3],
+        ", U -> ",
+        isomorphie[1][4],
+        "; Position: 1 -> ",
+        isomorphie[2][1],
+        ", 2 -> ",
+        isomorphie[2][2],
+        ", 3 -> ",
+        isomorphie[2][3],
+    )
     #println(titlestring)
 
     # Layout
     layout = Layout(
-        annotations=annotations,
+        annotations = annotations,
         title = titlestring,
-        yaxis=attr(
-            title="First base in codon",
-            tickvals=1:16,
-            ticktext=y_labels_left,
-            tickmode="array",
-            range=[0, 17],
-            side="left",
-            showgrid=true
+        yaxis = attr(
+            title = "First base in codon",
+            tickvals = 1:16,
+            ticktext = y_labels_left,
+            tickmode = "array",
+            range = [0, 17],
+            side = "left",
+            showgrid = true,
         ),
-        yaxis2=attr(
-            title="Third base in codon",
-            tickvals=1:16,
-            ticktext=y_labels_right,
-            tickmode="array",
-            range=[0, 17],
-            overlaying="y",
-            side="right",
-            showgrid=false
+        yaxis2 = attr(
+            title = "Third base in codon",
+            tickvals = 1:16,
+            ticktext = y_labels_right,
+            tickmode = "array",
+            range = [0, 17],
+            overlaying = "y",
+            side = "right",
+            showgrid = false,
         ),
-        xaxis=attr(
-            title="Second base in codon",
-            tickvals=1:4,
-            ticktext=x_labels,
-            side="top"
+        xaxis = attr(
+            title = "Second base in codon",
+            tickvals = 1:4,
+            ticktext = x_labels,
+            side = "top",
         ),
-        margin=attr(l=80, r=80, t=100, b=100)
+        margin = attr(l = 80, r = 80, t = 100, b = 100),
     )
 
     # Return plot object instead of displaying immediately
@@ -704,7 +737,7 @@ fig = categorical_heatmap_dual_axes(z;
 
 # If running interactively, just:
  fig = categorical_heatmap_dual_axes(z, x_labels = x_labels, y_left_labels = y_left, y_right_labels = y_right)
- 
+
 =#
 
 
