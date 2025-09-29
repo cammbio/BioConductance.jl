@@ -142,7 +142,7 @@ end
 Σ_permutations = permutations(Σ)
 
 isomorph_info = []
-
+#TODO Singlleton pattern for isomorph_rna_codon_list?
 isomorph_rna_codon_list = []
 for perm in Σ_permutations
     base_isomorphie = [LongRNA{2}([a, b, c]) for a ∈ perm for b ∈ perm for c ∈ perm]

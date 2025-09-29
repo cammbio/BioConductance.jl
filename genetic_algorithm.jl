@@ -41,20 +41,20 @@ using Dates
 using Statistics
 using NamedArrays
 #println("Aminoacids")
-include("aminoacids.jl")
-using .AminoAcidsForGCAT
+#include("aminoacids.jl")
+using ..AminoAcidsForGCAT
 #println("Genetic Codes")
-include("genetic_codes.jl")
-using .GeneticCodesForGCAT
+#include("genetic_codes.jl")
+using ..GeneticCodesForGCAT
 #println("Punct Mutation")
-include("punctMutation.jl")
-using .PunctMutationForGCAT
+#include("punctMutation.jl")
+#using .PunctMutationForGCAT
 #println("Mutation Graphs")
-include("mutation_graph.jl")
-using .MutationGraphsForGCAT
-#println("Conductance")
+#include("mutation_graph.jl")
+using ..MutationGraphsForGCAT
+println("Conductance")
 include("conductance.jl")
-using .ConductanceForGCAT
+#using .ConductanceForGCAT
 #println("GC Vis")
 #include("gcvis.jl")
 

@@ -3,6 +3,8 @@
 module MutationGraphsForGCAT
 export get_PunctMutationGroundGraph,
     PunctMutationGroundGraph, get_PunctMutationGraph, PunctMutationGraph
+
+#=
 include("punctMutation.jl")
 include("aminoacids.jl")
 include("conductance.jl")
@@ -12,12 +14,17 @@ using .PunctMutationForGCAT
 using .AminoAcidsForGCAT
 using .ConductanceForGCAT
 using .GeneticCodesForGCAT
+=#
+
+#include("aminoacids.jl")
 using BioSequences
 using NamedArrays
 using SimpleWeightedGraphs
 using Graphs
 using Plots
-
+using ..AminoAcidsForGCAT
+using ..PunctMutationForGCAT
+using ..GeneticCodesForGCAT
 #=
 
 punct_mutation_ground_graph_adjm = NamedArray(
@@ -66,13 +73,13 @@ function get_PunctMutationGroundGraph(;
     weight_table::NamedArray = opt_evolalg_weights,
 )
     punct_mutation_ground_graph_adjm =
-        NamedArray(zeros(64, 64), (rna_codon_list, rna_codon_list))
+        NamedArray(zeros(64, 64), (GeneticCodesForGCAT.rna_codon_list, GeneticCodesForGCAT.rna_codon_list))
 
     for (i, codon_1) in enumerate(rna_codons)
         for (j, codon_2) in enumerate(rna_codons)
             #println(i, " ", codon_1, " ", j, " ", codon_2)
             punct_mutation, mutation_position, from, to =
-                is_punct_mutation(codon_1, codon_2)
+                PunctMutationForGCAT.is_punct_mutation(codon_1, codon_2)
             if punct_mutation
                 #println(codon_1," -> ", codon_2)
                 if weighted_mutations == true
@@ -121,7 +128,7 @@ struct PunctMutationGraph
     adjm::Any
     aa_order::NamedArray
     punct_mutation_ground_graph::PunctMutationGroundGraph
-    aa_diff_matrix::AminoAcidsForGCAT.AminoacidDiffMatrix
+    aa_diff_matrix::AminoacidDiffMatrix
 
 end
 
