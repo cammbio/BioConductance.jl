@@ -2,3 +2,4 @@ gnce_results*
 output*.txt
 Manifest.toml
 nohup.out
+.vscode/settings.json

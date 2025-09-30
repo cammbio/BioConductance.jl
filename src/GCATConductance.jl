@@ -1,6 +1,6 @@
 module GCATConductance
 include("aminoacids.jl")
-using .AminoAcidsForGCAT
+using .AminoAcidsForGCAT # TODO GUM check if this is necessary
 
 include("conductance.jl")
 using .ConductanceForGCAT

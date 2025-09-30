@@ -13,8 +13,8 @@
 
 #include("gcvis.jl")
 
-include("GCATConductance.jl")
-using .GCATConductance
+#include("GCATConductance.jl")
+using GCATConductance
 #using .GCATConductance.GeneticAlgorithmForGCAT
 #using .GCATConductance.AminoAcidsForGCAT
 #using .GCATConductance.PunctMutationForGCAT
