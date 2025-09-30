@@ -40,6 +40,10 @@ using Serialization
 using Dates
 using Statistics
 using NamedArrays
+
+# TODO GUM
+export full_genetic_code_evolution
+
 #println("Aminoacids")
 #include("aminoacids.jl")
 using ..AminoAcidsForGCAT

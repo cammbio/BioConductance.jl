@@ -14,7 +14,9 @@
 #include("gcvis.jl")
 
 #include("GCATConductance.jl")
-using GCATConductance
+using GCATConductance, GCATConductance.AminoAcidsForGCAT, GCATConductance.GeneticAlgorithmForGCAT
+using GCATConductance.PunctMutationForGCAT
+
 #using .GCATConductance.GeneticAlgorithmForGCAT
 #using .GCATConductance.AminoAcidsForGCAT
 #using .GCATConductance.PunctMutationForGCAT
@@ -25,9 +27,9 @@ println("Start")
 #evol_gc, nearest_sgc, gc_evolution, deg = full_genetic_code_evolution([[AA_G, AA_A], [AA_V, AA_D]], populationSize = 100, savepath="gnce_results2/", save_codes=false)
 evol_gc, nearest_sgc, gc_evolution, deg =
     #GCATConductance.GeneticAlgorithmForGCAT.full_genetic_code_evolution(
-    GCATConductance.GeneticAlgorithmForGCAT.full_genetic_code_evolution(
+    full_genetic_code_evolution(
         #trifonov_order[1:3],
-        GCATConductance.AminoAcidsForGCAT.trifonov_order,
+        trifonov_order,
         populationSize = 100,
         iterations = 100,
         savepath = "gnce_results12/",
@@ -40,7 +42,7 @@ evol_gc, nearest_sgc, gc_evolution, deg =
         ],
         standardized_values = true,
         weighted_mutations = true,
-        weight_table = GCATConductance.PunctMutationForGCAT.opt_evolalg_weights,
+        weight_table = opt_evolalg_weights,
         maxiter_with_no_progress = 50,
     )
 #genetic_code_visualisation(evol_gc)

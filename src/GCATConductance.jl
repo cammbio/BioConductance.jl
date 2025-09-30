@@ -1,4 +1,5 @@
 module GCATConductance
+
 include("aminoacids.jl")
 using .AminoAcidsForGCAT # TODO GUM check if this is necessary
 
@@ -20,18 +21,12 @@ using .GeneticAlgorithmForGCAT
 #include("gcvis.jl")
 #include("dataprep.jl")
 
-#=
 export AminoAcidsForGCAT,
     ConductanceForGCAT,
     PunctMutationForGCAT,
     MutationGraphsForGCAT,
     GeneticCodesForGCAT,
     GeneticAlgorithmForGCAT
-=#
-
-
-
-
 
 #using .GCVisForGCAT
 #=using .ConductanceForGCAT
