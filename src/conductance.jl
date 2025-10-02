@@ -8,7 +8,7 @@ using Statistics
 
 #Performance-Optimierung?
 function set_conductance(g::SimpleWeightedGraph{Int64,Float64}, partition, set_symbol)
-    v=findall(x->x == set_symbol, partition)
+    v = findall(x -> x == set_symbol, partition)
     #println("Index: ", v)
     sum_of_all_edges_in_set = sum(SimpleWeightedGraphs.adjacency_matrix(g)[v, :])
     #println("Summe von allen Kanten: ", sum_of_all_edges_in_set)

@@ -56,9 +56,9 @@ using ..GeneticCodesForGCAT
 #println("Mutation Graphs")
 #include("mutation_graph.jl")
 using ..MutationGraphsForGCAT
-println("Conductance")
-include("conductance.jl")
-#using .ConductanceForGCAT
+# TOOD GUM bad idea, better "using" it.
+#include("conductance.jl")
+using ..ConductanceForGCAT
 #println("GC Vis")
 #include("gcvis.jl")
 

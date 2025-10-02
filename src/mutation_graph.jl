@@ -25,6 +25,7 @@ using Plots
 using ..AminoAcidsForGCAT
 using ..PunctMutationForGCAT
 using ..GeneticCodesForGCAT
+using ..ConductanceForGCAT
 #=
 
 punct_mutation_ground_graph_adjm = NamedArray(
@@ -69,8 +70,8 @@ end
 
 
 function get_PunctMutationGroundGraph(;
-    weighted_mutations::Bool = false,
-    weight_table::NamedArray = opt_evolalg_weights,
+    weighted_mutations::Bool=false,
+    weight_table::NamedArray=opt_evolalg_weights,
 )
     punct_mutation_ground_graph_adjm =
         NamedArray(zeros(64, 64), (GeneticCodesForGCAT.rna_codon_list, GeneticCodesForGCAT.rna_codon_list))
@@ -84,10 +85,10 @@ function get_PunctMutationGroundGraph(;
                 #println(codon_1," -> ", codon_2)
                 if weighted_mutations == true
                     punct_mutation_ground_graph_adjm[i, j] = get_punct_mutation_weight(
-                        from = from,
-                        to = to,
-                        position = mutation_position,
-                        weight_table = weight_table,
+                        from=from,
+                        to=to,
+                        position=mutation_position,
+                        weight_table=weight_table,
                     )
                 else
                     punct_mutation_ground_graph_adjm[i, j] = 1
@@ -142,7 +143,7 @@ function get_punct_mutation_graph(
     punct_mutation_ground_graph::SimpleWeightedGraph,
     aa_diff_matrix::NamedArray,
 )
-    edges = findall(x->x>0, adjacency_matrix(punct_mutation_ground_graph))
+    edges = findall(x -> x > 0, adjacency_matrix(punct_mutation_ground_graph))
     punct_mutation_graph_adjm = deepcopy(adjacency_matrix(punct_mutation_ground_graph)) #adjacency_matrix(punct_mutation_ground_graph) 
     for e in edges
         #println(e)
@@ -169,7 +170,7 @@ function get_PunctMutationGraph(
     punct_mutation_ground_graph::PunctMutationGroundGraph,
     aa_diff_matrix::AminoAcidsForGCAT.AminoacidDiffMatrix,
 )
-    edges = findall(x->x>0, punct_mutation_ground_graph.adjm)
+    edges = findall(x -> x > 0, punct_mutation_ground_graph.adjm)
     punct_mutation_graph_adjm = deepcopy(punct_mutation_ground_graph.adjm) #adjacency_matrix(punct_mutation_ground_graph) 
     for e in edges
         #println(e)
@@ -194,8 +195,6 @@ function get_PunctMutationGraph(
     )
 
 end
-
-end #module
 
 #punct_mutation_graph=get_punct_mutation_graph(sgc.aa_order, punct_mutation_ground_graph)
 #partion_conductance(punct_mutation_graph, sgc)
@@ -317,7 +316,6 @@ adjacency_matrix(wg)
 #punct_mutation_graph_adjm
 =#
 
-#=
 #Abschnit für die ExampleGraphen
 using SimpleWeightedGraphs
 using Graphs
@@ -325,7 +323,7 @@ using Plots
 using NamedArrays
 using GraphPlot
 using GraphRecipes
-include("conductance.jl")
+# include("conductance.jl")
 
 
 function gc_conductance_example_graph(
@@ -403,6 +401,4 @@ function gc_conductance_example_graph(
 
 end
 
-
-
-=#
+end #module
