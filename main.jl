@@ -32,7 +32,7 @@ evol_gc, nearest_sgc, gc_evolution, deg =
         trifonov_order,
         populationSize = 100,
         iterations = 100,
-        savepath = "gnce_results12/",
+        savepath = "gnce_results13/",
         save_codes = true,
         chemical_characteristics = [
             "polar",
@@ -47,5 +47,14 @@ evol_gc, nearest_sgc, gc_evolution, deg =
     )
 #genetic_code_visualisation(evol_gc)
 
+include("src/dataprep.jl")
+df=prepare_gc_dataframe("gnce_results13/")
+df
+unique(df.step_of_evolution)
 
+df2 = prepare_gc_dataframe("gnce_results7/")
 
+superdf = vcat(df, df2)
+
+describe(df)
+describe(df2)
