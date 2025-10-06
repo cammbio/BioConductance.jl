@@ -29,11 +29,12 @@ println("Start")
 evol_gc, nearest_sgc, gc_evolution, deg =
 #GCATConductance.GeneticAlgorithmForGCAT.full_genetic_code_evolution(
     full_genetic_code_evolution(
-        trifonov_order[1:2],
+        #trifonov_order[1:2],
         #trifonov_order,
+        GCATConductance.AminoAcidsForGCAT.random_aa_adding_order(seed = 1234)[1:2],
         populationSize = 100,
         iterations = 100,
-        savepath = "gnce_results14/",
+        savepath = "gnce_results15/",
         save_codes = true,
         chemical_characteristics = [
             "polar",
@@ -42,23 +43,10 @@ evol_gc, nearest_sgc, gc_evolution, deg =
             "isoelectric",
         ],
         standardized_values = true,
-        weighted_mutations = true,
+        weighted_mutations = false,
         weight_table = opt_evolalg_weights,
         maxiter_with_no_progress = 50,
     )
 #genetic_code_visualisation(evol_gc)
 
-include("src/dataprep.jl")
-df=prepare_gc_dataframe("gnce_results13/")
-df = prepare_gc_dataframe("updeg/opmg/aao_all/")
-df
-unique(df.step_of_evolution)
-
-df2 = prepare_gc_dataframe("gnce_results13/")
-
-superdf = vcat(df, df2)
-
-describe(df)
-describe(df2)
-
-#describe()
+println("Done")

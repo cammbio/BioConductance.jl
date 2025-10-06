@@ -301,6 +301,13 @@ import PlotlyKaleido
 using ..AminoAcidsForGCAT
 #include("genetic_codes.jl")
 using ..GeneticCodesForGCAT
+using DataFrames
+import PlotlyKaleido
+
+#include("aminoacids.jl")
+#using ..AminoAcidsForGCAT
+#include("genetic_codes.jl")
+#using ..GeneticCodesForGCAT
 
 #function genetic_code_visualisation(gc::GeneticCode = GeneticCodesForGCAT.sgc; isomorphie = isomorph_info[1])
 function genetic_code_visualisation(
@@ -394,6 +401,11 @@ function genetic_code_visualisation(
     end
 
 
+
+
+
+
+
     titlestring = titletext
 
     #=
@@ -472,6 +484,68 @@ end
 
 #genetic_code_visualisation(sgc, isomorphie = isomorph_info[7])
 
+#=
+function top_visualisations(
+    df::DataFrame,
+    col::Symbol = :fitness;
+    top_n::Int = 10,
+    rev::Bool = true,
+    titletext ::String= "",
+    display_in_jupyternotebook ::Bool = false
+    )
+    sorted_df = sort(df, col, rev = rev)
+    first_n = sorted_df[1:top_n, :]
+    plots = []
+    i=1
+    for row in eachrow(first_n)
+        gc = row[:genetic_code]
+        p = genetic_code_visualisation(
+            gc;
+            titletext = string(titletext, ", Place $i: ", row[col]),
+            display_in_jupyternotebook = display_in_jupyternotebook,
+        )
+        if !display_in_jupyternotebook
+            push!(plots, p)
+        end
+        i += 1
+    end
+    if !display_in_jupyternotebook
+        return plots
+    else
+        return Nothing
+    end
+
+end
+
+
+
+function comparison_scatter_plot(df::DataFrame, x_col::Symbol, y_col::Symbol; xlabel::String = "", ylabel::String = "", title::String = "")
+    # Check if the columns exist in the DataFrame
+    if x_col in names(df) == false 
+        throw(ArgumentError("Column does not exist in DataFrame"))
+    elseif y_col in names(df) == false 
+        throw(ArgumentError("Column does not exist in DataFrame"))
+    end
+
+    # Set default labels if none are provided
+    xlabel = isempty(xlabel) ? string(x_col) : xlabel
+    ylabel = isempty(ylabel) ? string(y_col) : ylabel
+
+    # Set default title if none is provided
+    title = isempty(title) ? "Scatter-Plot: $(string(x_col)) vs $(string(y_col))" : title
+
+    # Extract data from the DataFrame
+    x_data = df[!, x_col]
+    y_data = df[!, y_col]
+
+    # Check if the values are integers and adjust axis labels
+    xticks = typeof(x_data[1]) <: Integer ? collect(unique(x_data)) : :auto
+    yticks = typeof(y_data[1]) <: Integer ? collect(unique(y_data)) : :auto
+
+    # Create the scatter plot with title
+    Plots.scatter(x_data, y_data, xlabel=xlabel, ylabel=ylabel, title=title, xticks=xticks, yticks=yticks, legend = false)
+end
+=#
 
 function top_visualisations(
     df::DataFrame,
@@ -612,6 +686,3 @@ end
 
 
 end # module GCVISForGCAT
-
-
-

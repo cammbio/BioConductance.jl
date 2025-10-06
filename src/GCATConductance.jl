@@ -24,6 +24,8 @@ using .GeneticAlgorithmForGCAT
 include("gcvis.jl")
 using .GcvisForGCAT
 
+
+
 export AminoAcidsForGCAT,
     ConductanceForGCAT,
     PunctMutationForGCAT,

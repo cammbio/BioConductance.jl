@@ -196,6 +196,11 @@ function prepare_gc_dataframe(folderpath::String; include_subfolders::Bool = tru
             else
                 filepath = folderpath * "/" * subfolder * "/" * file
             end
+            if include_subfolders == false
+                filepath = folderpath * "/" * file
+            else
+                filepath = folderpath * "/" * subfolder * "/" * file
+            end
             #println(filepath)
             #gc::GCATConductance.GeneticAlgorithmForGCAT.simulated_gc_with_deg = GCATConductance.GeneticAlgorithmForGCAT.load_simulated_gc_with_deg(filepath)
             gc =
@@ -211,6 +216,7 @@ function prepare_gc_dataframe(folderpath::String; include_subfolders::Bool = tru
                 converted_gc = gc.genetic_code
             else
                 error("Unknown type for genetic_code")
+
             end
 
             #println(typeof(converted_gc))

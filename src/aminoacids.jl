@@ -12,6 +12,7 @@ using BioSymbols
 using NamedArrays
 using Plots
 using StatsBase
+using Random
 export standard_amino_acids,
     amino_acid_names,
     aa_chemical_characteristics,
@@ -20,8 +21,9 @@ export standard_amino_acids,
     amino_acid_color_dict,
     trifonov_order,
     get_AminoacidDiffMatrix,
-    AminoacidDiffMatrix
-
+    AminoacidDiffMatrix,
+    random_aa_adding_order,
+    amino_acid_difference
 
 
 standard_amino_acids = [
@@ -397,4 +399,20 @@ trifonov_order::Vector{Vector{AminoAcid}} = [
     [AA_Y],
     [AA_W],
 ]
+
+
+function random_aa_adding_order(; seed::Int = Nothing)
+    if seed !== Nothing
+        Random.seed!(seed)
+    end
+    aa_list = copy(standard_amino_acids[1:20])
+    shuffle!(aa_list)
+    aa_adding_order = Vector{Vector{AminoAcid}}()
+    for i = 1:20
+        push!(aa_adding_order, [aa_list[i]])
+    end
+    Random.seed!() #reset seed to random after use of specific seed
+    return aa_adding_order
 end
+
+end #module AminoAcidsForGCAT
