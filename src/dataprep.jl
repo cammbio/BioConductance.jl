@@ -1,7 +1,8 @@
 
 using DataFrames
 using BioSymbols
-using GCATConductance, GCATConductance.AminoAcidsForGCAT, GCATConductance.GeneticAlgorithmForGCAT
+using GCATConductance,
+    GCATConductance.AminoAcidsForGCAT, GCATConductance.GeneticAlgorithmForGCAT
 using NamedArrays
 using Evolutionary
 using SimpleWeightedGraphs
@@ -118,8 +119,9 @@ end
 
 
 function convert(genetic_code::GeneticCode)
-    
-    converted_gc = GCATConductance.GeneticCodesForGCAT.GeneticCode(collect(genetic_code.aa_order))
+
+    converted_gc =
+        GCATConductance.GeneticCodesForGCAT.GeneticCode(collect(genetic_code.aa_order))
     #println(typeof(converted_gc))
     converted_gc
 
@@ -130,8 +132,6 @@ function convert(algo::GCEvolAlgorithm)
     #println("Converting GCEvolAlgorithm")
 
     converted_algo = GCATConductance.GeneticAlgorithmForGCAT.GCEvolAlgorithm(
-        
-        
         algo.populationSize,
         algo.mutationProbability,
         algo.crossoverProbability,
@@ -140,16 +140,19 @@ function convert(algo::GCEvolAlgorithm)
         GCATConductance.GeneticAlgorithmForGCAT.rangeflip,
         GCATConductance.GeneticAlgorithmForGCAT.gc_evol_alg_fitness_func,
         algo.iterations,
-
         convert(algo.gc),
-    
         algo.aa_new,
-        
-        GCATConductance.AminoAcidsForGCAT.AminoacidDiffMatrix(algo.aa_diff_matrix.chemical_characteristics, algo.aa_diff_matrix.chemical_values, algo.aa_diff_matrix.diff_matrix),
-
-        
-        GCATConductance.MutationGraphsForGCAT.PunctMutationGroundGraph(algo.punct_mutation_ground_graph.graph, algo.punct_mutation_ground_graph.adjm, algo.punct_mutation_ground_graph.weighted_mutations, algo.punct_mutation_ground_graph.weight_table)
-
+        GCATConductance.AminoAcidsForGCAT.AminoacidDiffMatrix(
+            algo.aa_diff_matrix.chemical_characteristics,
+            algo.aa_diff_matrix.chemical_values,
+            algo.aa_diff_matrix.diff_matrix,
+        ),
+        GCATConductance.MutationGraphsForGCAT.PunctMutationGroundGraph(
+            algo.punct_mutation_ground_graph.graph,
+            algo.punct_mutation_ground_graph.adjm,
+            algo.punct_mutation_ground_graph.weighted_mutations,
+            algo.punct_mutation_ground_graph.weight_table,
+        ),
     )
     #println(typeof(converted_gc))
     converted_algo
@@ -157,8 +160,14 @@ function convert(algo::GCEvolAlgorithm)
 end
 
 
-function prepare_gc_dataframe(folderpath::String)
-    subfoldernames = readdir(folderpath)
+function prepare_gc_dataframe(folderpath::String; include_subfolders::Bool = true)
+
+    if include_subfolders == true
+        subfoldernames = readdir(folderpath)
+    else
+        subfoldernames = [""]
+    end
+
 
 
 
@@ -180,30 +189,41 @@ function prepare_gc_dataframe(folderpath::String)
     )
 
     for subfolder in subfoldernames
-        filenames = readdir(folderpath * subfolder)
+        filenames = readdir(folderpath * "/" * subfolder)
         for file in filenames
-            filepath = folderpath * subfolder * "/" * file
+            if include_subfolders == false
+                filepath = folderpath * "/" * file
+            else
+                filepath = folderpath * "/" * subfolder * "/" * file
+            end
             #println(filepath)
             #gc::GCATConductance.GeneticAlgorithmForGCAT.simulated_gc_with_deg = GCATConductance.GeneticAlgorithmForGCAT.load_simulated_gc_with_deg(filepath)
-            gc = GCATConductance.GeneticAlgorithmForGCAT.load_simulated_gc_with_deg(filepath)
+            gc =
+                GCATConductance.GeneticAlgorithmForGCAT.load_simulated_gc_with_deg(filepath)
 
             #println("Genetic Code")
             #println(typeof(gc.genetic_code))
 
             if typeof(gc.genetic_code) == GeneticCode
                 converted_gc = convert(gc.genetic_code)
-            else
+            elseif typeof(gc.genetic_code) ==
+                   GCATConductance.GeneticCodesForGCAT.GeneticCode
                 converted_gc = gc.genetic_code
+            else
+                error("Unknown type for genetic_code")
             end
-            
+
             #println(typeof(converted_gc))
 
             #println("Starting Code")
             #println(typeof(gc.starting_code))
             if typeof(gc.starting_code) == GeneticCode
                 converted_starting_code = convert(gc.starting_code)
-            else
+            elseif typeof(gc.starting_code) ==
+                   GCATConductance.GeneticCodesForGCAT.GeneticCode
                 converted_starting_code = gc.starting_code
+            else
+                error("Unknown type for starting_code")
             end
             #converted_starting_code = convert(gc.starting_code)
             #println(typeof(converted_starting_code))
@@ -211,13 +231,16 @@ function prepare_gc_dataframe(folderpath::String)
             #println(typeof(gc.algo))
             if typeof(gc.algo) == GCEvolAlgorithm
                 converted_algo = convert(gc.algo)
-            else
+            elseif typeof(gc.algo) ==
+                   GCATConductance.GeneticAlgorithmForGCAT.GCEvolAlgorithm
                 converted_algo = gc.algo
+            else
+                error("Unknown type for algo")
             end
             #converted_algo = convert(gc.algo)
             #println(typeof(converted_algo))
 
-            
+
 
             #println(gc)
             push!(
@@ -228,7 +251,7 @@ function prepare_gc_dataframe(folderpath::String)
                     #gc.genetic_code,
                     converted_gc,
                     #gc.starting_code,
-                    converted_starting_code,  
+                    converted_starting_code,
                     #gc.algo,
                     converted_algo,
                     gc.fitness,

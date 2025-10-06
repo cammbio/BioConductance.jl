@@ -11,11 +11,12 @@
 #include("genetic_codes.jl")
 #using .GeneticCodesForGCAT
 
-#include("gcvis.jl")
+#include("src/gcvis.jl")
 
 #include("GCATConductance.jl")
-using GCATConductance, GCATConductance.AminoAcidsForGCAT, GCATConductance.GeneticAlgorithmForGCAT
-using GCATConductance.PunctMutationForGCAT
+using GCATConductance,
+    GCATConductance.AminoAcidsForGCAT, GCATConductance.GeneticAlgorithmForGCAT
+using GCATConductance.PunctMutationForGCAT, GCATConductance.GcvisForGCAT
 
 #using .GCATConductance.GeneticAlgorithmForGCAT
 #using .GCATConductance.AminoAcidsForGCAT
@@ -26,13 +27,13 @@ using GCATConductance.PunctMutationForGCAT
 println("Start")
 #evol_gc, nearest_sgc, gc_evolution, deg = full_genetic_code_evolution([[AA_G, AA_A], [AA_V, AA_D]], populationSize = 100, savepath="gnce_results2/", save_codes=false)
 evol_gc, nearest_sgc, gc_evolution, deg =
-    #GCATConductance.GeneticAlgorithmForGCAT.full_genetic_code_evolution(
+#GCATConductance.GeneticAlgorithmForGCAT.full_genetic_code_evolution(
     full_genetic_code_evolution(
-        #trifonov_order[1:3],
-        trifonov_order,
+        trifonov_order[1:2],
+        #trifonov_order,
         populationSize = 100,
         iterations = 100,
-        savepath = "gnce_results13/",
+        savepath = "gnce_results14/",
         save_codes = true,
         chemical_characteristics = [
             "polar",
@@ -49,12 +50,15 @@ evol_gc, nearest_sgc, gc_evolution, deg =
 
 include("src/dataprep.jl")
 df=prepare_gc_dataframe("gnce_results13/")
+df = prepare_gc_dataframe("updeg/opmg/aao_all/")
 df
 unique(df.step_of_evolution)
 
-df2 = prepare_gc_dataframe("gnce_results7/")
+df2 = prepare_gc_dataframe("gnce_results13/")
 
 superdf = vcat(df, df2)
 
 describe(df)
 describe(df2)
+
+#describe()

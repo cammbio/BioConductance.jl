@@ -21,12 +21,16 @@ using .GeneticAlgorithmForGCAT
 #include("gcvis.jl")
 #include("dataprep.jl")
 
+include("gcvis.jl")
+using .GcvisForGCAT
+
 export AminoAcidsForGCAT,
     ConductanceForGCAT,
     PunctMutationForGCAT,
     MutationGraphsForGCAT,
     GeneticCodesForGCAT,
-    GeneticAlgorithmForGCAT
+    GcvisForGCAT
+GeneticAlgorithmForGCAT
 
 #using .GCVisForGCAT
 #=using .ConductanceForGCAT

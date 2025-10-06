@@ -3,3 +3,6 @@ output*.txt
 Manifest.toml
 nohup.out
 .vscode/settings.json
+codon_table.png
+*.ipynb
+*.pdf

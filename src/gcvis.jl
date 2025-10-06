@@ -287,20 +287,28 @@ end
 #genetic_code_visualisation(isomorph_sgc_list[1])
 =#
 
-
+module GcvisForGCAT
+export genetic_code_visualisation,
+    top_visualisations, comparison_scatter_plot, course_of_evolution_line_plot
+using Plots
 using PlotlyJS
 using BioSymbols
 using BioSequences
+using DataFrames
+import PlotlyKaleido
 
-include("aminoacids.jl")
-using .AminoAcidsForGCAT
-include("genetic_codes.jl")
-using .GeneticCodesForGCAT
+#include("aminoacids.jl")
+using ..AminoAcidsForGCAT
+#include("genetic_codes.jl")
+using ..GeneticCodesForGCAT
 
 #function genetic_code_visualisation(gc::GeneticCode = GeneticCodesForGCAT.sgc; isomorphie = isomorph_info[1])
 function genetic_code_visualisation(
     gc = GeneticCodesForGCAT.sgc;
-    isomorphie = GeneticCodesForGCAT.isomorph_info[1],
+    #show_isomorphie = true,
+    #isomorphie = GeneticCodesForGCAT.isomorph_info[1],
+    titletext = "",
+    display_in_jupyternotebook = false,
 )
     #println(isomorphie)
     #println(isomorphie[1])
@@ -386,6 +394,12 @@ function genetic_code_visualisation(
     end
 
 
+    titlestring = titletext
+
+    #=
+    if show_isomorphie == true
+
+
     titlestring = string(
         "Base: A -> ",
         isomorphie[1][1],
@@ -403,6 +417,10 @@ function genetic_code_visualisation(
         isomorphie[2][3],
     )
     #println(titlestring)
+    end
+    =#
+
+
 
     # Layout
     layout = Layout(
@@ -437,479 +455,163 @@ function genetic_code_visualisation(
     )
 
     # Return plot object instead of displaying immediately
-    return PlotlyJS.plot([hm, dummy_trace], layout)
+
+    p = PlotlyJS.plot([hm, dummy_trace], layout)
+
+    if display_in_jupyternotebook
+        #savefig(p, "codon_table.png")
+        PlotlyKaleido.savefig(p, "codon_table.png")
+        display("image/png", read("codon_table.png"))
+
+        return Nothing
+    else
+
+        return p
+    end
 end
 
 #genetic_code_visualisation(sgc, isomorphie = isomorph_info[7])
 
 
-
-
-#=
-using CairoMakie
-using MakieLayout    # used only for Aspect() if you need it below (optional)
-using BioSymbols
-using BioSequences
-using Colors
-
-include("aminoacids.jl")
-include("genetic_codes.jl")
-
-function genetic_code_visualisation(gc::GeneticCode = sgc; savepath::Union{Nothing,String}=nothing)
-
-    # --- Color setup ---
-    amino_acid_colors = collect(palette(:tab10, 21))  # Vector of colors
-    amino_acid_color_dict = Dict(standard_amino_acids .=> amino_acid_colors)
-
-    # Map amino acids → numeric IDs
-    amino_acid_to_number_for_vis_dict = Dict(zip(standard_amino_acids, collect(1:21)))
-    Σ_UCAG = [RNA_U, RNA_C, RNA_A, RNA_G]
-
-    # Build codon matrix (UCAG order)
-    rna_codon_list_UCAG = [LongRNA{2}([a, b, c]) for a ∈ Σ_UCAG for b ∈ Σ_UCAG for c ∈ Σ_UCAG]
-    rna_codon_UCAG_matrix = reshape(rna_codon_list_UCAG, 4, 16)
-
-    # Rearrange into U/C/A/G blocks
-    rna_codon_U_block = rna_codon_UCAG_matrix[1:4, 1:4]
-    rna_codon_C_block = rna_codon_UCAG_matrix[1:4, 5:8]
-    rna_codon_A_block = rna_codon_UCAG_matrix[1:4, 9:12]
-    rna_codon_G_block = rna_codon_UCAG_matrix[1:4, 13:16]
-    rna_codon_UCAG_matrix = cat(dims=1, rna_codon_U_block, rna_codon_C_block,
-                                rna_codon_A_block, rna_codon_G_block)
-
-    reverse!(rna_codon_UCAG_matrix, dims=1)
-
-    # Map codons → amino acids
-    gc_ucag_aa_matrix = map(codon -> gc.aa_order[codon], rna_codon_UCAG_matrix)
-
-    # Numeric representation for heatmap (16×4)
-    gc_ucag_amino_acid_in_numerical_matrix =
-        [amino_acid_to_number_for_vis_dict[aa] for aa in gc_ucag_aa_matrix]
-
-    # Axis labels
-    y_labels_left  = ["G","G","G","G","A","A","A","A","C","C","C","C","U","U","U","U"]
-    y_labels_right = ["G","A","C","U","G","A","C","U","G","A","C","U","G","A","C","U"]
-    x_labels       = ["U","C","A","G"]
-
-    # --- Plotting ---
-    # make the canvas taller because grid is 4×16
-    fig = CairoMakie.Figure(resolution=(600, 1200))
-
-    # Pass DataAspect() to the Axis (DO NOT call it later)
-    ax = CairoMakie.Axis(fig[1,1],
-        title="Genetic Code Heatmap",
-        xticks=(1:4, x_labels),
-        yticks=(1:16, y_labels_left),
-        xlabel="Second Base in Codon",
-        ylabel="First Base in Codon",
-        yreversed=true,
-        limits=((0.5,4.5), (0.5,16.5)),
-        aspect = CairoMakie.DataAspect()   # <-- correct usage
-    )
-
-    # Heatmap (qualified to avoid any ambiguity)
-    CairoMakie.heatmap!(ax, 1:4, 1:16, gc_ucag_amino_acid_in_numerical_matrix;
-                        colormap=amino_acid_colors,
-                        colorrange=(1,21))
-
-    # Codon + amino acid annotations (centered)
-    for i in 1:16, j in 1:4
-        CairoMakie.text!(ax, j, i,
-              text=string(rna_codon_UCAG_matrix[i,j], ": (", gc_ucag_aa_matrix[i,j], ")"),
-              align=(:center,:center),
-              color=:white,
-              fontsize=10)
-    end
-
-    # Secondary (overlay) axis on the right — make it use same aspect so ticks align
-    ax_right = CairoMakie.Axis(fig[1,1],
-        yaxisposition=:right,
-        yticks=(1:16, y_labels_right),
-        ylabel="Third Base in Codon",
-        yreversed=true,
-        backgroundcolor=:transparent,
-        aspect = CairoMakie.DataAspect()   # keep same aspect for alignment
-    )
-    CairoMakie.hidexdecorations!(ax_right, grid=false, ticks=false, label=false)
-    CairoMakie.hidespines!(ax_right, :t, :b, :l)
-
-    # Legend for amino acids
-    legend_labels = string.(standard_amino_acids)
-    elements = [CairoMakie.MarkerElement(color=amino_acid_colors[i], marker=:rect, markersize=15)
-                for i in 1:21]
-    CairoMakie.Legend(fig[2,1], elements, legend_labels, nbanks=3, tellheight=true, tellwidth=false)
-
-    # Ask layout to resize tightly to content (helps when aspects are set)
-    resize_to_layout!(fig)
-
-    # OPTIONAL: if you still see cells not perfectly square, force the layout column to an Aspect:
-    # (uncomment the two lines below; requires `using MakieLayout` above)
-    # colsize!(fig.layout, 1, Aspect(1, 1.0))
-    # resize_to_layout!(fig)
-
-    if savepath !== nothing
-        CairoMakie.save(savepath, fig)
-    end
-
-    return fig
-end
-
-
-fig = genetic_code_visualisation()
-=#
-
-
-
-#=
-using CairoMakie
-using Colors
-
-"""
-    categorical_heatmap_dual_axes(z;
-        x_labels = nothing,
-        y_left_labels = nothing,
-        y_right_labels = nothing,
-        category_colors = nothing,
-        category_labels = nothing,
-        annotate = true,
-        figsize = (600, 1200),
-        savepath = nothing)
-
-Draw a categorical heatmap for integer categories in `z` (ny × nx).
-
-- `z` : matrix of integers (rows = y positions, cols = x positions).
-- `x_labels` : vector of length nx (shown on the top axis).
-- `y_left_labels`, `y_right_labels` : each length ny.
-- `category_colors` : Vector of Colors for each category (if `nothing`, a palette is created).
-- `category_labels` : labels for the legend (defaults to string of sorted categories).
-- `annotate` : whether to print the cell value inside each cell.
-- `figsize` : (width, height) in pixels.
-- `savepath` : if provided, the figure is saved to this path.
-"""
-function categorical_heatmap_dual_axes(z::AbstractMatrix{<:Integer};
-        x_labels = nothing,
-        y_left_labels = nothing,
-        y_right_labels = nothing,
-        category_colors = nothing,
-        category_labels = nothing,
-        annotate::Bool = true,
-        figsize = (600, 1200),
-        savepath::Union{Nothing,String} = nothing)
-
-    ny, nx = size(z)
-    # defaults for labels
-    if x_labels === nothing
-        x_labels = string.(1:nx)
-    elseif length(x_labels) != nx
-        error("x_labels length must equal number of columns (nx = $nx).")
-    end
-
-    if y_left_labels === nothing
-        y_left_labels = string.(1:ny)
-    elseif length(y_left_labels) != ny
-        error("y_left_labels length must equal number of rows (ny = $ny).")
-    end
-
-    if y_right_labels === nothing
-        y_right_labels = copy(y_left_labels)
-    elseif length(y_right_labels) != ny
-        error("y_right_labels length must equal number of rows (ny = $ny).")
-    end
-
-    # Categories present (sorted for determinism)
-    cats = sort(unique(vec(z)))
-    ncat = length(cats)
-    # mapping original category value -> 1..ncat
-    cat_to_idx = Dict(cat => i for (i, cat) in enumerate(cats))
-    # remap z to 1..ncat (Makie colorrange expects numeric range)
-    zmap = [cat_to_idx[v] for v in z]
-
-    # create or validate category_colors
-    if category_colors === nothing
-        # choose palette big enough
-        palette_name = :tab10
-        # ensure we request at least ncat colors from a palette
-        category_colors = collect(palette(palette_name, max(ncat, 10)))
-    else
-        category_colors = collect(category_colors)
-        if length(category_colors) < ncat
-            error("category_colors must contain at least $ncat colors")
-        end
-    end
-    # choose the first ncat colors
-    category_colors = category_colors[1:ncat]
-
-    # default legend labels
-    if category_labels === nothing
-        category_labels = string.(cats)
-    else
-        if length(category_labels) != ncat
-            error("category_labels length must equal number of unique categories ($ncat).")
-        end
-    end
-
-    # --- Plot ---
-    fig = CairoMakie.Figure(resolution = figsize)
-
-    # main axis (bottom x axis will be hidden; top axis will show labels)
-    ax = CairoMakie.Axis(fig[1,1],
-        xticks = (1:nx, x_labels),    # set ticks (we will hide bottom labels)
-        yticks = (1:ny, y_left_labels),
-        xlabel = "", ylabel = "",
-        yreversed = true,
-        limits = ((0.5, nx + 0.5), (0.5, ny + 0.5)),
-        aspect = CairoMakie.DataAspect()  # ensure square cells
-    )
-
-    # hide the bottom x decorations (we want x labels on the TOP axis)
-    CairoMakie.hidexdecorations!(ax, grid = false, ticks = false, label = false)
-
-    # draw heatmap (z must be ny × nx)
-    CairoMakie.heatmap!(ax, 1:nx, 1:ny, reshape(zmap, ny, nx);
-                       colormap = category_colors,
-                       colorrange = (1, ncat))
-
-    # optional annotations (show original category value or mapped label)
-    if annotate
-        for i in 1:ny, j in 1:nx
-            val = z[i, j]
-            CairoMakie.text!(ax, j, i,
-                text = string(val),
-                align = (:center, :center),
-                color = :white,
-                fontsize = 10)
-        end
-    end
-
-    # overlay axis on the right (third base in your original use-case)
-    ax_right = CairoMakie.Axis(fig[1,1],
-        yaxisposition = :right,
-        yticks = (1:ny, y_right_labels),
-        ylabel = "",
-        yreversed = true,
-        limits = ((0.5, nx + 0.5), (0.5, ny + 0.5)),
-        aspect = CairoMakie.DataAspect(),
-        backgroundcolor = :transparent
-    )
-    # hide x decorations on overlay
-    CairoMakie.hidexdecorations!(ax_right, grid = false, ticks = false, label = false)
-    CairoMakie.hidespines!(ax_right, :t, :b, :l)
-
-    # top axis to show x labels
-    ax_top = CairoMakie.Axis(fig[1,1],
-        xaxisposition = :top,
-        xticks = (1:nx, x_labels),
-        yticks = ([], []),     # no y ticks
-        limits = ((0.5, nx + 0.5), (0.5, ny + 0.5)),
-        aspect = CairoMakie.DataAspect(),
-        backgroundcolor = :transparent
-    )
-    # hide y decorations on top axis
-    CairoMakie.hideydecorations!(ax_top, grid = false, ticks = false, label = false)
-    CairoMakie.hidespines!(ax_top, :l, :r, :b)
-
-    # Legend (one rectangle per category)
-    elements = [CairoMakie.MarkerElement(color = category_colors[i], marker = :rect, markersize = 12)
-                for i in 1:ncat]
-    CairoMakie.Legend(fig[2,1], elements, category_labels, nbanks = ceil(Int, ncat / 6))
-
-    # tighten layout to account for aspects
-    try
-        resize_to_layout!(fig)
-    catch
-        # harmless if function not exported; plot still OK
-    end
-
-    if savepath !== nothing
-        CairoMakie.save(savepath, fig)
-    end
-
-    return fig
-end
-
-
-# create a 16×4 categorical matrix with values 1..4 repeating
-ny, nx = 16, 4
-z = [ ((i-1) % 4) + 1 for i in 1:ny, j in 1:nx ]  # 16×4 Int matrix
-
-x_labels = ["U","C","A","G"]
-y_left  = ["G","G","G","G","A","A","A","A","C","C","C","C","U","U","U","U"]
-y_right = ["G","A","C","U","G","A","C","U","G","A","C","U","G","A","C","U"]
-
-fig = categorical_heatmap_dual_axes(z;
-    x_labels = x_labels,
-    y_left_labels = y_left,
-    y_right_labels = y_right,
-    annotate = true,
-    savepath = "categorical_heatmap_example.png")
-
-# If running interactively, just:
- fig = categorical_heatmap_dual_axes(z, x_labels = x_labels, y_left_labels = y_left, y_right_labels = y_right)
-
-=#
-
-
-
-
-
-#=
-using CairoMakie
-using DataFrames
-
-function categorical_heatmap_dual_y(df::DataFrame, xcol::Symbol, ycol1::Symbol, ycol2::Symbol, valuecol::Symbol)
-    # Ensure reproducible ordering
-    x_levels = sort!(unique(df[:, xcol]))
-    y1_levels = sort!(unique(df[:, ycol1]))
-    y2_levels = sort!(unique(df[:, ycol2]))
-
-    # Combined axis rows
-    y_labels = [(y1, y2) for y1 in y1_levels for y2 in y2_levels]
-
-    # Mapping
-    x_map = Dict(v => i for (i,v) in enumerate(x_levels))
-    y_map = Dict(v => i for (i,v) in enumerate(y_labels))
-
-    # Fill matrix
-    mat = fill(NaN, length(y_labels), length(x_levels))
-    for row in eachrow(df)
-        key = (row[ycol1], row[ycol2])
-        mat[y_map[key], x_map[row[xcol]]] = row[valuecol]
-    end
-
-    fig = Figure(resolution = (700, 500))
-
-    # Main axis (left)
-    ax_left = Axis(fig[1,1],
-        xticks=(1:length(x_levels), String.(x_levels)),
-        yticks=(1:length(y_labels), string.([y1 for (y1, _) in y_labels])),
-        xlabel=string(xcol),
-        ylabel=string(ycol1),
-        title="Categorical Heatmap"
-    )
-
-    hm = heatmap!(ax_left, 1:length(x_levels), 1:length(y_labels), mat; colormap=:viridis)
-
-    # Secondary axis (right)
-    ax_right = Axis(fig[1,1],
-        yaxisposition = :right,
-        yticks=(1:length(y_labels), string.([y2 for (_, y2) in y_labels])),
-        ylabel=string(ycol2)
-    )
-
-    hidespines!(ax_right, :t, :b, :l) # keep only right spine
-    hidexdecorations!(ax_right)       # hide x labels & ticks
-    linkyaxes!(ax_left, ax_right)     # keep y aligned
-
-    Colorbar(fig[1,2], hm, label=string(valuecol))
-
-    fig
-end
-
-
-df = DataFrame(
-    x = repeat(["A", "B", "C"], inner=6),
-    y1 = repeat(["Type1", "Type2"], inner=3, outer=3),
-    y2 = repeat(["Low", "High", "Medium"], outer=6),
-    value = rand(18)
+function top_visualisations(
+    df::DataFrame,
+    col::Symbol = :fitness;
+    top_n::Int = 10,
+    rev::Bool = true,
+    titletext::String = "",
+    display_in_jupyternotebook::Bool = false,
 )
-
-categorical_heatmap_dual_y(df, :x, :y1, :y2, :value)
-
-
-using CairoMakie
-using BioSequences
-using DataFrames
-
-include("genetic_codes.jl")
-include("aminoacids.jl")
-
-using CairoMakie
-using BioSequences
-
-"""
-    genetic_code_visualisation(gc::GeneticCode=sgc; show_annotations=true)
-
-Visualise a genetic code as a codon heatmap with:
-- X-axis = second base
-- Left Y-axis = first base
-- Right Y-axis = third base
-- Colors = amino acids
-- Optional annotations = codon + amino acid
-"""
-function genetic_code_visualisation(gc::GeneticCode = sgc; show_annotations::Bool = true)
-
-    # Map amino acids → indices (for categorical colormap)
-    amino_acid_to_number = Dict(zip(standard_amino_acids, 1:length(standard_amino_acids)))
-
-    # Bases in UCAG order
-    Σ_UCAG = [RNA_U, RNA_C, RNA_A, RNA_G]
-
-    # Build codon list in UCAG order
-    codons = [RNASeq([a, b, c]) for a ∈ Σ_UCAG, b ∈ Σ_UCAG, c ∈ Σ_UCAG]
-
-    # Arrange into 16×4 codon matrix (UCAG-block arrangement like your PlotlyJS code)
-    codon_matrix = reshape(codons, 4, 16)
-    codon_matrix = vcat(
-        codon_matrix[:, 1:4],
-        codon_matrix[:, 5:8],
-        codon_matrix[:, 9:12],
-        codon_matrix[:, 13:16]
-    )
-    reverse!(codon_matrix, dims=1)
-
-    # Map codons → amino acids and numeric values
-    aa_matrix = map(c -> gc.aa_order[c], codon_matrix)
-    aa_num_matrix = [amino_acid_to_number[aa] for aa in aa_matrix]
-
-    # Axis labels
-    x_labels = ["U", "C", "A", "G"] # second base
-    y_labels_left  = repeat(["G","A","C","U"], inner=4) # first base
-    y_labels_right = ["G","A","C","U","G","A","C","U",
-                      "G","A","C","U","G","A","C","U"] # third base
-
-    fig = Figure(resolution = (850, 700))
-
-    # Left axis
-    ax_left = Axis(fig[1,1],
-        xticks=(1:4, x_labels),
-        yticks=(1:16, y_labels_left),
-        xlabel="Second base in codon",
-        ylabel="First base in codon",
-        title="Genetic Code Heatmap"
-    )
-
-    hm = heatmap!(ax_left, 1:4, 1:16, aa_num_matrix;
-        colormap=amino_acid_colors,
-        colorrange=(1, length(standard_amino_acids))
-    )
-
-    # Right axis
-    ax_right = Axis(fig[1,1],
-        yaxisposition=:right,
-        yticks=(1:16, y_labels_right),
-        ylabel="Third base in codon"
-    )
-    hidespines!(ax_right, :t, :b, :l)
-    hidexdecorations!(ax_right)
-    linkyaxes!(ax_left, ax_right)
-
-    # Annotations inside cells
-    if show_annotations
-        for i in 1:16, j in 1:4
-            text!(ax_left, j, i,
-                text=string(codon_matrix[i,j], " (", aa_matrix[i,j], ")"),
-                align=(:center, :center),
-                color=:white,
-                fontsize=10
-            )
+    sorted_df = sort(df, col, rev = rev)
+    first_n = sorted_df[1:top_n, :]
+    plots = []
+    i=1
+    for row in eachrow(first_n)
+        gc = row[:genetic_code]
+        p = genetic_code_visualisation(
+            gc;
+            titletext = string(titletext, ", Place $i: ", row[col]),
+            display_in_jupyternotebook = display_in_jupyternotebook,
+        )
+        if !display_in_jupyternotebook
+            push!(plots, p)
         end
+        i += 1
+    end
+    if !display_in_jupyternotebook
+        return plots
+    else
+        return Nothing
     end
 
-    Colorbar(fig[1,2], hm, label="Amino acids")
-
-    fig
 end
 
 
-genetic_code_visualisation()
-=#
+
+function comparison_scatter_plot(
+    df::DataFrame,
+    x_col::Symbol,
+    y_col::Symbol;
+    xlabel::String = "",
+    ylabel::String = "",
+    title::String = "",
+)
+    # Check if the columns exist in the DataFrame
+    if x_col in names(df) == false
+        throw(ArgumentError("Column does not exist in DataFrame"))
+    elseif y_col in names(df) == false
+        throw(ArgumentError("Column does not exist in DataFrame"))
+    end
+
+    # Set default labels if none are provided
+    xlabel = isempty(xlabel) ? string(x_col) : xlabel
+    ylabel = isempty(ylabel) ? string(y_col) : ylabel
+
+    # Set default title if none is provided
+    title = isempty(title) ? "Scatter-Plot: $(string(x_col)) vs $(string(y_col))" : title
+
+    # Extract data from the DataFrame
+    x_data = df[!, x_col]
+    y_data = df[!, y_col]
+
+    # Check if the values are integers and adjust axis labels
+    xticks = typeof(x_data[1]) <: Integer ? collect(unique(x_data)) : :auto
+    yticks = typeof(y_data[1]) <: Integer ? collect(unique(y_data)) : :auto
+
+    # Create the scatter plot with title
+    Plots.scatter(
+        x_data,
+        y_data,
+        xlabel = xlabel,
+        ylabel = ylabel,
+        title = title,
+        xticks = xticks,
+        yticks = yticks,
+        legend = false,
+    )
+end
+
+
+using DataFrames
+using Plots
+using Statistics
+
+function course_of_evolution_line_plot(
+    df::DataFrame,
+    x_col::Symbol,
+    y_col::Symbol;
+    xlabel::String = "",
+    ylabel::String = "",
+    title::String = "",
+)
+    # Check, if columns exist in Dataframe
+    if !(x_col in names(df)) || !(y_col in names(df))
+        throw(ArgumentError("One or both columns do not exist in the DataFrame"))
+    end
+
+    # Groupby x_col
+    grouped = groupby(df, x_col)
+
+    # Calculate Minimum, Maximum and Mean for the y_col per group
+    stats_df = combine(
+        grouped,
+        :x => first => :x, # The grouping column is retained
+        y_col => minimum => :min,
+        y_col => maximum => :max,
+        y_col => mean => :mean,
+    )
+
+    # Extract the data for plotting
+    x_data = stats_df[:, :x]
+    y_min = stats_df[:, :min]
+    y_max = stats_df[:, :max]
+    y_mean = stats_df[:, :mean]
+
+    # Labels and Title
+    xlabel = isempty(xlabel) ? string(x_col) : xlabel
+    ylabel = isempty(ylabel) ? string(y_col) : ylabel
+    title = isempty(title) ? "Line-Plot: $(string(x_col)) vs $(string(y_col))" : title
+
+    # Create the plot
+    plot(
+        x_data,
+        y_min,
+        label = "Minimum",
+        xlabel = xlabel,
+        ylabel = ylabel,
+        title = title,
+        lw = 2,
+    )
+    plot!(x_data, y_max, label = "Maximum", lw = 2)
+    plot!(x_data, y_mean, label = "Mean", lw = 2, linestyle = :dash)
+end
+
+
+
+
+
+
+
+end # module GCVISForGCAT
+
+
+
