@@ -6,3 +6,4 @@ nohup.out
 codon_table.png
 *.ipynb
 *.pdf
+docs/build/

@@ -61,6 +61,21 @@ punct_mutation_prob_ground_graph_adjm
 punct_mutation_prob_ground_graph = SimpleWeightedGraph(punct_mutation_prob_ground_graph_adjm)
 =#
 
+"""
+    PunctMutationGroundGraph
+
+A struct representing the ground graph for codon point mutations, including the weighted adjacency matrix and associated parameters.
+
+# Fields
+- `graph::SimpleWeightedGraph`: The graph object representing point mutations between codons.
+- `adjm::NamedArray`: The adjacency matrix of mutation weights between codons.
+- `weighted_mutations::Bool`: Indicates whether the graph uses weighted mutation edges.
+- `weight_table::NamedArray`: The table of mutation weights used for edge construction.
+
+# Notes
+- Used as the basis for constructing mutation graphs during genetic code analysis and optimization.
+- It´s recommended to use the `get_PunctMutationGroundGraph` function to create instances of this struct.
+"""
 struct PunctMutationGroundGraph
     graph::SimpleWeightedGraph
     adjm::NamedArray
@@ -68,7 +83,22 @@ struct PunctMutationGroundGraph
     weight_table::NamedArray
 end
 
+"""
+    get_PunctMutationGroundGraph(; weighted_mutations::Bool=false, weight_table::NamedArray=opt_evolalg_weights) -> PunctMutationGroundGraph
 
+Constructs a `PunctMutationGroundGraph` for all codons, with edges representing possible point mutations.
+
+# Keyword Arguments
+- `weighted_mutations::Bool=false`: If `true`, assigns weights to mutation edges using the provided weight table; otherwise, all edges have weight 1.
+- `weight_table::NamedArray=opt_evolalg_weights`: The mutation weight table to use.
+
+# Returns
+- `PunctMutationGroundGraph`: The constructed ground graph containing the mutation graph and adjacency matrix.
+
+# Notes
+- Each edge in the graph represents a single nucleotide substitution between codons.
+- Used for mutation analysis and evolutionary simulations.
+"""
 function get_PunctMutationGroundGraph(;
     weighted_mutations::Bool=false,
     weight_table::NamedArray=opt_evolalg_weights,
@@ -124,6 +154,22 @@ adjacency_matrix(punct_mutation_ground_graph)[1,2]
 =#
 
 
+"""
+    PunctMutationGraph
+
+A struct representing the full mutation graph for codons, with amino acid assignments and mutation weights.
+
+# Fields
+- `graph::SimpleWeightedGraph`: The graph object representing mutations between codons.
+- `adjm::Any`: The adjacency matrix of mutation weights.
+- `aa_order::NamedArray`: The mapping from codons to amino acids.
+- `punct_mutation_ground_graph::PunctMutationGroundGraph`: The underlying ground graph for point mutations.
+- `aa_diff_matrix::AminoacidDiffMatrix`: The matrix of amino acid differences used to weight mutation edges.
+
+# Notes
+- Used for weighted mutation analysis and robustness calculations in genetic code studies.
+- It´s recommended to use the `get_PunctMutationGraph` function to create instances of this struct.
+"""
 struct PunctMutationGraph
     graph::SimpleWeightedGraph
     adjm::Any
@@ -138,6 +184,24 @@ end
 #Vorallem wegen dem hintergedanken, dass man der Funktion ein Parameter verpassen können, der die Art und Weise der Gewichtsberechnung vorgeben könnte
 #hätte dann mehr flexibilität
 #UND Wie greife ich dann auf die Werte zu, muss ich die dann vorher auch übergeben?
+"""
+    get_punct_mutation_graph(aa_order::NamedArray, punct_mutation_ground_graph::SimpleWeightedGraph, aa_diff_matrix::NamedArray) -> SimpleWeightedGraph
+
+Constructs a weighted mutation graph for codons, adjusting edge weights according to amino acid differences.
+
+# Arguments
+- `aa_order::NamedArray`: The mapping from codons to amino acids.
+- `punct_mutation_ground_graph::SimpleWeightedGraph`: The base mutation graph.
+- `aa_diff_matrix::NamedArray`: Matrix of differences between amino acids.
+
+# Returns
+- `SimpleWeightedGraph`: The weighted mutation graph with edge weights reflecting amino acid differences.
+
+# Notes
+- Edge weights are multiplied by (difference + 1) for the corresponding amino acids.
+- Used for robustness and conductance calculations in genetic code analysis.
+- This function is necessary for `gc_conductance`_example_graph. For other purposes, use this function with the other one below.
+"""
 function get_punct_mutation_graph(
     aa_order::NamedArray,
     punct_mutation_ground_graph::SimpleWeightedGraph,
@@ -164,7 +228,27 @@ function get_punct_mutation_graph(
 end
 
 
+"""
+    get_PunctMutationGraph(
+        aa_order::NamedArray,
+        punct_mutation_ground_graph::PunctMutationGroundGraph,
+        aa_diff_matrix::AminoAcidsForGCAT.AminoacidDiffMatrix,
+    ) -> PunctMutationGraph
 
+Constructs a full `PunctMutationGraph` object for codons, using amino acid assignments and weighted mutation edges.
+
+# Arguments
+- `aa_order::NamedArray`: The mapping from codons to amino acids.
+- `punct_mutation_ground_graph::PunctMutationGroundGraph`: The ground graph for point mutations.
+- `aa_diff_matrix::AminoAcidsForGCAT.AminoacidDiffMatrix`: Matrix of differences between amino acids.
+
+# Returns
+- `PunctMutationGraph`: The constructed mutation graph object.
+
+# Notes
+- Edge weights in the adjacency matrix are adjusted according to amino acid differences.
+- Encapsulates all relevant information for mutation and conductance analyses.
+"""
 function get_PunctMutationGraph(
     aa_order::NamedArray,
     punct_mutation_ground_graph::PunctMutationGroundGraph,
@@ -325,7 +409,29 @@ using GraphPlot
 using GraphRecipes
 # include("conductance.jl")
 
+"""
+    gc_conductance_example_graph(
+        aa_order,
+        aa_diff_matrix=NamedArray([0 1 2; 1 0 3; 2 3 0], (["gelb", "grün", "rot"], ["gelb", "grün", "rot"])),
+        edge_weight_calculation="mult"
+    )
 
+Generates and visualizes an example conductance graph for a small set of amino acids, using specified difference matrix and edge weighting method.
+
+# Arguments
+- `aa_order`: The order of amino acids assigned to nodes.
+- `aa_diff_matrix`: Matrix of differences between amino acids (default: example matrix for "gelb", "grün", "rot").
+- `edge_weight_calculation`: The method for calculating edge weights; `"mult"` for multiplication, `"div"` for division (default: `"mult"`).
+
+# Description
+- Builds a small weighted graph based on amino acid differences.
+- Visualizes the graph with colored nodes and edge labels using `GraphRecipes.graphplot`.
+- Computes and displays the conductance and total edge weight sum.
+
+# Notes
+- Intended as an illustrative example for conductance and partitioning analysis.
+- Useful for demonstrating the effect of different edge weighting schemes.
+"""
 function gc_conductance_example_graph(
     aa_order,
     aa_diff_matrix=NamedArray([0 1 2; 1 0 3; 2 3 0], (["gelb", "grün", "rot"], ["gelb", "grün", "rot"])),

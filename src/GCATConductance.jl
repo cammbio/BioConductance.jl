@@ -24,6 +24,8 @@ using .GeneticAlgorithmForGCAT
 include("gcvis.jl")
 using .GcvisForGCAT
 
+include("dataprep.jl")
+#using .DataprepForGCAT
 
 
 export AminoAcidsForGCAT,
@@ -33,6 +35,7 @@ export AminoAcidsForGCAT,
     GeneticCodesForGCAT,
     GcvisForGCAT
 GeneticAlgorithmForGCAT
+#DataprepForGCAT
 
 #using .GCVisForGCAT
 #=using .ConductanceForGCAT
