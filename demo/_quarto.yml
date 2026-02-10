@@ -1,0 +1,21 @@
+date: now
+date-format: "DD.MM.YYYY"
+project:
+  output-dir: build
+format:
+  html:
+    toc: true
+    # number-sections: true
+    # gibt offenbar Seitenverhältnis und DPI vor.
+    #fig-width: 4 # ändert Breite
+    #fig-height: 2 # ändert Höhe
+    #fig-dpi: 10
+execute:
+  echo: true
+  warning: false        
+papersize: a4
+lang: en_EN
+# bibliography: references.bib        
+engines: ['julia']
+julia:
+  exeflags: ["--project=.."]
