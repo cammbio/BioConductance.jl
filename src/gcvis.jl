@@ -37,20 +37,20 @@ function genetic_code_visualisation(gc::GeneticCode = sgc)
 
     node_sizes = Observable(fill(40, 64))
 
-    f, ax, p = GraphMakie.graphplot(punct_mutation_ground_graph,
+    f, ax, p = GraphMakie.graphplot(point_mutation_ground_graph,
         layout=gc_layout,
         ilabels=rna_codon_list,
         markerstrokecolor=fill(:red, 64),
         #markerstrokewidth = 15,
         ilabels_color=fill(:black, 64),
         node_color=[amino_acid_color_dict[aa] for aa in gc.aa_order],
-        edge_color=fill(:white, ne(punct_mutation_ground_graph)),
-        #nodestrokecolor = fill(:red, ne(punct_mutation_ground_graph)),
-        #elabels = ["$i" for i in 1 :ne(punct_mutation_ground_graph)],
+        edge_color=fill(:white, ne(point_mutation_ground_graph)),
+        #nodestrokecolor = fill(:red, ne(point_mutation_ground_graph)),
+        #elabels = ["$i" for i in 1 :ne(point_mutation_ground_graph)],
         markersize=node_sizes,
         markerstrokestyle=:dot,)
 
-    #adjacency_matrix(punct_mutation_ground_graph)
+    #adjacency_matrix(point_mutation_ground_graph)
 
 
 

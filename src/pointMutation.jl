@@ -1,18 +1,10 @@
-#=
-using DataFrames
-using BioSequences
-using BioSymbols
-using NamedArrays
-using Statistics
-#include("genetic_codes.jl")
-=#
+module PointMutations
 
-module PunctMutations
 using BioSequences
 using BioSymbols
 using NamedArrays
-export is_punct_mutation,
-    get_punct_mutation_weight,
+export is_point_mutation,
+    get_point_mutation_weight,
     get_distance_of_codons,
     get_distance_of_amino_acids,
     get_codons_of_amino_acid,
@@ -20,7 +12,7 @@ export is_punct_mutation,
     opt_evolalg_weights
 
 """
-    is_punct_mutation(rna_seq_1::LongRNA{2}, rna_seq_2::LongRNA{2}) -> (Bool, Int, RNA, RNA)
+    is_point_mutation(rna_seq_1::LongRNA{2}, rna_seq_2::LongRNA{2}) -> (Bool, Int, RNA, RNA)
 
 Determines whether two RNA codons differ by exactly one nucleotide (i.e., a single point mutation).
 
@@ -37,7 +29,7 @@ Determines whether two RNA codons differ by exactly one nucleotide (i.e., a sing
 # Notes
 - Useful for identifying point mutations between codons and analyzing mutational relationships.
 """
-function is_punct_mutation(rna_seq_1::LongRNA{2}, rna_seq_2::LongRNA{2})
+function is_point_mutation(rna_seq_1::LongRNA{2}, rna_seq_2::LongRNA{2})
     #length(rna_seq_1) == length(rna_seq_2) && rna_seq_1 ≠ rna_seq_2 && occursin(ApproximateSearchQuery(rna_seq_1), 1, rna_seq_2)
     mutations = 0
     mutation_position = 0
@@ -109,7 +101,7 @@ opt_evolalg_weights = NamedArray(
 #TODO for all following functions
 # Change all parameter to position-arguments
 """
-    get_punct_mutation_weight(; from::RNA, to::RNA, position::Int, weight_table::NamedArray) -> Float64
+    get_point_mutation_weight(; from::RNA, to::RNA, position::Int, weight_table::NamedArray) -> Float64
 
 Returns the mutation weight for a point mutation from one RNA base to another at a specified codon position.
 
@@ -125,7 +117,7 @@ Returns the mutation weight for a point mutation from one RNA base to another at
 # Notes
 - Typically used in mutation graph construction and distance calculations.
 """
-function get_punct_mutation_weight(;
+function get_point_mutation_weight(;
     from::RNA,
     to::RNA,
     position::Int,
@@ -137,7 +129,7 @@ function get_punct_mutation_weight(;
 end
 
 #=
-get_punct_mutation_weight(
+get_point_mutation_weight(
     from = RNA_A,
     to = RNA_C,
     position = 3,
@@ -194,7 +186,7 @@ function get_distance_of_codons(;
     codon_distance = 0
     for position in eachindex(codon_1)
         codon_distance =
-            codon_distance + get_punct_mutation_weight(
+            codon_distance + get_point_mutation_weight(
                 from = codon_1[position],
                 to = codon_2[position],
                 position = position,

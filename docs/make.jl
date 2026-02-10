@@ -10,7 +10,7 @@ makedocs(
         GCATConductance.Gcvis,
         GCATConductance.GeneticCodes,
         GCATConductance.GeneticAlgorithms,
-        GCATConductance.PunctMutations,
+        GCATConductance.PointMutations,
         GCATConductance.MutationGraphs
         ],  # ← Passe das ggf. an, falls dein Package anders heißt
     format=Documenter.HTML(),
@@ -22,7 +22,7 @@ makedocs(
         "Gcvis" => "gcvis.md",
         "GeneticCodes" => "genetic_codes.md",
         "GeneticAlgorithms" => "genetic_algorithm.md",
-        "PunctMutations" => "punctMutation.md",
+        "PointMutations" => "punctMutation.md",
         "MutationGraphs" => "mutation_graphs.md",
     ],
 )

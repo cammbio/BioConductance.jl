@@ -40,8 +40,8 @@ mutable struct GCEvolAlgorithm <: Evolutionary.AbstractOptimizer
     aa_diff_matrix::AminoAcids.AminoacidDiffMatrix
 
 
-    #punct_mutation_ground_graph::SimpleWeightedGraph
-    punct_mutation_ground_graph::MutationGraphs.PunctMutationGroundGraph
+    #point_mutation_ground_graph::SimpleWeightedGraph
+    point_mutation_ground_graph::MutationGraphs.PointMutationGroundGraph
 
 end
 struct simulated_gc_with_deg
@@ -90,7 +90,7 @@ function rangeflip(individual::Vector{Int})
 end
 
 
-struct PunctMutationGroundGraph
+struct PointMutationGroundGraph
     graph::SimpleWeightedGraph
     adjm::NamedArray
     weighted_mutations::Bool
@@ -99,14 +99,14 @@ end
 
 function gc_evol_alg_fitness_func(
     genetic_codes::Vector{GeneticCode},
-    punct_mutation_ground_graph::PunctMutationGroundGraph,
+    point_mutation_ground_graph::PointMutationGroundGraph,
     aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
 )
     fitness::Vector{Float64} = []
     for individual in genetic_codes
-        new_gc_pm_graph = MutationGraphs.get_punct_mutation_graph(
+        new_gc_pm_graph = MutationGraphs.get_point_mutation_graph(
             individual.aa_order,
-            punct_mutation_ground_graph.graph,
+            point_mutation_ground_graph.graph,
             aa_diff_matrix.diff_matrix,
         )
         fit_score =
@@ -147,11 +147,11 @@ function convert(algo::GCEvolAlgorithm)
             algo.aa_diff_matrix.chemical_values,
             algo.aa_diff_matrix.diff_matrix,
         ),
-        GCATConductance.MutationGraphs.PunctMutationGroundGraph(
-            algo.punct_mutation_ground_graph.graph,
-            algo.punct_mutation_ground_graph.adjm,
-            algo.punct_mutation_ground_graph.weighted_mutations,
-            algo.punct_mutation_ground_graph.weight_table,
+        GCATConductance.MutationGraphs.PointMutationGroundGraph(
+            algo.point_mutation_ground_graph.graph,
+            algo.point_mutation_ground_graph.adjm,
+            algo.point_mutation_ground_graph.weighted_mutations,
+            algo.point_mutation_ground_graph.weight_table,
         ),
     )
     #println(typeof(converted_gc))

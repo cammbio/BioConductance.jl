@@ -1,11 +1,5 @@
-#=
-using BioSequences
-using BioSymbols
-using NamedArrays
-using Combinatorics
-=#
-
 module GeneticCodes
+
 using BioSequences
 using BioSymbols
 using NamedArrays
@@ -388,7 +382,7 @@ A vector of tuples describing the base and position permutations used for each i
 [`isomorph_rna_codon_list`](@ref)
 """
 isomorph_info = []
-#TODO Singlleton pattern for isomorph_rna_codon_list?
+#TODO Singleton pattern for isomorph_rna_codon_list?
 
 """
     isomorph_rna_codon_list
