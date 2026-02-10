@@ -5,24 +5,24 @@ using GCATConductance   # ← Passe das ggf. an, falls dein Package anders heiß
 makedocs(
     sitename="GCATConductance Dokumentation",  # ← Hier kannst du den Titel ändern
     modules=[GCATConductance, 
-        GCATConductance.AminoAcidsForGCAT,
-        GCATConductance.ConductanceForGCAT,
-        GCATConductance.GcvisForGCAT,
-        GCATConductance.GeneticCodesForGCAT,
-        GCATConductance.GeneticAlgorithmForGCAT,
-        GCATConductance.PunctMutationForGCAT,
-        GCATConductance.MutationGraphsForGCAT
+        GCATConductance.AminoAcids,
+        GCATConductance.Conductance,
+        GCATConductance.Gcvis,
+        GCATConductance.GeneticCodes,
+        GCATConductance.GeneticAlgorithms,
+        GCATConductance.PunctMutations,
+        GCATConductance.MutationGraphs
         ],  # ← Passe das ggf. an, falls dein Package anders heißt
     format=Documenter.HTML(),
     pages=[
         "Startseite" => "index.md",          # ← Das ist die docs/src/index.md
-        "AminoAcidsForGCAT" => "aminoacids.md", # ← Hier kannst du weitere Seiten hinzufügen
-        "ConductanceForGCAT" => "conductance.md",
+        "AminoAcids" => "aminoacids.md", # ← Hier kannst du weitere Seiten hinzufügen
+        "Conductance" => "conductance.md",
         #"Dataprep" => "dataprep.md",
-        "GcvisForGCAT" => "gcvis.md",
-        "GeneticCodesForGCAT" => "genetic_codes.md",
-        "GeneticAlgorithmForGCAT" => "genetic_algorithm.md",
-        "PunctMutationForGCAT" => "punctMutation.md",
-        "MutationGraphsForGCAT" => "mutation_graphs.md",
+        "Gcvis" => "gcvis.md",
+        "GeneticCodes" => "genetic_codes.md",
+        "GeneticAlgorithms" => "genetic_algorithm.md",
+        "PunctMutations" => "punctMutation.md",
+        "MutationGraphs" => "mutation_graphs.md",
     ],
 )

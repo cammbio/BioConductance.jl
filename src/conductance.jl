@@ -1,4 +1,4 @@
-module ConductanceForGCAT
+module Conductance
 
 export set_conductance, set_robustness, partition_conductance, partition_robustness
 

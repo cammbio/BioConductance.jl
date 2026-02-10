@@ -1,15 +1,15 @@
 using GCATConductance,
-    GCATConductance.AminoAcidsForGCAT, GCATConductance.GeneticAlgorithmForGCAT
-using GCATConductance.PunctMutationForGCAT, GCATConductance.GcvisForGCAT
+    GCATConductance.AminoAcids, GCATConductance.GeneticAlgorithms
+using GCATConductance.PunctMutations, GCATConductance.Gcvis
 
 println("Start")
 #evol_gc, nearest_sgc, gc_evolution, deg = full_genetic_code_evolution([[AA_G, AA_A], [AA_V, AA_D]], populationSize = 100, savepath="gnce_results2/", save_codes=false)
 evol_gc, nearest_sgc, gc_evolution, deg =
-#GCATConductance.GeneticAlgorithmForGCAT.full_genetic_code_evolution(
+#GCATConductance.GeneticAlgorithms.full_genetic_code_evolution(
     full_genetic_code_evolution(
         #trifonov_order[1:2],
         trifonov_order,
-        #GCATConductance.AminoAcidsForGCAT.random_aa_adding_order(seed = 1234)[1:2],
+        #GCATConductance.AminoAcids.random_aa_adding_order(seed = 1234)[1:2],
         populationSize = 50,
         iterations = 50,
         savepath = "gnce_results15/",

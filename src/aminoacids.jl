@@ -6,7 +6,7 @@ using Plots
 using StatsBase
 =#
 
-module AminoAcidsForGCAT
+module AminoAcids
 using BioSequences
 using BioSymbols
 using NamedArrays
@@ -777,4 +777,4 @@ function random_aa_adding_order(; seed::Int = Nothing)
     return aa_adding_order
 end
 
-end #module AminoAcidsForGCAT
+end #module AminoAcids

@@ -5,7 +5,7 @@ using NamedArrays
 using Combinatorics
 =#
 
-module GeneticCodesForGCAT
+module GeneticCodes
 using BioSequences
 using BioSymbols
 using NamedArrays
@@ -672,4 +672,4 @@ function degeneration_accordance(gc::GeneticCode, sgc::GeneticCode = sgc)
 
 end
 
-end #module GeneticCodesForGCAT
+end #module GeneticCodes

@@ -1,6 +1,6 @@
 #TODO Notebooks
 
-module MutationGraphsForGCAT
+module MutationGraphs
 export get_PunctMutationGroundGraph,
     PunctMutationGroundGraph, get_PunctMutationGraph, PunctMutationGraph
 
@@ -10,10 +10,10 @@ include("aminoacids.jl")
 include("conductance.jl")
 include("genetic_codes.jl")
 
-using .PunctMutationForGCAT
-using .AminoAcidsForGCAT
-using .ConductanceForGCAT
-using .GeneticCodesForGCAT
+using .PunctMutations
+using .AminoAcids
+using .Conductance
+using .GeneticCodes
 =#
 
 #include("aminoacids.jl")
@@ -22,10 +22,10 @@ using NamedArrays
 using SimpleWeightedGraphs
 using Graphs
 using Plots
-using ..AminoAcidsForGCAT
-using ..PunctMutationForGCAT
-using ..GeneticCodesForGCAT
-using ..ConductanceForGCAT
+using ..AminoAcids
+using ..PunctMutations
+using ..GeneticCodes
+using ..Conductance
 #=
 
 punct_mutation_ground_graph_adjm = NamedArray(
@@ -104,13 +104,13 @@ function get_PunctMutationGroundGraph(;
     weight_table::NamedArray=opt_evolalg_weights,
 )
     punct_mutation_ground_graph_adjm =
-        NamedArray(zeros(64, 64), (GeneticCodesForGCAT.rna_codon_list, GeneticCodesForGCAT.rna_codon_list))
+        NamedArray(zeros(64, 64), (GeneticCodes.rna_codon_list, GeneticCodes.rna_codon_list))
 
     for (i, codon_1) in enumerate(rna_codons)
         for (j, codon_2) in enumerate(rna_codons)
             #println(i, " ", codon_1, " ", j, " ", codon_2)
             punct_mutation, mutation_position, from, to =
-                PunctMutationForGCAT.is_punct_mutation(codon_1, codon_2)
+                PunctMutations.is_punct_mutation(codon_1, codon_2)
             if punct_mutation
                 #println(codon_1," -> ", codon_2)
                 if weighted_mutations == true
@@ -232,7 +232,7 @@ end
     get_PunctMutationGraph(
         aa_order::NamedArray,
         punct_mutation_ground_graph::PunctMutationGroundGraph,
-        aa_diff_matrix::AminoAcidsForGCAT.AminoacidDiffMatrix,
+        aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
     ) -> PunctMutationGraph
 
 Constructs a full `PunctMutationGraph` object for codons, using amino acid assignments and weighted mutation edges.
@@ -240,7 +240,7 @@ Constructs a full `PunctMutationGraph` object for codons, using amino acid assig
 # Arguments
 - `aa_order::NamedArray`: The mapping from codons to amino acids.
 - `punct_mutation_ground_graph::PunctMutationGroundGraph`: The ground graph for point mutations.
-- `aa_diff_matrix::AminoAcidsForGCAT.AminoacidDiffMatrix`: Matrix of differences between amino acids.
+- `aa_diff_matrix::AminoAcids.AminoacidDiffMatrix`: Matrix of differences between amino acids.
 
 # Returns
 - `PunctMutationGraph`: The constructed mutation graph object.
@@ -252,7 +252,7 @@ Constructs a full `PunctMutationGraph` object for codons, using amino acid assig
 function get_PunctMutationGraph(
     aa_order::NamedArray,
     punct_mutation_ground_graph::PunctMutationGroundGraph,
-    aa_diff_matrix::AminoAcidsForGCAT.AminoacidDiffMatrix,
+    aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
 )
     edges = findall(x -> x > 0, punct_mutation_ground_graph.adjm)
     punct_mutation_graph_adjm = deepcopy(punct_mutation_ground_graph.adjm) #adjacency_matrix(punct_mutation_ground_graph) 

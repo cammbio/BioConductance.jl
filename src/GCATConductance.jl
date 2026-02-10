@@ -9,13 +9,7 @@ include("genetic_algorithm.jl")
 include("gcvis.jl")
 include("dataprep.jl")
 
+export AminoAcids, Conductance, PunctMutations, MutationGraphs
+export GeneticCodes, Gcvis, GeneticAlgorithms
 
-export AminoAcidsForGCAT,
-    ConductanceForGCAT,
-    PunctMutationForGCAT,
-    MutationGraphsForGCAT,
-    GeneticCodesForGCAT,
-    GcvisForGCAT,
-    GeneticAlgorithmForGCAT
-
-end #module GCATConductance
+end # module

@@ -13,18 +13,18 @@ using Dates
 using Statistics
 using NamedArrays
 include("aminoacids.jl")
-using .AminoAcidsForGCAT
+using .AminoAcids
 
 include("genetic_codes.jl")
-using .GeneticCodesForGCAT
+using .GeneticCodes
 
 include("punctMutation.jl")
-using .PunctMutationForGCAT
+using .PunctMutations
 
 include("mutation_graph.jl")
-using .MutationGraphsForGCAT
+using .MutationGraphs
 include("conductance.jl")
-using .ConductanceForGCAT
+using .Conductance
 include("gcvis.jl")
 #println("da")
 #include("gcsave.jl")
@@ -32,7 +32,7 @@ include("gcvis.jl")
 =#
 
 
-module GeneticAlgorithmForGCAT
+module GeneticAlgorithms
 using Evolutionary
 using BioSequences
 using Random
@@ -46,19 +46,19 @@ export full_genetic_code_evolution
 
 #println("Aminoacids")
 #include("aminoacids.jl")
-using ..AminoAcidsForGCAT
+using ..AminoAcids
 #println("Genetic Codes")
 #include("genetic_codes.jl")
-using ..GeneticCodesForGCAT
+using ..GeneticCodes
 #println("Punct Mutation")
 #include("punctMutation.jl")
-#using .PunctMutationForGCAT
+#using .PunctMutations
 #println("Mutation Graphs")
 #include("mutation_graph.jl")
-using ..MutationGraphsForGCAT
+using ..MutationGraphs
 # TOOD GUM bad idea, better "using" it.
 #include("conductance.jl")
-using ..ConductanceForGCAT
+using ..Conductance
 #println("GC Vis")
 #include("gcvis.jl")
 
@@ -82,8 +82,8 @@ A mutable struct representing the configuration and state of a genetic code evol
 - `iterations::Int`: Number of iterations (generations) to run the algorithm.
 - `gc::GeneticCode`: The current genetic code being optimized.
 - `aa_new::Vector{AminoAcid}`: Vector of new amino acids introduced during optimization.
-- `aa_diff_matrix::AminoAcidsForGCAT.AminoacidDiffMatrix`: Matrix of amino acid differences used in optimization.
-- `punct_mutation_ground_graph::MutationGraphsForGCAT.PunctMutationGroundGraph`: Graph representing possible point mutations for codons.
+- `aa_diff_matrix::AminoAcids.AminoacidDiffMatrix`: Matrix of amino acid differences used in optimization.
+- `punct_mutation_ground_graph::MutationGraphs.PunctMutationGroundGraph`: Graph representing possible point mutations for codons.
 
 # Notes
 - Inherits from `Evolutionary.AbstractOptimizer` for compatibility with evolutionary optimization frameworks.
@@ -91,7 +91,7 @@ A mutable struct representing the configuration and state of a genetic code evol
 - All function fields must be appropriately defined for selection, crossover, mutation, and objective evaluation.
 
 # See also
-[`GeneticCode`](@ref), [`AminoAcidsForGCAT.AminoacidDiffMatrix`](@ref)
+[`GeneticCode`](@ref), [`AminoAcids.AminoacidDiffMatrix`](@ref)
 """
 mutable struct GCEvolAlgorithm <: Evolutionary.AbstractOptimizer
     populationSize::Int
@@ -107,11 +107,11 @@ mutable struct GCEvolAlgorithm <: Evolutionary.AbstractOptimizer
 
     aa_new::Vector{AminoAcid}
     #aa_diff_matrix::NamedArray #NamedMatrix{Float64, Matrix{Float64}, Tuple{OrderedDict{AminoAcid, Int64}, OrderedDict{AminoAcid, Int64}}}
-    aa_diff_matrix::AminoAcidsForGCAT.AminoacidDiffMatrix
+    aa_diff_matrix::AminoAcids.AminoacidDiffMatrix
 
 
     #punct_mutation_ground_graph::SimpleWeightedGraph
-    punct_mutation_ground_graph::MutationGraphsForGCAT.PunctMutationGroundGraph
+    punct_mutation_ground_graph::MutationGraphs.PunctMutationGroundGraph
 
 end
 
@@ -139,10 +139,10 @@ A mutable struct representing the state of a genetic code evolutionary optimizat
 mutable struct GCEvolAlgorithmState <: Evolutionary.AbstractOptimizerState
     population::Vector{Vector{Int}}
     #genetic_codes::Vector{GeneticCode}
-    genetic_codes::Vector{GeneticCodesForGCAT.GeneticCode}
+    genetic_codes::Vector{GeneticCodes.GeneticCode}
     fitness::Vector{Float64}
     #global_best_code::GeneticCode
-    global_best_code::GeneticCodesForGCAT.GeneticCode
+    global_best_code::GeneticCodes.GeneticCode
     global_best_fitness::Float64
 
     global_best_fitness_mean::Float64
@@ -680,7 +680,7 @@ end
     gc_evol_alg_fitness_func(
         genetic_codes::Vector{GeneticCode},
         punct_mutation_ground_graph::PunctMutationGroundGraph,
-        aa_diff_matrix::AminoAcidsForGCAT.AminoacidDiffMatrix,
+        aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
     ) -> Vector{Float64}
 
 Evaluates the fitness of a population of genetic codes for use in the evolutionary algorithm.
@@ -688,7 +688,7 @@ Evaluates the fitness of a population of genetic codes for use in the evolutiona
 # Arguments
 - `genetic_codes::Vector{GeneticCode}`: The population of genetic codes to evaluate.
 - `punct_mutation_ground_graph::PunctMutationGroundGraph`: The underlying mutation graph for codon point mutations.
-- `aa_diff_matrix::AminoAcidsForGCAT.AminoacidDiffMatrix`: Matrix of amino acid differences used to weight mutation edges.
+- `aa_diff_matrix::AminoAcids.AminoacidDiffMatrix`: Matrix of amino acid differences used to weight mutation edges.
 
 # Returns
 - `Vector{Float64}`: The computed fitness values for each genetic code in the population.
@@ -702,22 +702,22 @@ Evaluates the fitness of a population of genetic codes for use in the evolutiona
 - The fitness value typically reflects the robustness or quality of the genetic code's structure.
 
 # See also
-[`GeneticCode`](@ref),  [`AminoAcidsForGCAT.AminoacidDiffMatrix`](@ref)
+[`GeneticCode`](@ref),  [`AminoAcids.AminoacidDiffMatrix`](@ref)
 """
 function gc_evol_alg_fitness_func(
     genetic_codes::Vector{GeneticCode},
     punct_mutation_ground_graph::PunctMutationGroundGraph,
-    aa_diff_matrix::AminoAcidsForGCAT.AminoacidDiffMatrix,
+    aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
 )
     fitness::Vector{Float64} = []
     for individual in genetic_codes
-        new_gc_pm_graph = MutationGraphsForGCAT.get_punct_mutation_graph(
+        new_gc_pm_graph = MutationGraphs.get_punct_mutation_graph(
             individual.aa_order,
             punct_mutation_ground_graph.graph,
             aa_diff_matrix.diff_matrix,
         )
         fit_score =
-            ConductanceForGCAT.partition_robustness(new_gc_pm_graph, individual.aa_order)
+            Conductance.partition_robustness(new_gc_pm_graph, individual.aa_order)
         push!(fitness, fit_score)
     end
 
@@ -809,7 +809,7 @@ Constructs and returns a configured `GCEvolAlgorithm` object for genetic code ev
 - All major evolutionary algorithm parameters can be set via keyword arguments.
 
 # See also
-[`GCEvolAlgorithm`](@ref), [`AminoAcidsForGCAT.get_AminoacidDiffMatrix`](@ref)
+[`GCEvolAlgorithm`](@ref), [`AminoAcids.get_AminoacidDiffMatrix`](@ref)
 """
 function get_GCEvolAlgorithm(
     aa_new::Vector{AminoAcid},
@@ -834,7 +834,7 @@ function get_GCEvolAlgorithm(
 )
 
 
-    aa_diff_matrix = AminoAcidsForGCAT.get_AminoacidDiffMatrix(
+    aa_diff_matrix = AminoAcids.get_AminoacidDiffMatrix(
         chemical_characteristics,
         standardized_values = standardized_values,
     )
@@ -1444,8 +1444,8 @@ end # Ende des Moduls
 #=
 println("Start")
 #evol_gc, nearest_sgc, gc_evolution, deg = full_genetic_code_evolution([[AA_G, AA_A], [AA_V, AA_D]], populationSize = 100, savepath="gnce_results2/", save_codes=false)
-evol_gc, nearest_sgc, gc_evolution, deg = GeneticAlogrithmForGCAT.full_genetic_code_evolution(AminoAcidsForGCAT.trifonov_order[1:3], populationSize=100, iterations=100, savepath="gnce_results9/", save_codes=true,
-    chemical_characteristics=["isoelectric"], standardized_values=true, weighted_mutations=true, weight_table=PunctMutationForGCAT.opt_evolalg_weights, maxiter_with_no_progress=50)
+evol_gc, nearest_sgc, gc_evolution, deg = GeneticAlogrithmForGCAT.full_genetic_code_evolution(AminoAcids.trifonov_order[1:3], populationSize=100, iterations=100, savepath="gnce_results9/", save_codes=true,
+    chemical_characteristics=["isoelectric"], standardized_values=true, weighted_mutations=true, weight_table=PunctMutations.opt_evolalg_weights, maxiter_with_no_progress=50)
 genetic_code_visualisation(evol_gc)
 =#
 #deg[1][7]

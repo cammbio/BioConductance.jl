@@ -7,7 +7,7 @@ using Statistics
 #include("genetic_codes.jl")
 =#
 
-module PunctMutationForGCAT
+module PunctMutations
 using BioSequences
 using BioSymbols
 using NamedArrays

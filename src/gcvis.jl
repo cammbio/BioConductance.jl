@@ -287,7 +287,7 @@ end
 #genetic_code_visualisation(isomorph_sgc_list[1])
 =#
 
-module GcvisForGCAT
+module Gcvis
 export genetic_code_visualisation,
     top_visualisations, comparison_scatter_plot, course_of_evolution_line_plot
 using Plots
@@ -298,21 +298,21 @@ using DataFrames
 import PlotlyKaleido
 
 #include("aminoacids.jl")
-using ..AminoAcidsForGCAT
+using ..AminoAcids
 #include("genetic_codes.jl")
-using ..GeneticCodesForGCAT
+using ..GeneticCodes
 using DataFrames
 import PlotlyKaleido
 
 #include("aminoacids.jl")
-#using ..AminoAcidsForGCAT
+#using ..AminoAcids
 #include("genetic_codes.jl")
-#using ..GeneticCodesForGCAT
+#using ..GeneticCodes
 
-#function genetic_code_visualisation(gc::GeneticCode = GeneticCodesForGCAT.sgc; isomorphie = isomorph_info[1])
+#function genetic_code_visualisation(gc::GeneticCode = GeneticCodes.sgc; isomorphie = isomorph_info[1])
 """
     genetic_code_visualisation(
-        gc = GeneticCodesForGCAT.sgc;
+        gc = GeneticCodes.sgc;
         titletext = "",
         display_in_jupyternotebook = false,
     ) -> PlotlyJS.Plot
@@ -320,7 +320,7 @@ import PlotlyKaleido
 Generates a color-coded heatmap visualization of a genetic code, showing the mapping from codons to amino acids in UCAG order.
 
 # Arguments
-- `gc`: The genetic code object to visualize (default: the standard genetic code `GeneticCodesForGCAT.sgc`).
+- `gc`: The genetic code object to visualize (default: the standard genetic code `GeneticCodes.sgc`).
 - `titletext`: (Optional) Title string for the plot.
 - `display_in_jupyternotebook::Bool = false`: If `true`, saves and displays the plot as a PNG image in a Jupyter notebook; otherwise, returns the PlotlyJS plot object.
 
@@ -339,12 +339,12 @@ Generates a color-coded heatmap visualization of a genetic code, showing the map
 - Designed for use with PlotlyJS and PlotlyKaleido.
 
 # See also
-[`amino_acid_colors`](@ref), [`GeneticCodesForGCAT.sgc`](@ref)
+[`amino_acid_colors`](@ref), [`GeneticCodes.sgc`](@ref)
 """
 function genetic_code_visualisation(
-    gc = GeneticCodesForGCAT.sgc;
+    gc = GeneticCodes.sgc;
     #show_isomorphie = true,
-    #isomorphie = GeneticCodesForGCAT.isomorph_info[1],
+    #isomorphie = GeneticCodes.isomorph_info[1],
     titletext = "",
     display_in_jupyternotebook = false,
 )
@@ -353,7 +353,7 @@ function genetic_code_visualisation(
     #println(isomorphie[2])
     # Map amino acids to numbers
     amino_acid_to_number_for_vis_dict =
-        Dict(zip(AminoAcidsForGCAT.standard_amino_acids, collect(1:21)))
+        Dict(zip(AminoAcids.standard_amino_acids, collect(1:21)))
     Σ_UCAG = [RNA_U, RNA_C, RNA_A, RNA_G]
 
     # Generate codons in UCAG order
@@ -382,7 +382,7 @@ function genetic_code_visualisation(
 
     # Colorscale
     gc_colorscale =
-        [[x, y] for (x, y) in zip(collect(0:(1/20):1), AminoAcidsForGCAT.amino_acid_colors)]
+        [[x, y] for (x, y) in zip(collect(0:(1/20):1), AminoAcids.amino_acid_colors)]
 
     # Labels
     y_labels_left =
@@ -821,4 +821,4 @@ end
 
 
 
-end # module GCVISForGCAT
+end # module Gcvis
