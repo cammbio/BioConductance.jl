@@ -174,24 +174,6 @@ function initial_state(algo::GCEvolAlgorithm)
     #population = initial_population(algo, rand(vcat(0:length(algo.aa_new)), 64))
     population, genetic_codes = initial_population(algo)
 
-    #=
-    count_aa_start_gc = length(unique(algo.gc.aa_order))
-    count_aa_new = length(unique(algo.aa_new))
-    expected_aa_count_in_new_gc = count_aa_start_gc + count_aa_new
-
-    for individual in population
-        new_gc = add_new_aa_to_gc(algo.gc, algo.aa_new, individual)
-        if length(unique(new_gc.aa_order)) == expected_aa_count_in_new_gc
-            push!(genetic_codes, new_gc)
-        else
-            println("Nicht genug Aminosäuren beim Initialisieren der Genetischen Codes")
-        end
-
-
-
-    end
-    =#
-
     fitness =
         algo.obj_func(genetic_codes, algo.point_mutation_ground_graph, algo.aa_diff_matrix)
 
@@ -202,14 +184,6 @@ function initial_state(algo::GCEvolAlgorithm)
     global_best_fitness_mean = Statistics.mean(fitness)
     iteration_with_no_progress = 0
 
-    #=
-    #Für alle
-    accordance_to_sgc = map(x -> isomorph_sgc_accordance(x), genetic_codes)
-    global_nearest_sgc_code = genetic_codes[argmin(accordance_to_sgc)]
-    global_nearest_sgc_code_fitness = fitness[argmin(accordance_to_sgc)]
-    global_smallest_sgc_gap = minimum(accordance_to_sgc)
-    =#
-    #GCEvolAlgorithmState(population, genetic_codes, fitness, global_best_code, global_best_fitness, accordance_to_sgc, global_smallest_sgc_gap, global_nearest_sgc_code, global_nearest_sgc_code_fitness)
     GCEvolAlgorithmState(
         population,
         genetic_codes,
@@ -220,12 +194,6 @@ function initial_state(algo::GCEvolAlgorithm)
         iteration_with_no_progress,
     )
 end
-
-#=
-function initial_population(algo::GCEvolAlgorithm, individual::Vector{Int})
-    [rand(vcat(0:length(algo.aa_new)), length(individual)) for i = 1:algo.populationSize]
-end
-=#
 
 """
     initial_population(algo::GCEvolAlgorithm) -> (Vector{Vector{Int}}, Vector{GeneticCode})
@@ -282,6 +250,7 @@ end
 
 
 #Nach minimum optimieren oder Maximum - einheitlich mit function minimizer
+
 """
     value(state::GCEvolAlgorithmState) -> Float64
 
@@ -413,6 +382,7 @@ Performs a mutation on a genotype by randomly changing one position to a differe
 # Example
 ```julia
 mutated = rangeflip(my_individual)
+```
 """
 function rangeflip(individual::Vector{Int})
     mutationposition = rand(1:length(individual))
@@ -431,7 +401,6 @@ end
 
 
 #rangeflip([0,1,2])
-
 
 
 """
@@ -530,23 +499,6 @@ function update_state!(algo::GCEvolAlgorithm, state::GCEvolAlgorithmState)
         else
             #println("nicht genug Aminosäuren")
         end
-
-        #=
-        if (length(unique(child1))-1) + length(unique(algo.gc.aa_order))  == length(unique(algo.aa_new)) + length(unique(algo.gc.aa_order))
-            #println("Kind1 passt")
-            push!(new_population, child1)
-        end
-
-        if (length(unique(child2))-1) + length(unique(algo.gc.aa_order)) == length(unique(algo.aa_new)) + length(unique(algo.gc.aa_order))
-            #println("Kind2 passt")
-            #push!(new_population, child1)
-            push!(new_population, child2)
-        end
-        =#
-
-        #push!(new_population, child1)
-        #push!(new_population, child2)
-
     end
 
     state.genetic_codes = genetic_codes[1:algo.populationSize]
@@ -587,44 +539,11 @@ function update_state!(algo::GCEvolAlgorithm, state::GCEvolAlgorithmState)
         state.iteration_with_no_progress = state.iteration_with_no_progress + 1
     end
 
-    #=
-    count_aa_of_gc=[]
-
-    for i in state.genetic_codes
-        push!(count_aa_of_gc, length(unique(i.aa_order)))
-    end
-
-    #println("Kleinste Anzahl an Aminosäuren in gefundenen Codes: ",minimum(count_aa_of_gc))
-    =#
     #TODO Folgender Bereich muss angeschaltet werden -> Folge alle bisherigen sgc Ergebnisse müssen überprüft werden!
-
-    #=
-    state.accordance_to_sgc = map(x->isomorph_sgc_accordance(x), state.genetic_codes)
-    #println(minimum(state.accordance_to_sgc))
-
-    if (minimum(state.accordance_to_sgc) <= state.global_smallest_sgc_gap) && (state.fitness[argmin(state.accordance_to_sgc)] < state.global_nearest_sgc_code_fitness)
-        state.global_nearest_sgc_code = state.genetic_codes[argmin(state.accordance_to_sgc)]
-        state.global_nearest_sgc_code_fitness = state.fitness[argmin(state.accordance_to_sgc)]
-        state.global_smallest_sgc_gap = minimum(state.accordance_to_sgc)
-    end
-    =#
 
     false  # Rückgabe von false, wenn erfolgreich
 end
 
-
-#=
-function gc_evol_alg_fitness_func(genetic_codes::Vector{GeneticCode}, point_mutation_ground_graph::SimpleWeightedGraph, aa_diff_matrix::NamedArray)
-    fitness::Vector{Float64} = []
-    for individual in genetic_codes
-        new_gc_pm_graph = get_point_mutation_graph(individual.aa_order, point_mutation_ground_graph, aa_diff_matrix)
-        fit_score = partition_robustness(new_gc_pm_graph, individual.aa_order)
-        push!(fitness, fit_score)
-    end
-
-    fitness
-end
-=#
 
 """
     gc_evol_alg_fitness_func(
@@ -674,42 +593,6 @@ function gc_evol_alg_fitness_func(
     fitness
 end
 
-
-
-
-#=
-function gc_evol_alg_fitness_func(population::Vector{Vector{Int}}, gc::GeneticCode, aa_new::Vector{AminoAcid})
-    #println("bin in gc_evol_alg_fitness")
-    fitness::Vector{Float64} = []
-    genetic_codes::Vector{GeneticCode} = []
-    count_of_irregular_individuals = 0
-    for individual in population
-        new_gc = add_new_aa_to_gc(gc, aa_new, individual)
-        push!(genetic_codes,new_gc)
-        new_gc_pm_graph = get_point_mutation_graph(new_gc.aa_order, point_mutation_ground_graph)
-        #println(Graphs.weights(new_gc_pm_graph))
-        #println(adjacency_matrix(new_gc_pm_graph))
-        pc =partition_robustness(new_gc_pm_graph, new_gc.aa_order)
-        #println(pc)
-
-
-
-        if length(unique(new_gc.aa_order)) < length(unique(gc.aa_order)) + length(unique(aa_new))
-            #println("Verwende nicht alle Aminosäuren")
-            #println("Anzahl Aminosäuren neuer GC: ",length(unique(new_gc.aa_order)))
-            #println("Erwartete Anzahl Aminosäuren neuer GC: ",length(unique(gc.aa_order)) + length(unique(aa_new)))
-            #pc = pc - 50
-            pc = 0
-            count_of_irregular_individuals = count_of_irregular_individuals +1
-        end
-
-        push!(fitness,pc)
-    end
-
-    println("Individuen mit zu wenig Aminosäuren: $count_of_irregular_individuals")
-    fitness, genetic_codes
-end
-=#
 
 """
     get_GCEvolAlgorithm(
@@ -816,6 +699,14 @@ end
 #algo.populationSize
 
 
+"""
+    pFmt(x::Number; p = 2, s = 3)::String
+
+Format number `x` e.g. for a probability where `p` is the number
+of digits before the separator (.) and `s` the number of digits after.
+"""
+pFmt(x::Number; p=2, s=3)::String = format(x, width=p + s - 1, precision=s) # 12.345
+
 
 """
     optimize(algo::GCEvolAlgorithm; maxiter_with_no_progress = 50) -> (GCEvolAlgorithm, GCEvolAlgorithmState)
@@ -849,7 +740,15 @@ algo, final_state = optimize(my_algo; maxiter_with_no_progress=100)
 """
 function optimize(algo::GCEvolAlgorithm; maxiter_with_no_progress=50)
     state = initial_state(algo)
-    pr = Progress(algo.iterations)
+
+    function next!(pr::Progress, iter, best, mv, npr)
+        vals = [
+            (:iter, iter),
+            (:info, "best value: $(pFmt(best)), mean value: $(pFmt(mv)), no progress: $(npr)"),
+        ]
+        ProgressMeter.next!(pr; showvalues=vals)
+    end
+    pr = Progress(algo.iterations, "Optimize"; offset=2+2, barglyphs=BarGlyphs("[▁▁ ]"), showspeed=true)
     for iter = 1:algo.iterations
         #println(iter)
         update_state!(algo, state)
@@ -867,7 +766,7 @@ function optimize(algo::GCEvolAlgorithm; maxiter_with_no_progress=50)
         #println(minimizer(state))
 
         if state.iteration_with_no_progress == maxiter_with_no_progress
-            println("Kein Fortschritt mehr")
+            # println("Kein Fortschritt mehr")
             break
         end
         next!(pr, iter, maxvalue(state), meanvalue(state),
@@ -877,23 +776,6 @@ function optimize(algo::GCEvolAlgorithm; maxiter_with_no_progress=50)
     algo, state
 end
 
-"""
-    pFmt(x::Number; p = 2, s = 3)::String
-
-Format number `x` e.g. for a probability where `p` is the number
-of digits before the separator (.) and `s` the number of digits after.
-"""
-function pFmt(x::Number; p = 2, s = 3)::String
-    format(x, width = p + s - 1, precision = s) # 12.345
-end
-
-function ProgressMeter.next!(pr, iter, best, mv, npr)
-    vals = [
-        (:iter, iter),
-        (:info, "best value: $(pFmt(best)), mean value: $(pFmt(mv)), no progress: $(npr)"),
-    ]
-    ProgressMeter.next!(pr; showvalues=vals)
-end
 
 #algo, state = optimize(algo, 10)
 #minimizer(state)
@@ -1321,11 +1203,21 @@ function full_genetic_code_evolution(
     gc_evolution::Vector{Vector{GeneticCode}} = []
     deg = []
 
+    function next!(pr::Progress, new_aa, aas)
+        vals = [
+            (:new, join(new_aa, ", ")),
+            (:included, "Amino acids: $(join(aas, ", "))"),
+        ]
+        ProgressMeter.next!(pr; showvalues=vals)
+    end
+    pr = Progress(length(amino_acid_adding_order), "Total progress"; offset=1, barglyphs=BarGlyphs("[▁▁ ]"))
     for aa_new in amino_acid_adding_order
+        next!(pr, aa_new, unique(start_gc.aa_order))
+
         step_of_evolution = step_of_evolution + 1
-        println("Ausgangscode: $start_gc")
-        println("Bisherige Aminosäuren: ", unique(start_gc.aa_order))
-        println("Neue Aminosäure: $aa_new")
+        #println("Ausgangscode: $start_gc")
+        #println("Bisherige Aminosäuren: ", unique(start_gc.aa_order))
+        #println("Neue Aminosäure: $aa_new")
         #println(start_gc)
         #algo = GCEvolAlgorithm(populationSize=1000, mutationProbability=0.1, crossoverProbability=0.8, selection=Evolutionary.roulette, crossover=Evolutionary.UX, obj_func=gc_evol_alg_fitness_func, gc=start_gc, aa_new=aa_new, point_mutation_ground_graph=get_point_mutation_ground_graph(weighted_mutations=true, weight_table=normalized_weights)[1], aa_diff_matrix=get_aa_diff_matrix(["polar", "isoelectric"], standardized_values=false))
 
@@ -1346,9 +1238,9 @@ function full_genetic_code_evolution(
             weight_table=weight_table,
         )
         algo, state = optimize(algo, maxiter_with_no_progress=maxiter_with_no_progress)
-        println("Neuer bester Code")
-        println(state.global_best_code.aa_order)
-        println(state.global_best_fitness)
+        #println("Neuer bester Code")
+        #println(state.global_best_code.aa_order)
+        #println(state.global_best_fitness)
 
 
         start_gc = state.global_best_code
