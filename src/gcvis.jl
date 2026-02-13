@@ -420,9 +420,8 @@ function genetic_code_visualisation(
                 y = i,
                 text = string(
                     rna_codon_UCAG_matrix[i, j],
-                    ": (",
-                    gc_ucag_aa_matrix[i, j],
-                    ")",
+                    ": ",
+                    gc_ucag_aa_matrix[i, j]
                 ),
                 showarrow = false,
                 font = attr(size = 12, color = "white"),

@@ -1,11 +1,12 @@
+.vscode
 gnce_results*
 output*.txt
 Manifest.toml
 nohup.out
-.vscode/settings.json
 codon_table.png
 *.ipynb
 *.pdf
 docs/build/
 demo/build/
 demo/.gitignore
+

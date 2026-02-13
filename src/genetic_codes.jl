@@ -20,7 +20,6 @@ export GeneticCode,
 #TODO Maybe change to a constant
 ##Change to UCAG-Format
 
-
 """
     Σ
 
@@ -129,13 +128,27 @@ mutable struct GeneticCode
 
     function GeneticCode(aa_order::Vector{AminoAcid})
         if length(aa_order) != 64
-            error("aa_order needs length of 64")
+            error("aa_order must be of length of 64.")
         else
-
             new(NamedArray(aa_order, (rna_codon_list,), ("aminoacid",)))
         end
     end
 end
+
+"Default standard genetic code."
+GeneticCode() = GeneticCode(
+    map(
+        codon -> BioSequences.translate(
+            codon,
+            code=ncbi_trans_table[1],
+            allow_ambiguous_codons=true,
+            alternative_start=false,
+        )[1],
+        rna_codon_list,
+    )
+)
+
+Base.:(==)(gc1::GeneticCode, gc2::GeneticCode) = gc1.aa_order == gc2.aa_order
 
 """
     sgc
@@ -156,18 +169,7 @@ The standard genetic code (SGC) as a `GeneticCode` object, mapping each RNA codo
 # See also
 [`GeneticCode`](@ref), [`rna_codon_list`](@ref)
 """
-sgc = GeneticCode(
-    map(
-        codon -> BioSequences.translate(
-            codon,
-            code = ncbi_trans_table[1],
-            allow_ambiguous_codons = true,
-            alternative_start = false,
-        )[1],
-        rna_codon_list,
-    ),
-)
-
+sgc = GeneticCode()
 
 """
     add_new_aa_to_gc(
@@ -205,9 +207,8 @@ function add_new_aa_to_gc(
     end
 
     new_genetic_code = deepcopy(genetic_code)
-    new_genetic_code.aa_order[new_places].=new_aa
+    new_genetic_code.aa_order[new_places] .= new_aa
     new_genetic_code
-
 end
 
 
@@ -247,9 +248,8 @@ function add_new_aa_to_gc!(
         error("new_places needs the same length like genetic_code.aa_order")
     end
 
-    genetic_code.aa_order[aa_new_places].=aa_new
+    genetic_code.aa_order[aa_new_places] .= aa_new
     genetic_code.aa_order
-
 end
 
 """
@@ -264,7 +264,8 @@ Returns a new `GeneticCode` object with multiple new amino acids inserted at spe
 # Arguments
 - `genetic_code::GeneticCode`: The original genetic code to modify.
 - `new_aa::Vector{AminoAcid}`: A vector of amino acids to assign to codons.
-- `new_places::Vector{Int}`: An integer vector of the same length as `genetic_code.aa_order`. For each `i`, codon positions where `new_places .== i` are assigned `new_aa[i]`.
+- `new_places::Vector{Int}`: An integer vector of the same length as `genetic_code.aa_order`. 
+For each `i`, codon positions where `new_places .== i` are assigned `new_aa[i]`.
 
 # Returns
 - `GeneticCode`: A new genetic code object with the specified amino acids assigned at positions indicated by `new_places`.
@@ -291,7 +292,7 @@ function add_new_aa_to_gc(
     new_genetic_code = deepcopy(genetic_code)
 
     for i = 1:(length(unique(new_places))-1)
-        new_genetic_code.aa_order[new_places .== i].=new_aa[i]
+        new_genetic_code.aa_order[new_places.==i] .= new_aa[i]
     end
     new_genetic_code
 
@@ -335,14 +336,17 @@ function add_new_aa_to_gc!(
     end
 
     for i = 1:(length(unique(aa_new))-1)
-        genetic_code.aa_order[aa_new_places .== i].=aa_new[i]
+        genetic_code.aa_order[aa_new_places.==i] .= aa_new[i]
     end
-
-    genetic_code.aa_order
-
 end
 
+import Base.replace!
 
+# TODO LongSequence{RNAAlphabet{4} because of rna"UUU"
+function replace!(gc::GeneticCode, p::Pair{LongSequence{RNAAlphabet{4}}, AminoAcid})
+    rna, aa = p
+    gc.aa_order[LongRNA{2}(rna)] = aa
+end
 
 """
     Σ_permutations
@@ -364,6 +368,39 @@ An iterator over all possible permutations of the standard RNA base alphabet `Σ
 """
 Σ_permutations = permutations(Σ)
 
+isomorph_info, isomorph_rna_codon_list_idx = begin
+    isomorph_info = []
+    #TODO Singleton pattern for isomorph_rna_codon_list?
+    isomorph_rna_codon_list = []
+    for perm in Σ_permutations
+        base_isomorphie = [LongRNA{2}([a, b, c]) for a ∈ perm for b ∈ perm for c ∈ perm]
+        #println(perm)
+        for pos_perm in permutations([1, 2, 3])
+            #println(pos_perm)
+            pos_isomorphie = map(x -> x[pos_perm], base_isomorphie)
+            #println(pos_isomorphie)
+            push!(isomorph_rna_codon_list, pos_isomorphie)
+            push!(isomorph_info, (perm, pos_perm))
+        end
+
+        #println(typeof(base_isomorphie))
+        #push!(isomorph_rna_codon_list, base_isomorphie)
+        #println(isomorphie)
+    end
+
+    #isomorph_info
+
+
+    #isomorph_rna_codon_list
+    #typeof(isomorph_rna_codon_list)
+    unique!(isomorph_rna_codon_list)
+
+    isomorph_rna_codon_list_idx = sortperm.(isomorph_rna_codon_list)
+    unique!(isomorph_rna_codon_list_idx)
+
+    isomorph_info, isomorph_rna_codon_list_idx
+end
+
 """
     isomorph_info
 
@@ -381,8 +418,7 @@ A vector of tuples describing the base and position permutations used for each i
 # See also
 [`isomorph_rna_codon_list`](@ref)
 """
-isomorph_info = []
-#TODO Singleton pattern for isomorph_rna_codon_list?
+isomorph_info
 
 """
     isomorph_rna_codon_list
@@ -399,43 +435,17 @@ A vector containing all unique isomorphic codon orderings generated from all pos
 # See also
 [`Σ_permutations`](@ref), [`isomorph_info`](@ref), [`isomorph_sgc_list`](@ref)
 """
-isomorph_rna_codon_list = []
-for perm in Σ_permutations
-    base_isomorphie = [LongRNA{2}([a, b, c]) for a ∈ perm for b ∈ perm for c ∈ perm]
-    #println(perm)
-    for pos_perm in permutations([1, 2, 3])
-        #println(pos_perm)
-        pos_isomorphie = map(x->x[pos_perm], base_isomorphie)
-        #println(pos_isomorphie)
-        push!(isomorph_rna_codon_list, pos_isomorphie)
-        push!(isomorph_info, (perm, pos_perm))
-    end
-
-    #println(typeof(base_isomorphie))
-    #push!(isomorph_rna_codon_list, base_isomorphie)
-    #println(isomorphie)
-
-
-
-end
-
-#isomorph_info
-
-
-#isomorph_rna_codon_list
-#typeof(isomorph_rna_codon_list)
-unique!(isomorph_rna_codon_list)
-
-isomorph_rna_codon_list_idx = sortperm.(isomorph_rna_codon_list)
-unique!(isomorph_rna_codon_list_idx)
+isomorph_rna_codon_list
 
 """
     isomorph_sgc_list::Vector{GeneticCode}
 
-A vector containing all unique standard genetic codes constructed according to each isomorphic codon ordering from [`isomorph_rna_codon_list`](@ref).
+A vector containing all unique standard genetic codes constructed according
+to each isomorphic codon ordering from [`isomorph_rna_codon_list`](@ref).
 
 # Contents
-- Each entry is a `GeneticCode` object, representing the standard genetic code (NCBI translation table 1) mapped onto a particular isomorphic codon arrangement.
+- Each entry is a `GeneticCode` object, representing the standard genetic code (NCBI translation table 1) 
+mapped onto a particular isomorphic codon arrangement.
 
 # Notes
 - Each genetic code in this list corresponds to a unique permutation of codons as defined by the isomorphisms in [`isomorph_rna_codon_list`](@ref) and [`isomorph_info`](@ref).
@@ -444,46 +454,33 @@ A vector containing all unique standard genetic codes constructed according to e
 # See also
 [`isomorph_rna_codon_list`](@ref), [`GeneticCode`](@ref)
 """
-isomorph_sgc_list::Vector{GeneticCode} = []
+isomorph_sgc_list = begin
+    isomorph_sgc_list::Vector{GeneticCode} = []
 
-for i in isomorph_rna_codon_list_idx
-    #println(i)
-    isomorph_sgc = GeneticCode(
-        map(
-            codon -> BioSequences.translate(
-                codon,
-                code = ncbi_trans_table[1],
-                allow_ambiguous_codons = true,
-                alternative_start = false,
-            )[1],
-            rna_codon_list,
-        )[i],
-    )
-    push!(isomorph_sgc_list, isomorph_sgc)
-    #println(isomorph_sgc)
-
+    for i in isomorph_rna_codon_list_idx
+        #println(i)
+        isomorph_sgc = GeneticCode(
+            map(
+                codon -> BioSequences.translate(
+                    codon,
+                    code=ncbi_trans_table[1],
+                    allow_ambiguous_codons=true,
+                    alternative_start=false,
+                )[1],
+                rna_codon_list,
+            )[i],
+        )
+        push!(isomorph_sgc_list, isomorph_sgc)
+        #println(isomorph_sgc)
+    end
+    unique!(isomorph_sgc_list)
 end
-#=
-for i in eachindex(isomorph_rna_codon_list)
-    isomorph_sgc = GeneticCode(map(codon -> BioSequences.translate(codon, code=ncbi_trans_table[1], allow_ambiguous_codons=true, alternative_start=false)[1], isomorph_rna_codon_list[i]))
-    #println(isomorph_sgc)
-    push!(isomorph_sgc_list, isomorph_sgc)
-end
-=#
 
-#isomorph_sgc_list
-#unique([isomorph_sgc_list[1], isomorph_sgc_list[1], isomorph_sgc_list[3]])
-unique!(isomorph_sgc_list)
-
-
-#map(codon -> BioSequences.translate(codon, code=ncbi_trans_table[1], allow_ambiguous_codons=true, alternative_start=false)[1], isomorph_rna_codon_list[1])
-#sgc
-#length(intersect([RNA_A,RNA_B],[RNA_A, RNA_D, RNA_A]))
-#findall(x->x==AA_Term,sgc.aa_order)
 """
     sgc_accordance(gc::GeneticCode, sgc::GeneticCode = sgc) -> Int
 
-Calculates the total number of codon assignment mismatches between a given genetic code and the standard genetic code (SGC) for each amino acid.
+Calculates the total number of codon assignment mismatches between a given genetic code
+and the standard genetic code (SGC) for each amino acid.
 
 # Arguments
 - `gc::GeneticCode`: The genetic code to compare.
@@ -509,21 +506,21 @@ n_errors = sgc_accordance(my_gc)
 # See also
 [`GeneticCode`](@ref), [`sgc`](@ref)
 """
-function sgc_accordance(gc::GeneticCode, sgc::GeneticCode = sgc)
+function sgc_accordance(gc::GeneticCode, sgc::GeneticCode=sgc)
 
     used_aa = unique(gc.aa_order)
     #println("Used aa: $used_aa")
     errors_overall = 0
     for aa in used_aa
-        gc_idx = findall(x->x==aa, gc.aa_order)
+        gc_idx = findall(x -> x == aa, gc.aa_order)
         #println("gc_idx: $gc_idx")
-        sgc_idx = findall(x->x==aa, sgc.aa_order)
+        sgc_idx = findall(x -> x == aa, sgc.aa_order)
         #println("sgc_idx: $sgc_idx")   
         matches = length(intersect(gc_idx, sgc_idx))
         #println("matches: $matches")
         errors = (abs(length(sgc_idx) - matches))
         #println("Errors: $errors")
-        errors_overall = errors_overall+errors
+        errors_overall = errors_overall + errors
     end
 
     #println("Errors overall: $errors_overall")
@@ -540,7 +537,8 @@ end
         isomorph_list::Vector{GeneticCode} = isomorph_sgc_list,
     ) -> Int
 
-Determines the minimal number of codon assignment mismatches between a given genetic code and all isomorphic versions of the standard genetic code (SGC).
+Determines the minimal number of codon assignment mismatches between a given genetic code 
+and all isomorphic versions of the standard genetic code (SGC).
 
 # Arguments
 - `gc::GeneticCode`: The genetic code to compare.
@@ -567,11 +565,9 @@ min_errors = isomorph_sgc_accordance(my_gc)
 """
 function isomorph_sgc_accordance(
     gc::GeneticCode,
-    isomorph_list::Vector{GeneticCode} = isomorph_sgc_list,
+    isomorph_list::Vector{GeneticCode}=isomorph_sgc_list,
 )
-
-    minimum(map(sgc->sgc_accordance(gc, sgc), isomorph_sgc_list))
-
+    minimum(map(sgc -> sgc_accordance(gc, sgc), isomorph_sgc_list))
 end
 
 
@@ -616,7 +612,7 @@ same_aa, n_same, diff_aa, n_diff, n_correct, n_wrong = degeneration_accordance(m
 # See also
 [`GeneticCode`](@ref), [`sgc`](@ref)
 """
-function degeneration_accordance(gc::GeneticCode, sgc::GeneticCode = sgc)
+function degeneration_accordance(gc::GeneticCode, sgc::GeneticCode=sgc)
     #println("fickenfotzeneierkuchen")
     aa_with_same_degeneration::Vector{AminoAcid} = []
     aa_with_different_degeneration::Vector{AminoAcid} = []

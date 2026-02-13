@@ -1206,7 +1206,7 @@ function full_genetic_code_evolution(
     function next!(pr::Progress, new_aa, aas)
         vals = [
             (:new, join(new_aa, ", ")),
-            (:included, "Amino acids: $(join(aas, ", "))"),
+            (:included, join(aas, ", ")),
         ]
         ProgressMeter.next!(pr; showvalues=vals)
     end
