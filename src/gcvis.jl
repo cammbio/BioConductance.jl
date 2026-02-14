@@ -1,292 +1,3 @@
-#using GeometryBasics
-#using Graphs
-#using GraphMakie
-#using GLMakie
-#using Plots
-#using GraphRecipes
-#using PlotlyJS
-#include("genetic_codes.jl")
-#include("aminoacids.jl")
-#include("mutation_graph.jl")
-
-# Erstelle einen Graphen mit 4 Knoten
-#g = SimpleGraph(64)
-
-# Füge einige Kanten hinzu
-#add_edge!(g, 1, 2)
-#add_edge!(g, 2, 3)
-#add_edge!(g, 3, 4)
-#add_edge!(g, 4, 1)
-
-# Definiere ein benutzerdefiniertes Layout
-#custom_layout = [Point(0.0, 0.5),  # Position von Knoten 1
-#Point(1.0, 0.0),  # Position von Knoten 2
-#Point(1.0, 1.0),  # Position von Knoten 3
-#Point(0.5, 1.0)]  # Position von Knoten 4
-
-# Plotten des Graphen mit dem benutzerdefinierten Layout
-#GraphMakie.graphplot(g, layout=custom_layout)
-
-# Zeige den Plot
-#current_figure()
-
-#=
-function genetic_code_visualisation(gc::GeneticCode = sgc)
-
-    gc_layout = [Point(col, row) for row in 16:-1:1 for col in 1:4]
-
-    node_sizes = Observable(fill(40, 64))
-
-    f, ax, p = GraphMakie.graphplot(point_mutation_ground_graph,
-        layout=gc_layout,
-        ilabels=rna_codon_list,
-        markerstrokecolor=fill(:red, 64),
-        #markerstrokewidth = 15,
-        ilabels_color=fill(:black, 64),
-        node_color=[amino_acid_color_dict[aa] for aa in gc.aa_order],
-        edge_color=fill(:white, ne(point_mutation_ground_graph)),
-        #nodestrokecolor = fill(:red, ne(point_mutation_ground_graph)),
-        #elabels = ["$i" for i in 1 :ne(point_mutation_ground_graph)],
-        markersize=node_sizes,
-        markerstrokestyle=:dot,)
-
-    #adjacency_matrix(point_mutation_ground_graph)
-
-
-
-    #[amino_acid_color_dict[aa] for aa in sgc.aa_order]
-    hidespines!(ax)
-    hidedecorations!(ax)
-    #ax.aspect = DataAspect()
-    ax.title = "Genetic Code"
-    ax.xzoomlock = true
-    ax.yzoomlock = true
-
-    #current_figure()
-    legend_elements = [PolyElement(color=aa_color) for aa_color in amino_acid_colors]
-
-    #amino_acid_colors
-
-
-    Legend(f[1, 2],
-        legend_elements,
-        amino_acid_names,
-        patchsize=(35, 35), rowgap=10
-    )
-
-    #current_figure()
-
-
-
-
-
-    function node_click_action(idx, args...)
-        #println(idx)
-        #println(args)
-        #p.node_color[][idx] = rand(RGB)
-        #println(p.node_color[])
-        #println("Change color")
-        #p.node_color[] = p.node_color[] 
-        #sizes = copy(p.node_sizes[])
-        sizes = copy(node_sizes[])
-        sizes = fill(30, 64)
-
-        #println(sizes[idx])
-        #=
-        if sizes[idx] != 40
-            sizes[idx] = 40
-        elseif sizes[idx] == 40
-            sizes[idx] = 50
-        end
-        =#
-
-        amino_acid_set_nodes = findall(v -> v == p.node_color[][idx], p.node_color[])
-
-
-        ilabels_color = fill(:black, 64)
-        ilabels_color[amino_acid_set_nodes] .= :red
-        p.ilabels_color[] = ilabels_color
-
-
-        #sizes[idx] = 50    
-        #nachbarn = neighbors(p[1][], idx)
-        #println(nachbarn)
-        #sizes[nachbarn] .= 50
-
-        #println(amino_acid_set_nodes)
-
-        sizes[idx] = 50
-        amino_acid_set_nodes_neighbors = [neighbors(p[1][], node) for node in amino_acid_set_nodes]
-        #println(amino_acid_set_nodes_neighbors)
-        for neighbors in amino_acid_set_nodes_neighbors
-            for node in neighbors
-                sizes[node] = 50
-            end
-        end
-
-        #sizes[amino_acid_set_nodes_neighbors] .= 50
-
-        #sizes[idx] = sizes[idx] == 10.0 ? 20.0 : 10.0  # Toggle size
-        p.node_size[] = sizes
-        node_sizes[] = sizes
-        #println(node_sizes)
-        #println("change sizes")
-
-    end
-    nclick = NodeClickHandler(node_click_action)
-    register_interaction!(ax, :nodeclick, nclick)
-
-    current_figure()
-
-
-end
-=#
-
-#=
-using PlotlyJS
-using BioSymbols
-using BioSequences
-include("aminoacids.jl")
-include("genetic_codes.jl")
-
-
-function genetic_code_visualisation(gc::GeneticCode=sgc)
-
-
-    # X- und Y-Werte definieren
-    x = 1:4  # Werte für die X-Achse
-    y = 1:16 # Werte für die Y-Achse
-
-    # Datenmatrix (16 Zeilen, 4 Spalten) mit Kategorien von 1 bis 4
-    #data = rand(1:4, 16, 4)  # Zufällige ganzzahlige Daten von 1 bis 4 (Kategorien)
-    #data = reverse(data, dims=1)
-
-    #sgc/gc-Daten präperieren
-
-    amino_acid_to_number_for_vis_dict = Dict(zip(standard_amino_acids, collect(1:21)))
-    Σ_UCAG = [RNA_U, RNA_C, RNA_A, RNA_G]
-
-    rna_codon_list_UCAG = [LongRNA{2}([a, b, c]) for a ∈ Σ_UCAG for b ∈ Σ_UCAG for c ∈ Σ_UCAG]
-    rna_codon_UCAG_matrix = reshape(rna_codon_list_UCAG, 4, 16)
-
-    rna_codon_U_block = rna_codon_UCAG_matrix[1:4, 1:4]
-    rna_codon_C_block = rna_codon_UCAG_matrix[1:4, 5:8]
-    rna_codon_A_block = rna_codon_UCAG_matrix[1:4, 9:12]
-    rna_codon_G_block = rna_codon_UCAG_matrix[1:4, 13:16]
-
-    rna_codon_UCAG_matrix = cat(dims=1, rna_codon_U_block, rna_codon_C_block, rna_codon_A_block, rna_codon_G_block)
-
-
-    #rna_codon_UCAG_matrix
-
-    reverse!(rna_codon_UCAG_matrix, dims=1)
-
-    #rna_codon_list_UCAG_matrix'
-
-    #reshape(rna_codon_list_UCAG_matrix,16,4)
-
-    #rna_codon_list_UCAG
-
-    gc_ucag_aa_matrix = map(codon -> gc.aa_order[codon], rna_codon_UCAG_matrix)
-    #reshape(sgc_ucag,4,16)
-
-    gc_ucag_amino_acid_in_numerical_matrix = [amino_acid_to_number_for_vis_dict[aa] for aa in gc_ucag_aa_matrix]
-
-
-
-    #sgc/gc-Farbskale vorbereiten
-    #amino_acid_colors
-    #collect(0:1/20:1)
-    gc_colorscale = [[x, y] for (x, y) in zip(collect(0:1/20:1), amino_acid_colors)]
-    #sgc_colorscale[1]
-
-
-    # Neue Beschriftungen für die Achsen
-    y_labels_left = ["G", "G", "G", "G", "A", "A", "A", "A", "C", "C", "C", "C", "U", "U", "U", "U"]  # Linke Y-Achse
-    y_labels_right = ["G", "A", "C", "U", "G", "A", "C", "U", "G", "A", "C", "U", "G", "A", "C", "U"]  # Rechte Y-Achse
-    x_labels = ["U", "C", "A", "G"]  # X-Achse
-
-
-    # Heatmap erstellen
-    hm = PlotlyJS.heatmap(
-        x=x,
-        y=y,
-        #z=data,
-        #colorscale=colorscale,  # Kategoriale Colorscale
-        z=gc_ucag_amino_acid_in_numerical_matrix,
-        colorscale=gc_colorscale,
-        #colorbar=attr(title="Kategorien")  # Farblegende für Kategorien hinzufügen
-        showscale=false,
-        hoverinfo="none"
-    )
-
-    # Unsichtbare Dummy-Trace für die zweite Y-Achse
-    dummy_trace = PlotlyJS.scatter(
-        x=[NaN],  # Platzhalterwert
-        y=[NaN],  # Platzhalterwert
-        mode="markers",  # Dummy-Plot ohne Linien
-        yaxis="y2",  # Verknüpfung mit der zweiten Y-Achse
-        marker=attr(color="rgba(0,0,0,0)")  # Unsichtbarer Marker
-    )
-
-    # Annotationen erstellen
-    annotations = []
-    for i in 1:length(y)  # Schleife über die Y-Werte
-        for j in 1:length(x)  # Schleife über die X-Werte
-            push!(annotations, attr(
-                x=x[j],  # X-Position
-                y=y[i],  # Y-Position
-                text=string(rna_codon_UCAG_matrix[i, j], ": (", gc_ucag_aa_matrix[i, j], ")"),
-                showarrow=false,  # Keine Pfeile
-                font=attr(size=12, color="white"),  # Weiße Schrift
-                align="center"  # Zentrierte Position der Annotation
-            ))
-        end
-    end
-
-    # Layout mit synchronisierten Y-Achsen und sichtbaren Annotationen
-    layout = Layout(
-        annotations=annotations,  # Annotationen hinzufügen
-        yaxis=attr(
-            title="Erste Base im Codon",  # Titel der linken Achse
-            tickvals=1:16,         # Werte von 1 bis 16 (Positionen)
-            ticktext=y_labels_left,# Neue Beschriftungen für die linke Achse
-            tickmode="array",      # Array-Modus
-            range=[0, 17],         # Wertebereich synchronisieren
-            side="left",           # Platzierung der Achse links
-            showgrid=true          # Gitterlinien aktivieren
-        ),
-        yaxis2=attr(
-            title="Dritte Base im Codon",# Titel der rechten Achse
-            tickvals=1:16,         # Werte von 1 bis 16 (Positionen)
-            ticktext=y_labels_right,# Neue Beschriftungen für die rechte Achse
-            tickmode="array",      # Array-Modus
-            range=[0, 17],         # **Wertebereich synchronisieren**
-            overlaying="y",        # Überlagerung der linken Y-Achse
-            side="right",          # Platzierung der Achse rechts
-            showgrid=false         # Keine Gitterlinien für die rechte Achse
-        ),
-        xaxis=attr(
-            title="Zweite Base im Codon",       # Titel der X-Achse
-            tickvals=1:4,          # Werte von 1 bis 4
-            ticktext=x_labels,
-            side="top"      # Neue Beschriftungen für die X-Achse
-        ), margin=attr(
-            l=80,   # Platz links
-            r=80,   # Platz rechts
-            t=100,  # Platz oben
-            b=100   # Platz unten
-        ))
-
-    # Plotten mit Dummy-Trace und Heatmap
-    p = PlotlyJS.plot([hm, dummy_trace], layout)
-    #PlotlyJS.savefig(p, "sgcvis_example.png")
-
-end
-
-#genetic_code_visualisation(isomorph_sgc_list[1])
-=#
-
 module Gcvis
 export genetic_code_visualisation,
     top_visualisations, comparison_scatter_plot, course_of_evolution_line_plot
@@ -297,17 +8,10 @@ using BioSequences
 using DataFrames
 import PlotlyKaleido
 
-#include("aminoacids.jl")
 using ..AminoAcids
-#include("genetic_codes.jl")
 using ..GeneticCodes
 using DataFrames
 import PlotlyKaleido
-
-#include("aminoacids.jl")
-#using ..AminoAcids
-#include("genetic_codes.jl")
-#using ..GeneticCodes
 
 #function genetic_code_visualisation(gc::GeneticCode = GeneticCodes.sgc; isomorphie = isomorph_info[1])
 """
@@ -342,11 +46,11 @@ Generates a color-coded heatmap visualization of a genetic code, showing the map
 [`amino_acid_colors`](@ref), [`GeneticCodes.sgc`](@ref)
 """
 function genetic_code_visualisation(
-    gc = GeneticCodes.sgc;
+    gc=GeneticCodes.sgc;
     #show_isomorphie = true,
     #isomorphie = GeneticCodes.isomorph_info[1],
-    titletext = "",
-    display_in_jupyternotebook = false,
+    titletext="",
+    display_in_jupyternotebook=false,
 )
     #println(isomorphie)
     #println(isomorphie[1])
@@ -367,13 +71,13 @@ function genetic_code_visualisation(
     rna_codon_A_block = rna_codon_UCAG_matrix[1:4, 9:12]
     rna_codon_G_block = rna_codon_UCAG_matrix[1:4, 13:16]
     rna_codon_UCAG_matrix = cat(
-        dims = 1,
+        dims=1,
         rna_codon_U_block,
         rna_codon_C_block,
         rna_codon_A_block,
         rna_codon_G_block,
     )
-    reverse!(rna_codon_UCAG_matrix, dims = 1)
+    reverse!(rna_codon_UCAG_matrix, dims=1)
 
     # Map codons to amino acids
     gc_ucag_aa_matrix = map(codon -> gc.aa_order[codon], rna_codon_UCAG_matrix)
@@ -393,21 +97,21 @@ function genetic_code_visualisation(
 
     # Heatmap
     hm = PlotlyJS.heatmap(
-        x = 1:4,
-        y = 1:16,
-        z = gc_ucag_amino_acid_in_numerical_matrix,
-        colorscale = gc_colorscale,
-        showscale = false,
-        hoverinfo = "none",
+        x=1:4,
+        y=1:16,
+        z=gc_ucag_amino_acid_in_numerical_matrix,
+        colorscale=gc_colorscale,
+        showscale=false,
+        hoverinfo="none",
     )
 
     # Dummy trace for secondary axis
     dummy_trace = PlotlyJS.scatter(
-        x = [NaN],
-        y = [NaN],
-        mode = "markers",
-        yaxis = "y2",
-        marker = attr(color = "rgba(0,0,0,0)"),
+        x=[NaN],
+        y=[NaN],
+        mode="markers",
+        yaxis="y2",
+        marker=attr(color="rgba(0,0,0,0)"),
     )
 
     # Annotations
@@ -416,25 +120,19 @@ function genetic_code_visualisation(
         push!(
             annotations,
             attr(
-                x = j,
-                y = i,
-                text = string(
+                x=j,
+                y=i,
+                text=string(
                     rna_codon_UCAG_matrix[i, j],
                     ": ",
                     gc_ucag_aa_matrix[i, j]
                 ),
-                showarrow = false,
-                font = attr(size = 12, color = "white"),
-                align = "center",
+                showarrow=false,
+                font=attr(size=12, color="white"),
+                align="center",
             ),
         )
     end
-
-
-
-
-
-
 
     titlestring = titletext
 
@@ -462,38 +160,36 @@ function genetic_code_visualisation(
     end
     =#
 
-
-
     # Layout
     layout = Layout(
-        annotations = annotations,
-        title = titlestring,
-        yaxis = attr(
-            title = "First base in codon",
-            tickvals = 1:16,
-            ticktext = y_labels_left,
-            tickmode = "array",
-            range = [0, 17],
-            side = "left",
-            showgrid = true,
+        annotations=annotations,
+        title=titlestring,
+        yaxis=attr(
+            title="First base in codon",
+            tickvals=1:16,
+            ticktext=y_labels_left,
+            tickmode="array",
+            range=[0, 17],
+            side="left",
+            showgrid=true,
         ),
-        yaxis2 = attr(
-            title = "Third base in codon",
-            tickvals = 1:16,
-            ticktext = y_labels_right,
-            tickmode = "array",
-            range = [0, 17],
-            overlaying = "y",
-            side = "right",
-            showgrid = false,
+        yaxis2=attr(
+            title="Third base in codon",
+            tickvals=1:16,
+            ticktext=y_labels_right,
+            tickmode="array",
+            range=[0, 17],
+            overlaying="y",
+            side="right",
+            showgrid=false,
         ),
-        xaxis = attr(
-            title = "Second base in codon",
-            tickvals = 1:4,
-            ticktext = x_labels,
-            side = "top",
+        xaxis=attr(
+            title="Second base in codon",
+            tickvals=1:4,
+            ticktext=x_labels,
+            side="top",
         ),
-        margin = attr(l = 80, r = 80, t = 100, b = 100),
+        margin=attr(l=80, r=80, t=100, b=100),
     )
 
     # Return plot object instead of displaying immediately
@@ -511,71 +207,6 @@ function genetic_code_visualisation(
         return p
     end
 end
-
-#genetic_code_visualisation(sgc, isomorphie = isomorph_info[7])
-
-#=
-function top_visualisations(
-    df::DataFrame,
-    col::Symbol = :fitness;
-    top_n::Int = 10,
-    rev::Bool = true,
-    titletext ::String= "",
-    display_in_jupyternotebook ::Bool = false
-    )
-    sorted_df = sort(df, col, rev = rev)
-    first_n = sorted_df[1:top_n, :]
-    plots = []
-    i=1
-    for row in eachrow(first_n)
-        gc = row[:genetic_code]
-        p = genetic_code_visualisation(
-            gc;
-            titletext = string(titletext, ", Place $i: ", row[col]),
-            display_in_jupyternotebook = display_in_jupyternotebook,
-        )
-        if !display_in_jupyternotebook
-            push!(plots, p)
-        end
-        i += 1
-    end
-    if !display_in_jupyternotebook
-        return plots
-    else
-        return Nothing
-    end
-
-end
-
-
-
-function comparison_scatter_plot(df::DataFrame, x_col::Symbol, y_col::Symbol; xlabel::String = "", ylabel::String = "", title::String = "")
-    # Check if the columns exist in the DataFrame
-    if x_col in names(df) == false 
-        throw(ArgumentError("Column does not exist in DataFrame"))
-    elseif y_col in names(df) == false 
-        throw(ArgumentError("Column does not exist in DataFrame"))
-    end
-
-    # Set default labels if none are provided
-    xlabel = isempty(xlabel) ? string(x_col) : xlabel
-    ylabel = isempty(ylabel) ? string(y_col) : ylabel
-
-    # Set default title if none is provided
-    title = isempty(title) ? "Scatter-Plot: $(string(x_col)) vs $(string(y_col))" : title
-
-    # Extract data from the DataFrame
-    x_data = df[!, x_col]
-    y_data = df[!, y_col]
-
-    # Check if the values are integers and adjust axis labels
-    xticks = typeof(x_data[1]) <: Integer ? collect(unique(x_data)) : :auto
-    yticks = typeof(y_data[1]) <: Integer ? collect(unique(y_data)) : :auto
-
-    # Create the scatter plot with title
-    Plots.scatter(x_data, y_data, xlabel=xlabel, ylabel=ylabel, title=title, xticks=xticks, yticks=yticks, legend = false)
-end
-=#
 
 
 """
@@ -616,22 +247,22 @@ Generates and returns heatmap visualizations for the top `n` genetic codes in a 
 """
 function top_visualisations(
     df::DataFrame,
-    col::Symbol = :fitness;
-    top_n::Int = 10,
-    rev::Bool = true,
-    titletext::String = "",
-    display_in_jupyternotebook::Bool = false,
+    col::Symbol=:fitness;
+    top_n::Int=10,
+    rev::Bool=true,
+    titletext::String="",
+    display_in_jupyternotebook::Bool=false,
 )
-    sorted_df = sort(df, col, rev = rev)
+    sorted_df = sort(df, col, rev=rev)
     first_n = sorted_df[1:top_n, :]
     plots = []
-    i=1
+    i = 1
     for row in eachrow(first_n)
         gc = row[:genetic_code]
         p = genetic_code_visualisation(
             gc;
-            titletext = string(titletext, ", Place $i: ", row[col]),
-            display_in_jupyternotebook = display_in_jupyternotebook,
+            titletext=string(titletext, ", Place $i: ", row[col]),
+            display_in_jupyternotebook=display_in_jupyternotebook,
         )
         if !display_in_jupyternotebook
             push!(plots, p)
@@ -683,9 +314,9 @@ function comparison_scatter_plot(
     df::DataFrame,
     x_col::Symbol,
     y_col::Symbol;
-    xlabel::String = "",
-    ylabel::String = "",
-    title::String = "",
+    xlabel::String="",
+    ylabel::String="",
+    title::String="",
 )
     # Check if the columns exist in the DataFrame
     if x_col in names(df) == false
@@ -713,12 +344,12 @@ function comparison_scatter_plot(
     Plots.scatter(
         x_data,
         y_data,
-        xlabel = xlabel,
-        ylabel = ylabel,
-        title = title,
-        xticks = xticks,
-        yticks = yticks,
-        legend = false,
+        xlabel=xlabel,
+        ylabel=ylabel,
+        title=title,
+        xticks=xticks,
+        yticks=yticks,
+        legend=false,
     )
 end
 
@@ -768,9 +399,9 @@ function course_of_evolution_line_plot(
     df::DataFrame,
     x_col::Symbol,
     y_col::Symbol;
-    xlabel::String = "",
-    ylabel::String = "",
-    title::String = "",
+    xlabel::String="",
+    ylabel::String="",
+    title::String="",
 )
     # Check, if columns exist in Dataframe
     if !(x_col in names(df)) || !(y_col in names(df))
@@ -804,20 +435,14 @@ function course_of_evolution_line_plot(
     plot(
         x_data,
         y_min,
-        label = "Minimum",
-        xlabel = xlabel,
-        ylabel = ylabel,
-        title = title,
-        lw = 2,
+        label="Minimum",
+        xlabel=xlabel,
+        ylabel=ylabel,
+        title=title,
+        lw=2,
     )
-    plot!(x_data, y_max, label = "Maximum", lw = 2)
-    plot!(x_data, y_mean, label = "Mean", lw = 2, linestyle = :dash)
+    plot!(x_data, y_max, label="Maximum", lw=2)
+    plot!(x_data, y_mean, label="Mean", lw=2, linestyle=:dash)
 end
-
-
-
-
-
-
 
 end # module Gcvis

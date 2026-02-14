@@ -9,4 +9,4 @@ codon_table.png
 docs/build/
 demo/build/
 demo/.gitignore
-
+*tmp.jl

@@ -748,7 +748,7 @@ function optimize(algo::GCEvolAlgorithm; maxiter_with_no_progress=50)
         ]
         ProgressMeter.next!(pr; showvalues=vals)
     end
-    pr = Progress(algo.iterations, "Optimize"; offset=2+2, barglyphs=BarGlyphs("[▁▁ ]"), showspeed=true)
+    pr = Progress(algo.iterations, "Optimize"; offset=2 + 2, barglyphs=BarGlyphs("[▁▁ ]"), showspeed=true)
     for iter = 1:algo.iterations
         #println(iter)
         update_state!(algo, state)
@@ -776,47 +776,6 @@ function optimize(algo::GCEvolAlgorithm; maxiter_with_no_progress=50)
     algo, state
 end
 
-
-#algo, state = optimize(algo, 10)
-#minimizer(state)
-
-#TODO Optimize überladen für GeneticAlgortihm
-#result = Evolutionary.optimize(sum, rand(Bool,64), algo)
-
-
-#println(minimizer(state))
-#println(maximizer(state))
-#println(maxvalue(state))
-#best_aa_order = state.genetic_codes[argmax(state.fitness)].aa_order
-#println(state.global_best_code.aa_order)
-#println(state.global_best_fitness)
-
-#include("testbereich.jl")
-#genetic_code_visualisation(state.global_best_code)
-
-#best_aa_order[best_aa_order .== AA_Term]
-#best_aa_order[best_aa_order .== AA_M]
-
-
-#println(algo)
-
-#partion_robustness
-
-#=
-struct simulated_gc
-
-    step_of_evolution::Int
-    aa_adding_order::Vector{Vector{AminoAcid}}
-
-    genetic_code::GeneticCode
-    starting_code::GeneticCode
-
-    algo::GCEvolAlgorithm
-
-    fitness::Float64
-    gap_to_sgc::Int
-end
-=#
 
 """
     simulated_gc_with_deg
@@ -868,75 +827,6 @@ struct simulated_gc_with_deg
 end
 
 
-
-
-#=
-function save_simulated_gc(
-    step_of_evolution::Int,
-    aa_adding_order::Vector{Vector{AminoAcid}},
-    algo::GCEvolAlgorithm,
-    gc::GeneticCode,
-    fitness::Float64,
-    gap_to_sgc::Int,
-    savepath::String,
-)
-    sim_gc = simulated_gc(
-        step_of_evolution,
-        aa_adding_order,
-        gc,
-        algo.gc,
-        algo,
-        fitness,
-        gap_to_sgc,
-    )
-
-    #println(sim_gc)
-
-    foldername = "$step_of_evolution-$(algo.aa_new)"
-    folderpath = "$savepath/$foldername"
-    println(folderpath)
-
-    mkpath(folderpath)
-
-    time = Dates.format(Dates.now(), "yyyymmdd-HHMMSSsss")
-
-    filename = string(
-        "gc_",
-        "f_",
-        round(fitness, digits = 8),
-        "_sgcgap_",
-        gap_to_sgc,
-        "_time_",
-        time,
-        ".dat",
-    )
-    #println(length(filename))
-    while isfile(string(folderpath, "/", filename))
-        time = Dates.format(Dates.now(), "yyyymmdd-HHMMSSsss")
-        filename = string(
-            "gc_",
-            "f_",
-            round(fitness, digits = 8),
-            "_sgcgap_",
-            gap_to_sgc,
-            "_time_",
-            time,
-            ".dat",
-        )
-    end
-
-    filepath = string(folderpath * "/" * filename)
-    println(filepath)
-    #println(typeof(filepath))
-    #JLD2.save(filepath, "simg_gc", sim_gc)
-    #h5write(filepath, "sim_gc", sim_gc)
-    serialize(filepath, sim_gc)
-    #serialize("results/test.dat", sim_gc)
-
-
-
-end
-=#
 """
     save_simulated_gc_with_deg(
         step_of_evolution::Int,
@@ -1064,21 +954,7 @@ function save_simulated_gc_with_deg(
     #h5write(filepath, "sim_gc", sim_gc)
     serialize(filepath, sim_gc)
     #serialize("results/test.dat", sim_gc)
-
-
-
 end
-
-
-
-#=
-function load_simulated_gc(filepath::String)
-    #println(filepath)
-    sim_gc = deserialize(filepath)
-    #println(sim_gc)
-    sim_gc
-end
-=#
 
 
 """
@@ -1212,8 +1088,6 @@ function full_genetic_code_evolution(
     end
     pr = Progress(length(amino_acid_adding_order), "Total progress"; offset=1, barglyphs=BarGlyphs("[▁▁ ]"))
     for aa_new in amino_acid_adding_order
-        next!(pr, aa_new, unique(start_gc.aa_order))
-
         step_of_evolution = step_of_evolution + 1
         #println("Ausgangscode: $start_gc")
         #println("Bisherige Aminosäuren: ", unique(start_gc.aa_order))
@@ -1289,6 +1163,7 @@ function full_genetic_code_evolution(
 
             end
         end
+        next!(pr, aa_new, unique(start_gc.aa_order))
     end
 
     return start_gc, nearest_sgc_gc, gc_evolution, deg

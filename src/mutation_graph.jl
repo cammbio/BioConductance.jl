@@ -2,8 +2,7 @@
 
 module MutationGraphs
 
-export get_PointMutationGroundGraph,
-    PointMutationGroundGraph, get_PointMutationGraph, PointMutationGraph
+export get_PointMutationGroundGraph, PointMutationGroundGraph, get_PointMutationGraph, PointMutationGraph
 
 using BioSequences
 using NamedArrays
@@ -93,7 +92,6 @@ function get_PointMutationGroundGraph(;
         weighted_mutations,
         weight_table,
     )
-
 
 end
 

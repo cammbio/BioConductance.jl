@@ -9,7 +9,7 @@ execute:
 ```{julia}
 #| echo: false
 #| output: false
-using GCATConductance, GCATConductance.MutationGraphsForGCAT, GCATConductance.ConductanceForGCAT
+using GCATConductance, GCATConductance.MutationGraphs, GCATConductance.Conductance
 
 # Abschnitt für die ExampleGraphen
 using SimpleWeightedGraphs
