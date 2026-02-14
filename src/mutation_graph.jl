@@ -43,7 +43,8 @@ end
 Constructs a `PointMutationGroundGraph` for all codons, with edges representing possible point mutations.
 
 # Keyword Arguments
-- `weighted_mutations::Bool=false`: If `true`, assigns weights to mutation edges using the provided weight table; otherwise, all edges have weight 1.
+- `weighted_mutations::Bool=false`: If `true`, assigns weights to mutation edges using the provided weight table; otherwise, 
+all edges have weight 1.
 - `weight_table::NamedArray=opt_evolalg_weights`: The mutation weight table to use.
 
 # Returns
@@ -168,6 +169,8 @@ function get_point_mutation_graph(
 end
 
 
+# TODO redundant code?
+
 """
     get_PointMutationGraph(
         aa_order::NamedArray,
@@ -219,114 +222,4 @@ function get_PointMutationGraph(
     )
 
 end
-
-# TODO move to a notebook:
-
-#Abschnit für die ExampleGraphen
-using SimpleWeightedGraphs
-using Graphs
-using Plots
-using NamedArrays
-using GraphPlot
-using GraphRecipes
-# include("conductance.jl")
-
-"""
-    gc_conductance_example_graph(
-        aa_order,
-        aa_diff_matrix=NamedArray([0 1 2; 1 0 3; 2 3 0], (["gelb", "grün", "rot"], ["gelb", "grün", "rot"])),
-        edge_weight_calculation="mult"
-    )
-
-Generates and visualizes an example conductance graph for a small set of amino acids, using specified difference matrix and edge weighting method.
-
-# Arguments
-- `aa_order`: The order of amino acids assigned to nodes.
-- `aa_diff_matrix`: Matrix of differences between amino acids (default: example matrix for "gelb", "grün", "rot").
-- `edge_weight_calculation`: The method for calculating edge weights; `"mult"` for multiplication, `"div"` for division (default: `"mult"`).
-
-# Description
-- Builds a small weighted graph based on amino acid differences.
-- Visualizes the graph with colored nodes and edge labels using `GraphRecipes.graphplot`.
-- Computes and displays the conductance and total edge weight sum.
-
-# Notes
-- Intended as an illustrative example for conductance and partitioning analysis.
-- Useful for demonstrating the effect of different edge weighting schemes.
-"""
-function gc_conductance_example_graph(
-    aa_order,
-    aa_diff_matrix=NamedArray([0 1 2; 1 0 3; 2 3 0], (["gelb", "grün", "rot"], ["gelb", "grün", "rot"])),
-    edge_weight_calculation="mult")
-
-
-    example_graph_aa_color_dict = Dict("gelb" => :yellow, "grün" => :green, "rot" => :red)
-
-    example_graph_aa_order = aa_order
-
-
-    example_graph_aa_diff_matrix = aa_diff_matrix
-    #println(example_graph_aa_diff_matrix)
-    #=
-    example_graph_aa_diff_matrix = NamedArray(
-        [0 1 2;
-        1 0 3;
-        2 3 0],
-        (["gelb","grün","rot"],["gelb","grün","rot"])
-    )=#
-
-    example_pm_adjm = NamedArray(
-        [0 1 1 0;
-            1 0 0 1;
-            1 0 0 1;
-            0 1 1 0],
-        (["AA", "AB", "BA", "BB"], ["AA", "AB", "BA", "BB"])
-    )
-
-    example_pm_graph = SimpleWeightedGraph(example_pm_adjm)
-
-
-
-    example_graph_adjm = zeros(4, 4)
-    for (index, aa) in enumerate(example_graph_aa_order)
-        #println(index, aa)
-        if edge_weight_calculation == "mult"
-            for n in neighbors(example_pm_graph, Graphs.vertices(example_pm_graph)[index])
-                example_graph_adjm[index, n] = example_graph_aa_diff_matrix[aa, example_graph_aa_order[n]] + 1
-
-                #example_graph_adjm[n, index] = example_graph_aa_diff_matrix[aa, example_graph_aa_order[n]] + 1
-            end
-        elseif edge_weight_calculation == "div"
-            for n in neighbors(example_pm_graph, Graphs.vertices(example_pm_graph)[index])
-                example_graph_adjm[index, n] = 1 / (example_graph_aa_diff_matrix[aa, example_graph_aa_order[n]] + 1)
-
-                #example_graph_adjm[n, index] = example_graph_aa_diff_matrix[aa, example_graph_aa_order[n]] + 1
-            end
-
-        end
-    end
-
-    #example_graph_adjm
-    println(example_graph_adjm)
-    example_graph = SimpleWeightedGraph(example_graph_adjm)
-
-
-
-    #example_graph_aa_order
-    #set_conductance(example_graph, example_graph_aa_order, "X")
-
-    pc = round(partition_conductance(example_graph, example_graph_aa_order), digits=3)
-    sw = round(sum(adjacency_matrix(example_graph) / 2), digits=3)
-
-    GraphRecipes.graphplot(example_graph,
-        method=:sfdp,
-        names=[" AA ", " AB ", " BA ", " BB "],
-        markercolor=[example_graph_aa_color_dict[aa] for aa in example_graph_aa_order],
-        edgelabel=adjacency_matrix(example_graph),
-        title="Conductance $pc, WeightSum: $sw weight_calc: $edge_weight_calculation",
-        axisbuffer=1
-    )
-
-end
-
 end #module
