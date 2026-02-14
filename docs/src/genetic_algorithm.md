@@ -5,31 +5,31 @@ This module provides a genetic algorithm to optimize genetic codes based on thei
 ## full_genetic_code_evolution
 
 ```@docs
-GCATConductance.GeneticAlgorithm.full_genetic_code_evolution
+GCATConductance.GeneticAlgorithms.full_genetic_code_evolution
 ```
 
 
 ## Structs
 ```@docs
-GCATConductance.GeneticAlgorithm.GCEvolAlgorithm
-GCATConductance.GeneticAlgorithm.GCEvolAlgorithmState
-GCATConductance.GeneticAlgorithm.simulated_gc_with_deg
+GCATConductance.GeneticAlgorithms.GCEvolAlgorithm
+GCATConductance.GeneticAlgorithms.GCEvolAlgorithmState
+GCATConductance.GeneticAlgorithms.simulated_gc_with_deg
 ```
 ## Functions
 ```@docs
-GCATConductance.GeneticAlgorithm.initial_state
-GCATConductance.GeneticAlgorithm.initial_population
-GCATConductance.GeneticAlgorithm.value
-GCATConductance.GeneticAlgorithm.minimizer
-GCATConductance.GeneticAlgorithm.maxvalue
-GCATConductance.GeneticAlgorithm.maximizer
-GCATConductance.GeneticAlgorithm.meanvalue
-GCATConductance.GeneticAlgorithm.rangeflip
-GCATConductance.GeneticAlgorithm.update_state!
-GCATConductance.GeneticAlgorithm.gc_evol_alg_fitness_func
-GCATConductance.GeneticAlgorithm.optimize
-GCATConductance.GeneticAlgorithm.get_GCEvolAlgorithm
-GCATConductance.GeneticAlgorithm.save_simulated_gc_with_deg
-GCATConductance.GeneticAlgorithm.load_simulated_gc_with_deg
-
+GCATConductance.GeneticAlgorithms.initial_state
+GCATConductance.GeneticAlgorithms.initial_population
+GCATConductance.GeneticAlgorithms.value
+GCATConductance.GeneticAlgorithms.minimizer
+GCATConductance.GeneticAlgorithms.maxvalue
+GCATConductance.GeneticAlgorithms.maximizer
+GCATConductance.GeneticAlgorithms.meanvalue
+GCATConductance.GeneticAlgorithms.rangeflip
+GCATConductance.GeneticAlgorithms.update_state!
+GCATConductance.GeneticAlgorithms.gc_evol_alg_fitness_func
+GCATConductance.GeneticAlgorithms.optimize
+GCATConductance.GeneticAlgorithms.get_GCEvolAlgorithm
+GCATConductance.GeneticAlgorithms.save_simulated_gc_with_deg
+GCATConductance.GeneticAlgorithms.load_simulated_gc_with_deg
+GCATConductance.GeneticAlgorithms.pFmt
 ```
