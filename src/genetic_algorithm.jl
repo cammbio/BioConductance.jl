@@ -580,11 +580,16 @@ function gc_evol_alg_fitness_func(
 )
     fitness::Vector{Float64} = []
     for individual in genetic_codes
-        new_gc_pm_graph = MutationGraphs.get_point_mutation_graph(
+        new_gc_pm_graph = MutationGraphs.PointMutationGraph(
             individual.aa_order,
-            point_mutation_ground_graph.graph,
-            aa_diff_matrix.diff_matrix,
-        )
+            point_mutation_ground_graph,
+            aa_diff_matrix
+        ).graph 
+        # new_gc_pm_graph = MutationGraphs.get_point_mutation_graph(
+        #     individual.aa_order,
+        #     point_mutation_ground_graph.graph,
+        #     aa_diff_matrix.diff_matrix,
+        # )
         fit_score =
             Conductance.partition_robustness(new_gc_pm_graph, individual.aa_order)
         push!(fitness, fit_score)
@@ -667,11 +672,11 @@ function get_GCEvolAlgorithm(
 )
 
 
-    aa_diff_matrix = AminoAcids.get_AminoacidDiffMatrix(
+    aa_diff_matrix = AminoAcids.AminoacidDiffMatrix(
         chemical_characteristics,
         standardized_values=standardized_values,
     )
-    point_mutation_ground_graph = get_PointMutationGroundGraph(
+    point_mutation_ground_graph = PointMutationGroundGraph(
         weighted_mutations=weighted_mutations,
         weight_table=weight_table,
     )

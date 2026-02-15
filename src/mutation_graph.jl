@@ -1,8 +1,6 @@
-# TODO Notebooks (?)
-
 module MutationGraphs
 
-export get_PointMutationGroundGraph, PointMutationGroundGraph, get_PointMutationGraph, PointMutationGraph
+export get_PointMutationGroundGraph, PointMutationGroundGraph, PointMutationGraph, PointMutationGraph
 
 using BioSequences
 using NamedArrays
@@ -12,7 +10,6 @@ using Plots
 using ..AminoAcids
 using ..PointMutations
 using ..GeneticCodes
-using ..Conductance
 
 """
     PointMutationGroundGraph
@@ -36,9 +33,8 @@ struct PointMutationGroundGraph
     weight_table::NamedArray
 end
 
-# TODO this seems to be a constructor:
 """
-    get_PointMutationGroundGraph(; weighted_mutations::Bool=false, weight_table::NamedArray=opt_evolalg_weights) -> PointMutationGroundGraph
+    PointMutationGroundGraph(; weighted_mutations::Bool=false, weight_table::NamedArray=opt_evolalg_weights) -> PointMutationGroundGraph
 
 Constructs a `PointMutationGroundGraph` for all codons, with edges representing possible point mutations.
 
@@ -54,7 +50,7 @@ all edges have weight 1.
 - Each edge in the graph represents a single nucleotide substitution between codons.
 - Used for mutation analysis and evolutionary simulations.
 """
-function get_PointMutationGroundGraph(;
+function PointMutationGroundGraph(;
     weighted_mutations::Bool=false,
     weight_table::NamedArray=opt_evolalg_weights,
 )
@@ -93,7 +89,6 @@ function get_PointMutationGroundGraph(;
         weighted_mutations,
         weight_table,
     )
-
 end
 
 """
@@ -110,7 +105,7 @@ A struct representing the full mutation graph for codons, with amino acid assign
 
 # Notes
 - Used for weighted mutation analysis and robustness calculations in genetic code studies.
-- It´s recommended to use the `get_PointMutationGraph` function to create instances of this struct.
+- It´s recommended to use the `PointMutationGraph` function to create instances of this struct.
 """
 struct PointMutationGraph
     graph::SimpleWeightedGraph
@@ -121,58 +116,8 @@ struct PointMutationGraph
 end
 
 
-#Frage ist es besser erst die Differenzen auszurechen und dann jeweils darauf zuzugreifen oder jedesmal neu auszurechenen?
-#Vorallem wegen dem hintergedanken, dass man der Funktion ein Parameter verpassen können, der die Art und Weise der Gewichtsberechnung vorgeben könnte
-#hätte dann mehr flexibilität
-#UND Wie greife ich dann auf die Werte zu, muss ich die dann vorher auch übergeben?
 """
-    get_point_mutation_graph(aa_order::NamedArray, point_mutation_ground_graph::SimpleWeightedGraph, aa_diff_matrix::NamedArray) -> SimpleWeightedGraph
-
-Constructs a weighted mutation graph for codons, adjusting edge weights according to amino acid differences.
-
-# Arguments
-- `aa_order::NamedArray`: The mapping from codons to amino acids.
-- `point_mutation_ground_graph::SimpleWeightedGraph`: The base mutation graph.
-- `aa_diff_matrix::NamedArray`: Matrix of differences between amino acids.
-
-# Returns
-- `SimpleWeightedGraph`: The weighted mutation graph with edge weights reflecting amino acid differences.
-
-# Notes
-- Edge weights are multiplied by (difference + 1) for the corresponding amino acids.
-- Used for robustness and conductance calculations in genetic code analysis.
-- This function is necessary for `gc_conductance`_example_graph. For other purposes, use this function with the other one below.
-"""
-function get_point_mutation_graph(
-    aa_order::NamedArray,
-    point_mutation_ground_graph::SimpleWeightedGraph,
-    aa_diff_matrix::NamedArray,
-)
-    edges = findall(x -> x > 0, adjacency_matrix(point_mutation_ground_graph))
-    point_mutation_graph_adjm = deepcopy(adjacency_matrix(point_mutation_ground_graph)) #adjacency_matrix(point_mutation_ground_graph) 
-    for e in edges
-        #println(e)
-        #println(point_mutation_graph_adjm[e])
-        #println(aa_hydropathy_diff_matrix[aa_order[e[1]], aa_order[e[2]]])
-        #println(point_mutation_graph_adjm[e] * (aa_hydropathy_diff_matrix[aa_order[e[1]], aa_order[e[2]]] + 1))
-
-        #Problem mit Rundungen -> Nicht mehr runden -> erledigt
-        point_mutation_graph_adjm[e] =
-            point_mutation_graph_adjm[e] *
-            (aa_diff_matrix[aa_order[e[1]], aa_order[e[2]]] + 1)
-    end
-    #println(point_mutation_graph_adjm)
-    point_mutation_graph = SimpleWeightedGraph(point_mutation_graph_adjm)
-    point_mutation_graph
-    #PointMutationGraph(point_mutation_graph,point_mutation_graph_adjm, aa_order, point_mutation_ground_graph, aa_diff_matrix)
-
-end
-
-
-# TODO redundant code?
-
-"""
-    get_PointMutationGraph(
+    PointMutationGraph(
         aa_order::NamedArray,
         point_mutation_ground_graph::PointMutationGroundGraph,
         aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
@@ -192,7 +137,7 @@ Constructs a full `PointMutationGraph` object for codons, using amino acid assig
 - Edge weights in the adjacency matrix are adjusted according to amino acid differences.
 - Encapsulates all relevant information for mutation and conductance analyses.
 """
-function get_PointMutationGraph(
+function PointMutationGraph(
     aa_order::NamedArray,
     point_mutation_ground_graph::PointMutationGroundGraph,
     aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
@@ -205,10 +150,16 @@ function get_PointMutationGraph(
         #println(aa_hydropathy_diff_matrix[aa_order[e[1]], aa_order[e[2]]])
         #println(point_mutation_graph_adjm[e] * (aa_hydropathy_diff_matrix[aa_order[e[1]], aa_order[e[2]]] + 1))
 
-        #Problem mit Rundungen -> Nicht mehr runden -> erledigt
+        # TODO GUM experimental
         point_mutation_graph_adjm[e] =
             point_mutation_graph_adjm[e] *
             (aa_diff_matrix.diff_matrix[aa_order[e[1]], aa_order[e[2]]] + 1)
+
+        #point_mutation_graph_adjm[e] = if point_mutation_graph_adjm[e] > 0
+        #    point_mutation_graph_adjm[e] + aa_diff_matrix.diff_matrix[aa_order[e[1]], aa_order[e[2]]]
+        #else 
+        #    0
+        #end
     end
     #println(point_mutation_graph_adjm)
     point_mutation_graph = SimpleWeightedGraph(point_mutation_graph_adjm)
@@ -218,7 +169,7 @@ function get_PointMutationGraph(
         point_mutation_graph_adjm,
         aa_order,
         point_mutation_ground_graph,
-        aa_diff_matrix,
+        aa_diff_matrix
     )
 
 end

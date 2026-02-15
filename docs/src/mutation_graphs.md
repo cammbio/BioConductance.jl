@@ -11,6 +11,6 @@ GCATConductance.MutationGraphs.PointMutationGraph
 ```@docs
 GCATConductance.MutationGraphs.get_PointMutationGroundGraph
 GCATConductance.MutationGraphs.get_point_mutation_graph
-GCATConductance.MutationGraphs.get_PointMutationGraph
+GCATConductance.MutationGraphs.PointMutationGraph
 GCATConductance.MutationGraphs.gc_conductance_example_graph
 ```

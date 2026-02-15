@@ -2,6 +2,7 @@ module Conductance
 
 export set_conductance, set_robustness, partition_conductance, partition_robustness
 
+using ..MutationGraphs
 using BioSequences
 using SimpleWeightedGraphs
 using Statistics
@@ -85,6 +86,10 @@ function partition_conductance(g::SimpleWeightedGraph{Int64,Float64}, partition)
     mean([set_conductance(g, partition, symbol) for symbol in unique(partition)])
 end
 
+function partition_conductance(pmg::PointMutationGraph)
+    mean([set_conductance(pmg.graph, pmg.aa_order, symbol) for symbol in unique(pmg.aa_order)])
+end
+
 """
     partition_robustness(g::SimpleWeightedGraph{Int64,Float64}, partition) -> Float64
 
@@ -106,6 +111,10 @@ Calculates the mean robustness across all unique sets in a partition of the grap
 """
 function partition_robustness(g::SimpleWeightedGraph{Int64,Float64}, partition)
     mean([set_robustness(g, partition, symbol) for symbol in unique(partition)])
+end
+
+function partition_robustness(pmg::PointMutationGraph)
+    mean([set_robustness(pmg.graph, pmg.aa_order, symbol) for symbol in unique(pmg.aa_order)])
 end
 
 end

@@ -1,12 +1,5 @@
-#=
-using BioSequences
-using BioSymbols
-using NamedArrays
-using Plots
-using StatsBase
-=#
-
 module AminoAcids
+
 using BioSequences
 using BioSymbols
 using NamedArrays
@@ -24,7 +17,6 @@ export standard_amino_acids,
     AminoacidDiffMatrix,
     random_aa_adding_order,
     amino_acid_difference
-
 
 """
     standard_amino_acids
@@ -412,7 +404,7 @@ aa_chemical_characteristics_standardized = NamedArray(
                 molecularvolume_values;;
                 isoelectric_values
             ],
-            dims = 1,
+            dims=1,
         )
     ],
     (
@@ -461,17 +453,17 @@ println(diff)
 function amino_acid_difference(
     aa_1::AminoAcid,
     aa_2::AminoAcid,
-    characteristics::Vector{String} = [
+    characteristics::Vector{String}=[
         "polar",
         "hydropathy",
         "molecularvolume",
         "isoelectric",
     ],
-    amino_acid_characteristic_values::NamedArray = aa_chemical_characteristics_standardized,
+    amino_acid_characteristic_values::NamedArray=aa_chemical_characteristics_standardized,
 )
     # TODO GUM 
     ac = amino_acid_characteristic_values # short version
-    n = length(characteristics)    
+    n = length(characteristics)
     difference = sum([(ac[aa_1, c] - ac[aa_2, c])^2 for c in characteristics]) / n
 
     # difference = 0
@@ -485,7 +477,6 @@ function amino_acid_difference(
     # end
     # #println(difference)
     difference
-
 end
 
 """
@@ -509,12 +500,11 @@ struct AminoacidDiffMatrix
     chemical_characteristics::Vector{String}
     chemical_values::NamedArray
     diff_matrix::NamedArray
-
 end
 
 
 """
-    get_AminoacidDiffMatrix(
+    AminoacidDiffMatrix(
         characteristics::Vector{String} = ["polar", "hydropathy", "molecularvolume", "isoelectric"];
         standardized_values::Bool = true,
     ) -> AminoacidDiffMatrix
@@ -530,7 +520,7 @@ Constructs an `AminoacidDiffMatrix` object containing the pairwise difference ma
 
 # Example
 ```julia
-diff_matrix = get_AminoacidDiffMatrix(["polar", "hydropathy"], standardized_values=false)
+diff_matrix = AminoacidDiffMatrix(["polar", "hydropathy"], standardized_values=false)
 ```
 
 # Notes
@@ -540,14 +530,14 @@ diff_matrix = get_AminoacidDiffMatrix(["polar", "hydropathy"], standardized_valu
 # See also
 [`AminoacidDiffMatrix`](@ref), [`amino_acid_difference`](@ref), [`aa_chemical_characteristics`](@ref), [`aa_chemical_characteristics_standardized`](@ref)
 """
-function get_AminoacidDiffMatrix(
-    characteristics::Vector{String} = [
+function AminoacidDiffMatrix(
+    characteristics::Vector{String}=[
         "polar",
         "hydropathy",
         "molecularvolume",
         "isoelectric",
     ];
-    standardized_values::Bool = true,
+    standardized_values::Bool=true,
 )
     aa_diff_matrix = NamedArray(
         zeros(Float64, 21, 21),
@@ -572,87 +562,22 @@ function get_AminoacidDiffMatrix(
         end
     end
 
-
     #aa_diff_matrix
     AminoacidDiffMatrix(characteristics, amino_acid_characteristic_values, aa_diff_matrix)
 
 end
 
-#aa_diff_matrix = get_aa_diff_matrix()
-#display(aa_diff_matrix2)
-
-
-#=
-#Unterschiedsmatrix unter Rücksichtsnahme aller Eigenschaften
-aa_diff_matrix = NamedArray(
-    zeros(Float64,21,21),
-    (standard_amino_acids, standard_amino_acids),
-    ("minuend","subtrahend")
+const ZERO = AminoacidDiffMatrix(
+    [],
+    NamedArray([]),
+    NamedArray(
+        zeros(Float64, 21, 21),
+        (standard_amino_acids, standard_amino_acids),
+        ("minuend", "subtrahend")
+    )
 )
-for minuend in standard_amino_acids
-    for subtrahend in standard_amino_acids
-        aa_diff_matrix[minuend, subtrahend] = amino_acid_difference(minuend,subtrahend)
-    end
-end
-
-aa_diff_matrix==aa_diff_matrix2
-#display(aa_diff_matrix)
 
 
-#Unterschiedsmatrix für unter Rücksichtsnahme der Polarität
-aa_polar_diff_matrix = NamedArray(
-    zeros(Float64,21,21),
-    (standard_amino_acids, standard_amino_acids),
-    ("minuend","subtrahend")
-)
-for minuend in standard_amino_acids
-    for subtrahend in standard_amino_acids
-        aa_polar_diff_matrix[minuend, subtrahend] = amino_acid_difference(minuend,subtrahend,["polar"])
-    end
-end
-
-#Unterschiedsmatrix unter Rückstichtsnahme der Hydropathy
-aa_hydropathy_diff_matrix = NamedArray(
-    zeros(Float64,21,21),
-    (standard_amino_acids, standard_amino_acids),
-    ("minuend","subtrahend")
-)
-for minuend in standard_amino_acids
-    for subtrahend in standard_amino_acids
-        aa_hydropathy_diff_matrix[minuend, subtrahend] = amino_acid_difference(minuend,subtrahend,["hydropathy"])
-    end
-end
-
-#Unterschiedsmatrix unter Rücksichtsnahme des Molecularvolumens
-aa_molecularvolume_diff_matrix = NamedArray(
-    zeros(Float64,21,21),
-    (standard_amino_acids, standard_amino_acids),
-    ("minuend","subtrahend")
-)
-for minuend in standard_amino_acids
-    for subtrahend in standard_amino_acids
-        aa_molecularvolume_diff_matrix[minuend, subtrahend] = amino_acid_difference(minuend,subtrahend,["molecularvolume"])
-    end
-end
-
-#Unterschiedsmatrix unter Rücksichtsnahme der Isoelecttric
-aa_isoelectric_diff_matrix = NamedArray(
-    zeros(Float64,21,21),
-    (standard_amino_acids, standard_amino_acids),
-    ("minuend","subtrahend")
-)
-for minuend in standard_amino_acids
-    for subtrahend in standard_amino_acids
-        aa_isoelectric_diff_matrix[minuend, subtrahend] = amino_acid_difference(minuend,subtrahend,["isoelectric"])
-    end
-end
-
-aa_diff_matrix
-=#
-
-#using Plots
-#Zuordnen von Farben zu den Aminosäuren.
-#Wichtig für spätere Visualisierungen
 #TODO Prüfen ob das in anderes Skript/Datei gehört
 """
     amino_acid_colors
@@ -746,6 +671,9 @@ trifonov_order::Vector{Vector{AminoAcid}} = [
 
 
 """
+    random_aa_adding_order(; seed::Int=Nothing)
+
+
     random_aa_adding_order(; seed::Int = Nothing)
 
 Returns a random order for the addition of amino acids.  
@@ -761,14 +689,14 @@ Generates a list of 20 vectors, each containing a single standard amino acid (`A
 ```julia
 order = random_aa_adding_order(seed=42)
 println(order)
+```
 # Output: Vector of 20 single-element vectors, e.g. [[A], [G], [L], ...]
 
 # Notes
 - The global random number generator state is reset after the function call to ensure that subsequent random operations are not affected by the seed used in this function.
 - standard_amino_acids is used as the source list for shuffling.
-
 """
-function random_aa_adding_order(; seed::Int = Nothing)
+function random_aa_adding_order(; seed::Int=Nothing)
     if seed !== Nothing
         Random.seed!(seed)
     end
