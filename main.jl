@@ -20,7 +20,7 @@ evol_gc, nearest_sgc, gc_evolution, deg =
             "isoelectric",
         ],
         standardized_values=true,
-        weighted_mutations=false,
+        weighted_mutations=true,
         weight_table=opt_evolalg_weights,
         maxiter_with_no_progress=30,
     )

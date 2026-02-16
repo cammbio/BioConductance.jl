@@ -9,14 +9,12 @@ using Statistics
 using NamedArrays
 using ProgressMeter
 using Format
-
-# TODO GUM
-export full_genetic_code_evolution
-
 using ..AminoAcids
 using ..GeneticCodes
 using ..MutationGraphs
 using ..Conductance
+
+export full_genetic_code_evolution
 
 """
     GCEvolAlgorithm <: Evolutionary.AbstractOptimizer
@@ -122,6 +120,7 @@ GCEvolAlgorithm(;
     iterations=100,
     gc=GeneticCode(fill(AA_Term, 64)),
     aa_new=[AA_G],
+    # TODO GUM Do these two function exist?
     aa_diff_matrix=get_aa_diff_matrix(),
     point_mutation_ground_graph=get_point_mutation_ground_graph()[1],
 ) = GCEvolAlgorithm(
@@ -229,7 +228,6 @@ function initial_population(algo::GCEvolAlgorithm)
     count_aa_new = length(unique(algo.aa_new))
     expected_aa_count_in_new_gc = count_aa_start_gc + count_aa_new
 
-
     while length(population) < algo.populationSize
         individual = rand(vcat(0:length(algo.aa_new)), 64)
         new_gc = add_new_aa_to_gc(algo.gc, algo.aa_new, individual)
@@ -240,8 +238,6 @@ function initial_population(algo::GCEvolAlgorithm)
         else
             #println("Initialisierter Code hat nicht genug Aminosäuren")
         end
-
-
     end
 
     population[1:algo.populationSize], genetic_codes[1:algo.populationSize]
@@ -400,9 +396,6 @@ function rangeflip(individual::Vector{Int})
 end
 
 
-#rangeflip([0,1,2])
-
-
 """
     update_state!(algo::GCEvolAlgorithm, state::GCEvolAlgorithmState) -> Bool
 
@@ -467,12 +460,8 @@ function update_state!(algo::GCEvolAlgorithm, state::GCEvolAlgorithmState)
             #println("mache mutation")
         end
 
-
-
-
         child1_gc = add_new_aa_to_gc(algo.gc, algo.aa_new, child1)
         child2_gc = add_new_aa_to_gc(algo.gc, algo.aa_new, child2)
-
 
         #println("Anzahl Aminosäuren bisher: ", length(unique(algo.gc.aa_order)))
         #println("Neue Aminosäuren: ",length(algo.aa_new))
@@ -600,7 +589,7 @@ end
 
 
 """
-    get_GCEvolAlgorithm(
+    GCEvolAlgorithm(
         aa_new::Vector{AminoAcid},
         start_gc::GeneticCode = GeneticCode(fill(AA_Term, 64));
         populationSize::Int = 100,
@@ -649,7 +638,7 @@ Constructs and returns a configured `GCEvolAlgorithm` object for genetic code ev
 # See also
 [`GCEvolAlgorithm`](@ref), [`AminoAcids.get_AminoacidDiffMatrix`](@ref)
 """
-function get_GCEvolAlgorithm(
+function GCEvolAlgorithm(
     aa_new::Vector{AminoAcid},
     start_gc::GeneticCode=GeneticCode(fill(AA_Term, 64));
     populationSize::Int=100,
@@ -670,8 +659,6 @@ function get_GCEvolAlgorithm(
     weighted_mutations::Bool=false,
     weight_table::NamedArray=opt_evolalg_weights,
 )
-
-
     aa_diff_matrix = AminoAcids.AminoacidDiffMatrix(
         chemical_characteristics,
         standardized_values=standardized_values,
@@ -696,12 +683,7 @@ function get_GCEvolAlgorithm(
         aa_diff_matrix,
         point_mutation_ground_graph,
     )
-
 end
-
-
-#algo=get_GCEvolAlgorithm([AA_A])
-#algo.populationSize
 
 
 """
@@ -749,7 +731,7 @@ function optimize(algo::GCEvolAlgorithm; maxiter_with_no_progress=50)
     function next!(pr::Progress, iter, best, mv, npr)
         vals = [
             (:iter, iter),
-            (:info, "best value: $(pFmt(best)), mean value: $(pFmt(mv)), no progress: $(npr)"),
+            (:info, "best robustness: $(pFmt(best)), mean robustness: $(pFmt(mv)), no progress: $(npr)"),
         ]
         ProgressMeter.next!(pr; showvalues=vals)
     end
@@ -770,7 +752,7 @@ function optimize(algo::GCEvolAlgorithm; maxiter_with_no_progress=50)
         #println(mean(state.fitness))
         #println(minimizer(state))
 
-        if state.iteration_with_no_progress == maxiter_with_no_progress
+        if state.iteration_with_no_progress ≥ maxiter_with_no_progress
             # println("Kein Fortschritt mehr")
             break
         end
@@ -1100,7 +1082,7 @@ function full_genetic_code_evolution(
         #println(start_gc)
         #algo = GCEvolAlgorithm(populationSize=1000, mutationProbability=0.1, crossoverProbability=0.8, selection=Evolutionary.roulette, crossover=Evolutionary.UX, obj_func=gc_evol_alg_fitness_func, gc=start_gc, aa_new=aa_new, point_mutation_ground_graph=get_point_mutation_ground_graph(weighted_mutations=true, weight_table=normalized_weights)[1], aa_diff_matrix=get_aa_diff_matrix(["polar", "isoelectric"], standardized_values=false))
 
-        algo = get_GCEvolAlgorithm(
+        algo = GCEvolAlgorithm(
             aa_new,
             start_gc,
             populationSize=populationSize,

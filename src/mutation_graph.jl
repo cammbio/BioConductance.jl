@@ -151,15 +151,15 @@ function PointMutationGraph(
         #println(point_mutation_graph_adjm[e] * (aa_hydropathy_diff_matrix[aa_order[e[1]], aa_order[e[2]]] + 1))
 
         # TODO GUM experimental
-        point_mutation_graph_adjm[e] =
-            point_mutation_graph_adjm[e] *
-            (aa_diff_matrix.diff_matrix[aa_order[e[1]], aa_order[e[2]]] + 1)
+        #point_mutation_graph_adjm[e] =
+        #    point_mutation_graph_adjm[e] *
+        #    (aa_diff_matrix.diff_matrix[aa_order[e[1]], aa_order[e[2]]] + 1)
 
-        #point_mutation_graph_adjm[e] = if point_mutation_graph_adjm[e] > 0
-        #    point_mutation_graph_adjm[e] + aa_diff_matrix.diff_matrix[aa_order[e[1]], aa_order[e[2]]]
-        #else 
-        #    0
-        #end
+        point_mutation_graph_adjm[e] = if point_mutation_graph_adjm[e] > 0
+            point_mutation_graph_adjm[e] + aa_diff_matrix.diff_matrix[aa_order[e[1]], aa_order[e[2]]]
+        else 
+            0
+        end
     end
     #println(point_mutation_graph_adjm)
     point_mutation_graph = SimpleWeightedGraph(point_mutation_graph_adjm)
