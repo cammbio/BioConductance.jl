@@ -343,7 +343,7 @@ end
 import Base.replace!
 
 # TODO LongSequence{RNAAlphabet{4} because of rna"UUU"
-function replace!(gc::GeneticCode, p::Pair{LongSequence{RNAAlphabet{4}}, AminoAcid})
+function replace!(gc::GeneticCode, p::Pair{LongSequence{RNAAlphabet{4}},AminoAcid})
     rna, aa = p
     gc.aa_order[LongRNA{2}(rna)] = aa
 end
@@ -613,13 +613,10 @@ same_aa, n_same, diff_aa, n_diff, n_correct, n_wrong = degeneration_accordance(m
 [`GeneticCode`](@ref), [`sgc`](@ref)
 """
 function degeneration_accordance(gc::GeneticCode, sgc::GeneticCode=sgc)
-    #println("fickenfotzeneierkuchen")
     aa_with_same_degeneration::Vector{AminoAcid} = []
     aa_with_different_degeneration::Vector{AminoAcid} = []
 
     correct_fields_degeneration = 0
-
-
 
     for aa in unique(sgc.aa_order)
         deg_aa_sgc = sum(sgc.aa_order .== aa)
@@ -631,8 +628,6 @@ function degeneration_accordance(gc::GeneticCode, sgc::GeneticCode=sgc)
         diff_deg_aa = abs(deg_aa_sgc - deg_aa_gc)
         #diff_deg_aa = deg_aa_sgc - deg_aa_gc
 
-
-
         if diff_deg_aa == 0
             push!(aa_with_same_degeneration, aa)
             #correct_fields_degeneration = correct_fields_degeneration + deg_aa_gc
@@ -642,8 +637,6 @@ function degeneration_accordance(gc::GeneticCode, sgc::GeneticCode=sgc)
         #println("SGC Aminoasäure  ",aa,": ", deg_aa_sgc)
         #println("GC Aminoasäure ",aa,": ", deg_aa_gc)
         #println("Differenz: ", diff_deg_aa)
-
-
     end
 
     wrong_fields_degeneration = 64 - correct_fields_degeneration
@@ -653,13 +646,12 @@ function degeneration_accordance(gc::GeneticCode, sgc::GeneticCode=sgc)
     #println("Korrekte Felder nach Degeneartion:" ,correct_fields_degeneration)
     #println("Falsche Felder nach Degeneration:", wrong_fields_degeneration)
 
-    aa_with_same_degeneration,
+    return aa_with_same_degeneration,
     length(aa_with_same_degeneration),
     aa_with_different_degeneration,
     length(aa_with_different_degeneration),
     correct_fields_degeneration,
     wrong_fields_degeneration
-
 end
 
 end #module GeneticCodes

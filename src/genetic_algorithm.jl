@@ -765,9 +765,10 @@ end
 
 
 """
-    simulated_gc_with_deg
+    SimulatedGCwithDeg
 
-A struct representing the results of a genetic code simulation, including evolutionary step, code state, algorithm, fitness, and codon degeneracy statistics.
+A struct representing the results of a genetic code simulation, including evolutionary step, 
+code state, algorithm, fitness, and codon degeneracy statistics.
 
 # Fields
 - `step_of_evolution::Int`: The step or generation index at which the simulation result was recorded.
@@ -790,7 +791,7 @@ A struct representing the results of a genetic code simulation, including evolut
 # See also
 [`GeneticCode`](@ref), [`GCEvolAlgorithm`](@ref)
 """
-struct simulated_gc_with_deg
+struct SimulatedGCwithDeg
     step_of_evolution::Int
     aa_adding_order::Vector{Vector{AminoAcid}}
 
@@ -809,8 +810,6 @@ struct simulated_gc_with_deg
 
     correct_fields_degeneration::Int
     wrong_fields_degeneration::Int
-
-
 end
 
 
@@ -875,7 +874,7 @@ function save_simulated_gc_with_deg(
     wrong_fields_degeneration::Int,
     savepath::String,
 )
-    sim_gc = simulated_gc_with_deg(
+    sim_gc = SimulatedGCwithDeg(
         step_of_evolution,
         aa_adding_order,
         gc,
@@ -945,7 +944,7 @@ end
 
 
 """
-    load_simulated_gc_with_deg(filepath::String) -> simulated_gc_with_deg
+    load_simulated_gc_with_deg(filepath::String) -> SimulatedGCwithDeg
 
 Loads a previously saved genetic code simulation result, including all evolutionary statistics and metadata, from disk.
 

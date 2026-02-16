@@ -44,7 +44,7 @@ mutable struct GCEvolAlgorithm <: Evolutionary.AbstractOptimizer
     point_mutation_ground_graph::MutationGraphs.PointMutationGroundGraph
 
 end
-struct simulated_gc_with_deg
+struct SimulatedGCwithDeg
     step_of_evolution::Int
     aa_adding_order::Vector{Vector{AminoAcid}}
 
