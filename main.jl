@@ -1,5 +1,6 @@
 using GCATConductance, GCATConductance.AminoAcids, GCATConductance.GeneticAlgorithms
 using GCATConductance.PointMutations, GCATConductance.Gcvis, GCATConductance.GeneticCodes
+using Serialization
 
 println("Start")
 #evol_gc, nearest_sgc, gc_evolution, deg = full_genetic_code_evolution([[AA_G, AA_A], [AA_V, AA_D]], populationSize = 100, savepath="gnce_results2/", save_codes=false)
@@ -32,6 +33,10 @@ genetic_code_visualisation(evol_gc)
 #ld,
 #correct_fields_degeneration,
 #wrong_fields_degeneration = degeneration_accordance(evol_gc)
+
+println(sgc_accordance(evol_gc))
 println(degeneration_accordance(evol_gc))
+
+serialize("latest.jser", evol_gc)
 
 println("Done")

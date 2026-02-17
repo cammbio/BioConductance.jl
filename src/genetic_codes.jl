@@ -4,6 +4,7 @@ using BioSequences
 using BioSymbols
 using NamedArrays
 using Combinatorics
+using DocStringExtensions
 export GeneticCode,
     sgc,
     add_new_aa_to_gc,
@@ -110,6 +111,8 @@ A mutable struct representing a genetic code as a mapping from RNA codons to ami
 ```julia
 GeneticCode(aa_order::Vector{AminoAcid})
 ```
+    $(TYPEDEF)
+
 Creates a `GeneticCode` instance from a vector of 64 amino acids, assigning each to a codon in the order defined by [`rna_codon_list`](@ref).
 
 # Arguments
@@ -124,6 +127,7 @@ Creates a `GeneticCode` instance from a vector of 64 amino acids, assigning each
 [`rna_codon_list`](@ref)
 """
 mutable struct GeneticCode
+    "A vector of amino acids of length 64, representing the assignment of amino acids to all possible codons."
     aa_order::NamedArray
 
     function GeneticCode(aa_order::Vector{AminoAcid})
@@ -172,11 +176,7 @@ The standard genetic code (SGC) as a `GeneticCode` object, mapping each RNA codo
 sgc = GeneticCode()
 
 """
-    add_new_aa_to_gc(
-        genetic_code::GeneticCode,
-        new_aa::AminoAcid,
-        new_places::Vector{Bool},
-    ) -> GeneticCode
+    $(TYPEDSIGNATURES)
 
 Returns a new `GeneticCode` object with the specified amino acid inserted at selected codon positions.
 
