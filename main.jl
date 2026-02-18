@@ -10,8 +10,8 @@ evol_gc, nearest_sgc, gc_evolution, deg =
         trifonov_order[1:2],
         #trifonov_order,
         #GCATConductance.AminoAcids.random_aa_adding_order(seed = 1234)[1:2],
-        populationSize=100,
-        iterations=300,
+        populationSize=500,
+        iterations=800,
         savepath="gnce_results15/",
         save_codes=false,
         chemical_characteristics=[
@@ -21,11 +21,11 @@ evol_gc, nearest_sgc, gc_evolution, deg =
             "isoelectric",
         ],
         standardized_values=true,
-        weighted_mutations=true,
+        weighted_mutations=false,
         weight_table=opt_evolalg_weights,
-        maxiter_with_no_progress=30,
+        maxiter_with_no_progress=50,
     )
-genetic_code_visualisation(evol_gc)
+display(plot(evol_gc))
 
 #aa_with_same_degeneration,
 #ls,

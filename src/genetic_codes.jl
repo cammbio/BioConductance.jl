@@ -368,7 +368,7 @@ An iterator over all possible permutations of the standard RNA base alphabet `Σ
 """
 Σ_permutations = permutations(Σ)
 
-isomorph_info, isomorph_rna_codon_list_idx = begin
+isomorph_info, isomorph_rna_codon_list, isomorph_rna_codon_list_idx = begin
     isomorph_info = []
     #TODO Singleton pattern for isomorph_rna_codon_list?
     isomorph_rna_codon_list = []
@@ -398,7 +398,7 @@ isomorph_info, isomorph_rna_codon_list_idx = begin
     isomorph_rna_codon_list_idx = sortperm.(isomorph_rna_codon_list)
     unique!(isomorph_rna_codon_list_idx)
 
-    isomorph_info, isomorph_rna_codon_list_idx
+    isomorph_info, isomorph_rna_codon_list, isomorph_rna_codon_list_idx
 end
 
 """
@@ -449,13 +449,13 @@ mapped onto a particular isomorphic codon arrangement.
 
 # Notes
 - Each genetic code in this list corresponds to a unique permutation of codons as defined by the isomorphisms in [`isomorph_rna_codon_list`](@ref) and [`isomorph_info`](@ref).
-- Duplicate genetic codes (arising from non-distinct isomorphisms) are removed using `unique!`.
+- Duplicate genetic codes (arising from non-distinct isomorphisms) are removed using `unique`.
 
 # See also
 [`isomorph_rna_codon_list`](@ref), [`GeneticCode`](@ref)
 """
-isomorph_sgc_list = begin
-    isomorph_sgc_list::Vector{GeneticCode} = []
+const isomorph_sgc_list = begin
+    isl::Vector{GeneticCode} = []
 
     for i in isomorph_rna_codon_list_idx
         #println(i)
@@ -470,10 +470,10 @@ isomorph_sgc_list = begin
                 rna_codon_list,
             )[i],
         )
-        push!(isomorph_sgc_list, isomorph_sgc)
+        push!(isl, isomorph_sgc)
         #println(isomorph_sgc)
     end
-    unique!(isomorph_sgc_list)
+    unique(isl)
 end
 
 """
@@ -527,9 +527,6 @@ function sgc_accordance(gc::GeneticCode, sgc::GeneticCode=sgc)
     errors_overall
 end
 
-#gc_test = GeneticCode(pushfirst!(fill(AA_Term,63),AA_Term))
-#sgc_accordance(gc_test, sgc)
-
 
 """
     isomorph_sgc_accordance(
@@ -564,17 +561,11 @@ min_errors = isomorph_sgc_accordance(my_gc)
 [`sgc_accordance`](@ref), [`isomorph_sgc_list`](@ref), [`GeneticCode`](@ref)
 """
 function isomorph_sgc_accordance(
-    gc::GeneticCode,
+    gc::GeneticCode;
     isomorph_list::Vector{GeneticCode}=isomorph_sgc_list,
 )
     minimum(map(sgc -> sgc_accordance(gc, sgc), isomorph_sgc_list))
 end
-
-
-#maximum(map(i->isomorph_sgc_accordance(isomorph_sgc_list[i]), 1:144))
-
-#sgc.aa_order
-
 
 
 """

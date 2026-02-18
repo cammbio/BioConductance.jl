@@ -1,35 +1,30 @@
 module Gcvis
-export genetic_code_visualisation,
-    top_visualisations, comparison_scatter_plot, course_of_evolution_line_plot
+export top_visualisations, comparison_scatter_plot, course_of_evolution_line_plot
 using Plots
-using PlotlyJS
+import Plots.plot
 using BioSymbols
 using BioSequences
 using DataFrames
-import PlotlyKaleido
-
+using Statistics
 using ..AminoAcids
 using ..GeneticCodes
-using DataFrames
-import PlotlyKaleido
 
-#function genetic_code_visualisation(gc::GeneticCode = GeneticCodes.sgc; isomorphie = isomorph_info[1])
 """
-    genetic_code_visualisation(
-        gc = GeneticCodes.sgc;
-        titletext = "",
-        display_in_jupyternotebook = false,
-    ) -> PlotlyJS.Plot
+    plot(
+        gc::GeneticCodes;
+        title = "",
+    ) -> Plot
 
-Generates a color-coded heatmap visualization of a genetic code, showing the mapping from codons to amino acids in UCAG order.
+Generates a color-coded heatmap visualization of a genetic code, showing the mapping 
+from codons to amino acids in UCAG order.
 
 # Arguments
-- `gc`: The genetic code object to visualize (default: the standard genetic code `GeneticCodes.sgc`).
+- `gc`: The genetic code object to visualize.
 - `titletext`: (Optional) Title string for the plot.
 - `display_in_jupyternotebook::Bool = false`: If `true`, saves and displays the plot as a PNG image in a Jupyter notebook; otherwise, returns the PlotlyJS plot object.
 
 # Returns
-- `PlotlyJS.Plot`: The plot object for the codon-to-amino acid mapping heatmap (unless `display_in_jupyternotebook` is `true`).
+- `Plots.Plot`: The plot object for the codon-to-amino acid mapping heatmap.
 
 # Description
 - Codons are arranged in UCAG order and mapped to their corresponding amino acids.
@@ -38,23 +33,12 @@ Generates a color-coded heatmap visualization of a genetic code, showing the map
 - The axes label the positions of the first, second, and third bases in the codon sequence.
 
 # Notes
-- If `display_in_jupyternotebook` is `true`, the plot is saved as `"codon_table.png"` and displayed in the notebook.
 - By default, no color scale legend is shown in the plot.
-- Designed for use with PlotlyJS and PlotlyKaleido.
 
 # See also
 [`amino_acid_colors`](@ref), [`GeneticCodes.sgc`](@ref)
 """
-function genetic_code_visualisation(
-    gc=GeneticCodes.sgc;
-    #show_isomorphie = true,
-    #isomorphie = GeneticCodes.isomorph_info[1],
-    titletext="",
-    display_in_jupyternotebook=false,
-)
-    #println(isomorphie)
-    #println(isomorphie[1])
-    #println(isomorphie[2])
+function Plots.plot(gc::GeneticCode; title="")
     # Map amino acids to numbers
     amino_acid_to_number_for_vis_dict =
         Dict(zip(AminoAcids.standard_amino_acids, collect(1:21)))
@@ -70,8 +54,7 @@ function genetic_code_visualisation(
     rna_codon_C_block = rna_codon_UCAG_matrix[1:4, 5:8]
     rna_codon_A_block = rna_codon_UCAG_matrix[1:4, 9:12]
     rna_codon_G_block = rna_codon_UCAG_matrix[1:4, 13:16]
-    rna_codon_UCAG_matrix = cat(
-        dims=1,
+    rna_codon_UCAG_matrix = vcat(
         rna_codon_U_block,
         rna_codon_C_block,
         rna_codon_A_block,
@@ -84,128 +67,38 @@ function genetic_code_visualisation(
     gc_ucag_amino_acid_in_numerical_matrix =
         [amino_acid_to_number_for_vis_dict[aa] for aa in gc_ucag_aa_matrix]
 
-    # Colorscale
-    gc_colorscale =
-        [[x, y] for (x, y) in zip(collect(0:(1/20):1), AminoAcids.amino_acid_colors)]
+    # Color gradient (one color per amino acid value)
+    gc_cgrad = cgrad(AminoAcids.amino_acid_colors, 21, categorical=true)
 
     # Labels
     y_labels_left =
-        ["G", "G", "G", "G", "A", "A", "A", "A", "C", "C", "C", "C", "U", "U", "U", "U"]
-    y_labels_right =
-        ["G", "A", "C", "U", "G", "A", "C", "U", "G", "A", "C", "U", "G", "A", "C", "U"]
+        ["G", "G", "G", "G", "A", "A", "A", "A",
+            "C", "C", "C", "C", "U", "U", "U", "U"]
+    # Note: Plots.jl does not natively support two independent y-axes
+    # with different tick labels as cleanly as Plotly.
+    # We keep only the left axis here.
     x_labels = ["U", "C", "A", "G"]
 
-    # Heatmap
-    hm = PlotlyJS.heatmap(
-        x=1:4,
-        y=1:16,
-        z=gc_ucag_amino_acid_in_numerical_matrix,
-        colorscale=gc_colorscale,
-        showscale=false,
-        hoverinfo="none",
+    # Create heatmap
+    p = heatmap(
+        1:4, 1:16, gc_ucag_amino_acid_in_numerical_matrix;
+        color=gc_cgrad,
+        colorbar=false,
+        xlabel="Second base in codon",
+        ylabel="First base in codon",
+        xticks=(1:4, x_labels),
+        yticks=(1:16, y_labels_left),
+        title,
+        yflip=false,
     )
 
-    # Dummy trace for secondary axis
-    dummy_trace = PlotlyJS.scatter(
-        x=[NaN],
-        y=[NaN],
-        mode="markers",
-        yaxis="y2",
-        marker=attr(color="rgba(0,0,0,0)"),
-    )
+    # Annotations (codon: amino acid in each cell)
+    ann = [(j, i,
+        string(rna_codon_UCAG_matrix[i, j], ": ", gc_ucag_aa_matrix[i, j]))
+           for i in 1:16, j in 1:4]
+    annotate!(p, ann...)
 
-    # Annotations
-    annotations = []
-    for i = 1:16, j = 1:4
-        push!(
-            annotations,
-            attr(
-                x=j,
-                y=i,
-                text=string(
-                    rna_codon_UCAG_matrix[i, j],
-                    ": ",
-                    gc_ucag_aa_matrix[i, j]
-                ),
-                showarrow=false,
-                font=attr(size=12, color="white"),
-                align="center",
-            ),
-        )
-    end
-
-    titlestring = titletext
-
-    #=
-    if show_isomorphie == true
-
-
-    titlestring = string(
-        "Base: A -> ",
-        isomorphie[1][1],
-        ", C -> ",
-        isomorphie[1][2],
-        ", G -> ",
-        isomorphie[1][3],
-        ", U -> ",
-        isomorphie[1][4],
-        "; Position: 1 -> ",
-        isomorphie[2][1],
-        ", 2 -> ",
-        isomorphie[2][2],
-        ", 3 -> ",
-        isomorphie[2][3],
-    )
-    #println(titlestring)
-    end
-    =#
-
-    # Layout
-    layout = Layout(
-        annotations=annotations,
-        title=titlestring,
-        yaxis=attr(
-            title="First base in codon",
-            tickvals=1:16,
-            ticktext=y_labels_left,
-            tickmode="array",
-            range=[0, 17],
-            side="left",
-            showgrid=true,
-        ),
-        yaxis2=attr(
-            title="Third base in codon",
-            tickvals=1:16,
-            ticktext=y_labels_right,
-            tickmode="array",
-            range=[0, 17],
-            overlaying="y",
-            side="right",
-            showgrid=false,
-        ),
-        xaxis=attr(
-            title="Second base in codon",
-            tickvals=1:4,
-            ticktext=x_labels,
-            side="top",
-        ),
-        margin=attr(l=80, r=80, t=100, b=100),
-    )
-
-    # Return plot object instead of displaying immediately
-
-    p = PlotlyJS.plot([hm, dummy_trace], layout)
-
-    if display_in_jupyternotebook
-        #savefig(p, "codon_table.png")
-        PlotlyKaleido.savefig(p, "codon_table.png")
-        display("image/png", read("codon_table.png"))
-
-        return Nothing
-    else
-
-        return p
-    end
+    return p
 end
 
 
@@ -219,7 +112,8 @@ end
         display_in_jupyternotebook::Bool = false,
     ) -> Vector{PlotlyJS.Plot} | Nothing
 
-Generates and returns heatmap visualizations for the top `n` genetic codes in a DataFrame, ranked by a specified column.
+Generates and returns heatmap visualizations for the top `n` genetic codes in a DataFrame, 
+ranked by a specified column.
 
 # Arguments
 - `df::DataFrame`: The DataFrame containing genetic code data.
@@ -235,15 +129,15 @@ Generates and returns heatmap visualizations for the top `n` genetic codes in a 
 
 # Description
 - Sorts the DataFrame according to the specified column and order.
-- Visualizes the top `n` genetic codes using `genetic_code_visualisation`, labeling each plot with its rank and value.
+- Visualizes the top `n` genetic codes using `plot`, labeling each plot with its rank and value.
 - Designed for comparative analysis of the best-performing genetic codes.
 
 # Notes
-- Assumes each row has a `:genetic_code` field compatible with `genetic_code_visualisation`.
+- Assumes each row has a `:genetic_code` field compatible with `plot`.
 - Plots are either returned as a vector or displayed inline, depending on the `display_in_jupyternotebook` flag.
 
 # See also
-[`genetic_code_visualisation`](@ref)
+[`plot`](@ref)
 """
 function top_visualisations(
     df::DataFrame,
@@ -259,10 +153,9 @@ function top_visualisations(
     i = 1
     for row in eachrow(first_n)
         gc = row[:genetic_code]
-        p = genetic_code_visualisation(
+        p = plot(
             gc;
-            titletext=string(titletext, ", Place $i: ", row[col]),
-            display_in_jupyternotebook=display_in_jupyternotebook,
+            title=string(titletext, ", Place $i: ", row[col])            
         )
         if !display_in_jupyternotebook
             push!(plots, p)
@@ -309,6 +202,7 @@ Creates a scatter plot comparing two columns of a DataFrame.
 # Example
 ```julia
 comparison_scatter_plot(df, :fitness, :gap_to_sgc, xlabel="Fitness", ylabel="Gap", title="Fitness vs Gap to SGC")
+```
 """
 function comparison_scatter_plot(
     df::DataFrame,
@@ -353,10 +247,6 @@ function comparison_scatter_plot(
     )
 end
 
-
-using DataFrames
-using Plots
-using Statistics
 
 """
     course_of_evolution_line_plot(

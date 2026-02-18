@@ -437,14 +437,11 @@ function update_state!(algo::GCEvolAlgorithm, state::GCEvolAlgorithmState)
     #println("Erwartete Anzahl in neuen Genetischen Codes: $expected_aa_count_in_new_gc")
 
     while length(new_population) < algo.populationSize
-        #println("Ficke")
         parent1_idx, parent2_idx = algo.selection(state.fitness, 2)
         parent1 = state.population[parent1_idx]
         parent2 = state.population[parent2_idx]
 
-
         #println("Fitness: ",state.fitness[parent1_idx], "und ", state.fitness[parent2_idx])
-
 
         if rand() < algo.crossoverProbability
             child1, child2 = algo.crossover(parent1, parent2)
@@ -574,11 +571,6 @@ function gc_evol_alg_fitness_func(
             point_mutation_ground_graph,
             aa_diff_matrix
         ).graph 
-        # new_gc_pm_graph = MutationGraphs.get_point_mutation_graph(
-        #     individual.aa_order,
-        #     point_mutation_ground_graph.graph,
-        #     aa_diff_matrix.diff_matrix,
-        # )
         fit_score =
             Conductance.partition_robustness(new_gc_pm_graph, individual.aa_order)
         push!(fitness, fit_score)

@@ -58,3 +58,12 @@ end
     replace!(gc, rna"UUU" => AA_A)
     @test isomorph_sgc_accordance(gc) == 1
 end
+
+@testset "isomorph accordance 2" begin
+    gc = isomorph_sgc_list[42] # Take a variant.
+    @test isomorph_sgc_accordance(gc) == 0 # no differences
+    # Better:
+    # diff, codes = isomorph_sgc_accordance(gc)
+    # @test diff == 0
+    # @test codes[1] = isomorph_sgc_list[42]
+end

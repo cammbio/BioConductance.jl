@@ -1,0 +1,49 @@
+---
+title: Equivalent standard genetic codes.
+author: "Jean-Luc Busch, Markus Gumbel"
+execute:
+  echo: false
+  warning: false  
+---
+
+This is the standard genetic code in UCAG order.
+
+```{julia}
+using GCATConductance, GCATConductance.GeneticCodes, GCATConductance.Gcvis
+using Plots
+
+display(plot(GeneticCodes.sgc))
+```
+
+The following tables show the equvalent genetic codes.
+
+```{julia}
+#| output: false
+ps = map(eachindex(isomorph_sgc_list)) do i
+    bases, pos = isomorph_info[i]
+    title = string(
+        "Code no. ", i,
+        ";   Bases: A→",
+        bases[1],
+        ", C→",
+        bases[2],
+        ", G→",
+        bases[3],
+        ", U→",
+        bases[4],
+        "\nPositions: 1→",
+        pos[1],
+        ", 2→",
+        pos[2],
+        ", 3→",
+        pos[3]
+    )
+    plot(isomorph_sgc_list[i]; title)
+end
+```
+
+```{julia}
+for u in ps
+    display(u)
+end
+```
