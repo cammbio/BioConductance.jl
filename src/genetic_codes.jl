@@ -17,7 +17,10 @@ export GeneticCode,
     rna_codons,
     rna_codon_list,
     Σ,
-    Σ_permutations
+    Σ_permutations,
+    Transformation,
+    transform
+
 #TODO Maybe change to a constant
 ##Change to UCAG-Format
 
@@ -348,6 +351,80 @@ function replace!(gc::GeneticCode, p::Pair{LongSequence{RNAAlphabet{4}},AminoAci
     gc.aa_order[LongRNA{2}(rna)] = aa
 end
 
+
+struct Transformation
+    a::NucleicAcid
+    c::NucleicAcid
+    g::NucleicAcid
+    u::NucleicAcid
+    pos1::Int
+    pos2::Int
+    pos3::Int
+end
+
+Transformation(nt::Vector{RNA}, pos::Vector{Int64}) =
+    Transformation(nt[1], nt[2], nt[3], nt[4], pos[1], pos[2], pos[3])
+
+function Base.show(io::IO, tr::Transformation)
+    s = string(
+        "Bases: A→", tr.a,
+        ", C→", tr.c,
+        ", G→", tr.g,
+        ", U→", tr.u,
+        "; Pos: 1→", tr.pos1,
+        ", 2→", tr.pos2,
+        ", 3→", tr.pos3
+    )
+    print(io, s)
+end
+
+"""
+    transform(
+        aa_list::Vector{AminoAcid},
+        nt_map::Dict{RNA, RNA},
+        base_pos_map::Dict{Int, Int}
+    )
+
+Rearranges the amino acid list according to the codon permutation.
+- `gc`: Genetic code with an array of amino acids, sorted alphabetically by codon (UCAG).
+- `nt_map`: Dict mapping nucleotides.
+- `base_pos_map`: Dict mapping new base positions to original base positions.
+
+Returns a new amino acid array.
+"""
+function transform(
+    gc::GeneticCode,
+    nt_map::Dict{RNA,RNA},
+    base_pos_map::Dict{Int,Int}
+)
+    aa_list = gc.aa_order.array
+
+    # Build a codon → index map for fast lookup
+    codon_to_index = Dict{LongRNA{2},Int}()
+    for (i, codon) in enumerate(rna_codon_list)
+        codon_to_index[codon] = i
+    end
+
+    permuted_aa_list = Vector{AminoAcid}(undef, length(aa_list))
+    for (i, codon) in enumerate(rna_codon_list)
+        bases = collect(codon)
+        # Permute codon
+        new_bases = [nt_map[bases[base_pos_map[j]]] for j in 1:3]
+        new_codon = LongRNA{2}(new_bases)
+        # Find where this new codon is in the alphabetical order
+        new_index = codon_to_index[new_codon]
+        permuted_aa_list[new_index] = aa_list[i]
+    end
+
+    return GeneticCode(permuted_aa_list)
+end
+
+function transform(gc::GeneticCode, tr::Transformation)
+    nt = Dict(RNA_A => tr.a, RNA_C => tr.c, RNA_G => tr.g, RNA_U => tr.u)
+    pos = Dict(1 => tr.pos1, 2 => tr.pos2, 3 => tr.pos3)
+    transform(gc, nt, pos)
+end
+
 """
     Σ_permutations
 
@@ -370,7 +447,6 @@ An iterator over all possible permutations of the standard RNA base alphabet `Σ
 
 isomorph_info, isomorph_rna_codon_list, isomorph_rna_codon_list_idx = begin
     isomorph_info = []
-    #TODO Singleton pattern for isomorph_rna_codon_list?
     isomorph_rna_codon_list = []
     for perm in Σ_permutations
         base_isomorphie = [LongRNA{2}([a, b, c]) for a ∈ perm for b ∈ perm for c ∈ perm]
@@ -380,19 +456,10 @@ isomorph_info, isomorph_rna_codon_list, isomorph_rna_codon_list_idx = begin
             pos_isomorphie = map(x -> x[pos_perm], base_isomorphie)
             #println(pos_isomorphie)
             push!(isomorph_rna_codon_list, pos_isomorphie)
-            push!(isomorph_info, (perm, pos_perm))
+            push!(isomorph_info, Transformation(perm, pos_perm))
         end
-
-        #println(typeof(base_isomorphie))
-        #push!(isomorph_rna_codon_list, base_isomorphie)
-        #println(isomorphie)
     end
 
-    #isomorph_info
-
-
-    #isomorph_rna_codon_list
-    #typeof(isomorph_rna_codon_list)
     unique!(isomorph_rna_codon_list)
 
     isomorph_rna_codon_list_idx = sortperm.(isomorph_rna_codon_list)
@@ -475,6 +542,7 @@ const isomorph_sgc_list = begin
     end
     unique(isl)
 end
+
 
 """
     sgc_accordance(gc::GeneticCode, sgc::GeneticCode = sgc) -> Int
