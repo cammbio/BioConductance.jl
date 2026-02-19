@@ -19,7 +19,8 @@ export GeneticCode,
     Σ,
     Σ_permutations,
     Transformation,
-    transform
+    transform,
+    reverse
 
 #TODO Maybe change to a constant
 ##Change to UCAG-Format
@@ -365,6 +366,38 @@ end
 Transformation(nt::Vector{RNA}, pos::Vector{Int64}) =
     Transformation(nt[1], nt[2], nt[3], nt[4], pos[1], pos[2], pos[3])
 
+function Transformation(nt::Dict{RNA,RNA}, pos::Dict{Int,Int})
+    tr = Transformation(nt[RNA_A], nt[RNA_C], nt[RNA_G], nt[RNA_U],
+        pos[1], pos[2], pos[3])
+    return tr
+end
+
+function Base.reverse(tr::Transformation)
+    function rev(nt::RNA)
+        if tr.a == nt
+            RNA_A
+        elseif tr.c == nt
+            RNA_C
+        elseif tr.g == nt
+            RNA_G
+        else
+            RNA_U
+        end
+    end
+
+    function rev(i::Int)
+        if tr.pos1 == i
+            1
+        elseif tr.pos2 == i
+            2
+        else
+            3
+        end
+    end
+    Transformation(rev(RNA_A), rev(RNA_C), rev(RNA_G), rev(RNA_U), rev(1), rev(2), rev(3))
+end
+
+
 function Base.show(io::IO, tr::Transformation)
     s = string(
         "Bases: A→", tr.a,
@@ -392,11 +425,10 @@ Rearranges the amino acid list according to the codon permutation.
 
 Returns a new amino acid array.
 """
-function transform(
-    gc::GeneticCode,
-    nt_map::Dict{RNA,RNA},
-    base_pos_map::Dict{Int,Int}
-)
+function transform(gc::GeneticCode, tr::Transformation)
+    nt_map = Dict(RNA_A => tr.a, RNA_C => tr.c, RNA_G => tr.g, RNA_U => tr.u)
+    base_pos_map = Dict(1 => tr.pos1, 2 => tr.pos2, 3 => tr.pos3)
+
     aa_list = gc.aa_order.array
 
     # Build a codon → index map for fast lookup
@@ -419,11 +451,6 @@ function transform(
     return GeneticCode(permuted_aa_list)
 end
 
-function transform(gc::GeneticCode, tr::Transformation)
-    nt = Dict(RNA_A => tr.a, RNA_C => tr.c, RNA_G => tr.g, RNA_U => tr.u)
-    pos = Dict(1 => tr.pos1, 2 => tr.pos2, 3 => tr.pos3)
-    transform(gc, nt, pos)
-end
 
 """
     Σ_permutations
@@ -624,7 +651,6 @@ and all isomorphic versions of the standard genetic code (SGC).
 ```julia
 min_errors = isomorph_sgc_accordance(my_gc)
 ```
-
 # See also
 [`sgc_accordance`](@ref), [`isomorph_sgc_list`](@ref), [`GeneticCode`](@ref)
 """
@@ -632,7 +658,10 @@ function isomorph_sgc_accordance(
     gc::GeneticCode;
     isomorph_list::Vector{GeneticCode}=isomorph_sgc_list,
 )
-    minimum(map(sgc -> sgc_accordance(gc, sgc), isomorph_sgc_list))
+    a = map((i, sgc)::Tuple -> (i, sgc_accordance(gc, sgc)), enumerate(isomorph_sgc_list))
+    m = minimum(map(x -> x[2], a)) # only value, not index    
+    midx = findall(x -> x[2] == m, a)
+    return a[midx]
 end
 
 
