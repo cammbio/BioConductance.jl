@@ -4,19 +4,19 @@ using Test, BioSequences
 @testset "Genetic Code" begin
 
     @testset "Default genetic code" begin
-        gc1 = GeneticCode()
+        gc1 = StandardGeneticCode()
         gc2 = GCATConductance.GeneticCodes.sgc
         @test gc1 == gc2
     end
 
     @testset "add one aa" begin
-        gc = GeneticCode(fill(AA_Term, 64))
+        gc = EmptyGeneticCode()
         b = [i == 1 for i in 1:64]
         gc = add_new_aa_to_gc(gc, AA_A, b)
         @test gc.aa_order[1] == AA_A
         @test all(gc.aa_order[2:end] .== AA_Term)
 
-        gc = GeneticCode(fill(AA_Term, 64))
+        gc = EmptyGeneticCode()
         b = [i == 1 for i in 1:64]
         add_new_aa_to_gc!(gc, AA_A, b)
         @test gc.aa_order[1] == AA_A
@@ -24,7 +24,7 @@ using Test, BioSequences
     end
 
     @testset "add many aa" begin
-        gc = GeneticCode(fill(AA_Term, 64))
+        gc = EmptyGeneticCode()
         p = zeros(Int, 64)
         p[30] = 1
         p[54] = 2
@@ -35,7 +35,7 @@ using Test, BioSequences
     end
 
     @testset "add many aa 2" begin
-        gc = GeneticCode(fill(AA_Term, 64))
+        gc = EmptyGeneticCode()
         p = zeros(Int, 64)
         p[30] = 1
         p[54] = 2
@@ -45,18 +45,29 @@ using Test, BioSequences
         @test all(gc.aa_order[[1:29..., 31:53..., 55:end...]] .== AA_Term)
     end
 
-    @testset "accordance" begin
-        gc = GeneticCode()
+    @testset "accordance sgc" begin
+        gc = StandardGeneticCode()
         @test sgc_accordance(gc) == 0 # no differences
         # UUU: F -> A
         replace!(gc, rna"UUU" => AA_A)
         @test sgc_accordance(gc) == 1
     end
 
-    @testset "Transformation constructor" begin
-        #nt = Dict(RNA_A => RNA_A, RNA_C => RNA_C, RNA_G => RNA_G, RNA_U => RNA_U)
-        #pos = Dict(1 => 1, 1 => 1, 3 => 3)
+    @testset "accordance empty code" begin
+        gc = EmptyGeneticCode()
+        @test sgc_accordance(gc) == 0 # no differences
+        # UUU: * -> F # correct assignment
+        replace!(gc, rna"UUU" => AA_F)
+        @test sgc_accordance(gc) == 1
+        # UUC: * -> F # correct assignment
+        replace!(gc, rna"UUC" => AA_F) # F has two codons, one is still wrong.
+        @test sgc_accordance(gc) == 0 # All F codons are now correct.
+        # UUA: * -> G # wrong assignment
+        replace!(gc, rna"UUA" => AA_G)        
+        @test sgc_accordance(gc) == 4 # G has four codons, all are wrong.
+    end    
 
+    @testset "Transformation constructor" begin
         gc = transform(sgc, Transformation([RNA_A, RNA_C, RNA_G, RNA_U], [1, 2, 3]))
         @test sgc == gc
 
@@ -73,7 +84,7 @@ using Test, BioSequences
     end
 
     @testset "isomorph accordance" begin
-        gc = GeneticCode()
+        gc = StandardGeneticCode()
         hits = isomorph_sgc_accordance(gc)
         @test length(hits) == 1
         id, mismatch = hits[1]

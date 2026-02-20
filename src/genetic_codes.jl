@@ -5,7 +5,9 @@ using BioSymbols
 using NamedArrays
 using Combinatorics
 using DocStringExtensions
-export GeneticCode,
+export GeneticCode, 
+    StandardGeneticCode,
+    EmptyGeneticCode,
     sgc,
     add_new_aa_to_gc,
     add_new_aa_to_gc!,
@@ -68,8 +70,6 @@ A vector containing all possible RNA codons generated from the four RNA bases (A
 [`Σ`](@ref), [`rna_codons`](@ref)
 """
 rna_codon_list = [LongRNA{2}([a, b, c]) for a ∈ Σ for b ∈ Σ for c ∈ Σ]
-#rna_codons = NamedArray(rna_codon_list, (rna_codon_list),)
-
 
 
 """
@@ -92,41 +92,21 @@ A `NamedArray` containing all possible RNA codons as both data and names.
 # See also
 [`rna_codon_list`](@ref)
 """
-rna_codons = NamedArray(rna_codon_list, (String.(rna_codon_list),))# ergibt das wirklich Sinn? ja weil sonst die berechnung vom sgc nicht funktioniert
-# benennung von zugriff über String oder andere berechnung vom sgc   
-#rna_codons["AAA"]
-#=
-sgc = NamedArray(
-    map(codon -> translate(codon, code=ncbi_trans_table[1], allow_ambiguous_codons=true, alternative_start=false)[1], rna_codon_list),
-    (rna_codon_list,),
-    ("aminoacid",)
-)
-=#
+rna_codons = NamedArray(rna_codon_list, (String.(rna_codon_list),)) # ergibt das wirklich Sinn? ja weil sonst die berechnung vom sgc nicht funktioniert
 
 """
-    GeneticCode
-
-A mutable struct representing a genetic code as a mapping from RNA codons to amino acids.
-
-# Fields
-- `aa_order::NamedArray`: A named array mapping each RNA codon to its corresponding amino acid. The names correspond to the codons in [`rna_codon_list`](@ref).
-
-# Constructor
-```julia
-GeneticCode(aa_order::Vector{AminoAcid})
-```
     $(TYPEDEF)
 
-Creates a `GeneticCode` instance from a vector of 64 amino acids, assigning each to a codon in the order defined by [`rna_codon_list`](@ref).
-
-# Arguments
-- `aa_order::Vector{AminoAcid}`: A vector of amino acids of length 64, representing the assignment of amino acids to all possible codons.
+A mutable struct representing a genetic code as a mapping from RNA codons to amino acids.
 
 # Notes
 - Throws an error if `aa_order` does not have length 64.
 - The mapping order is determined by the order of codons in [`rna_codon_list`](@ref).
 - The struct is mutable, allowing modification of the codon-to-amino acid mapping after creation.
 
+```julia
+GeneticCode(aa_order::Vector{AminoAcid})
+```
 # See also
 [`rna_codon_list`](@ref)
 """
@@ -143,18 +123,31 @@ mutable struct GeneticCode
     end
 end
 
-"Default standard genetic code."
-GeneticCode() = GeneticCode(
-    map(
-        codon -> BioSequences.translate(
-            codon,
-            code=ncbi_trans_table[1],
-            allow_ambiguous_codons=true,
-            alternative_start=false,
-        )[1],
-        rna_codon_list,
+"""
+    $(TYPEDSIGNATURES)
+
+Genetic code according the the NCBI list. 
+See `BioSequences.ncbi_trans_table` for a list of all known genetic codes.
+"""
+function GeneticCode(code::BioSequences.GeneticCode)
+    GeneticCode(
+        map(
+            codon -> BioSequences.translate(
+                codon;
+                code,
+                allow_ambiguous_codons=true,
+                alternative_start=false,
+            )[1],
+            rna_codon_list
+        )
     )
-)
+end
+
+"Standard Genetic Code"
+StandardGeneticCode() = GeneticCode(ncbi_trans_table[1])
+
+"Empty genetic code completely filled with stop-signals (*)."
+EmptyGeneticCode() = GeneticCode(fill(AA_Term, 64))
 
 Base.:(==)(gc1::GeneticCode, gc2::GeneticCode) = gc1.aa_order == gc2.aa_order
 
@@ -177,7 +170,7 @@ The standard genetic code (SGC) as a `GeneticCode` object, mapping each RNA codo
 # See also
 [`GeneticCode`](@ref), [`rna_codon_list`](@ref)
 """
-sgc = GeneticCode()
+sgc = StandardGeneticCode()
 
 """
     $(TYPEDSIGNATURES)
@@ -352,14 +345,25 @@ function replace!(gc::GeneticCode, p::Pair{LongSequence{RNAAlphabet{4}},AminoAci
     gc.aa_order[LongRNA{2}(rna)] = aa
 end
 
+"""
+    $(TYPEDEF)
 
+A transformation of the genetic where bases and positions can be permutated.    
+"""
 struct Transformation
+    "A is mapped to this nucleotide."
     a::NucleicAcid
+    "C is mapped to this nucleotide."
     c::NucleicAcid
+    "G is mapped to this nucleotide."
     g::NucleicAcid
+    "U is mapped to this nucleotide."
     u::NucleicAcid
+    "Position 1 is mapped to this position."
     pos1::Int
+    "Position 2 is mapped to this position."
     pos2::Int
+    "Position 3 is mapped to this position."
     pos3::Int
 end
 
@@ -372,6 +376,15 @@ function Transformation(nt::Dict{RNA,RNA}, pos::Dict{Int,Int})
     return tr
 end
 
+"""
+    $(TYPEDSIGNATURES)
+
+Inverse function of the transformation mapping `tr`.
+```julia
+gc = GeneticCode()
+@assert gc == transform(transform(gc, tr), reverse(tr))
+```
+"""
 function Base.reverse(tr::Transformation)
     function rev(nt::RNA)
         if tr.a == nt
@@ -412,18 +425,9 @@ function Base.show(io::IO, tr::Transformation)
 end
 
 """
-    transform(
-        aa_list::Vector{AminoAcid},
-        nt_map::Dict{RNA, RNA},
-        base_pos_map::Dict{Int, Int}
-    )
+    $(TYPEDSIGNATURES)
 
-Rearranges the amino acid list according to the codon permutation.
-- `gc`: Genetic code with an array of amino acids, sorted alphabetically by codon (UCAG).
-- `nt_map`: Dict mapping nucleotides.
-- `base_pos_map`: Dict mapping new base positions to original base positions.
-
-Returns a new amino acid array.
+Rearranges the amino acid position in `gc` according to the transformation `tr`.
 """
 function transform(gc::GeneticCode, tr::Transformation)
     nt_map = Dict(RNA_A => tr.a, RNA_C => tr.c, RNA_G => tr.g, RNA_U => tr.u)
@@ -579,7 +583,7 @@ and the standard genetic code (SGC) for each amino acid.
 
 # Arguments
 - `gc::GeneticCode`: The genetic code to compare.
-- `sgc::GeneticCode = sgc`: The standard genetic code for comparison (default: global `sgc`).
+- `sgc::GeneticCode`: The standard genetic code for comparison (default: global `sgc`).
 
 # Returns
 - `Int`: The overall number of codon assignment mismatches across all amino acids.
@@ -592,6 +596,7 @@ and the standard genetic code (SGC) for each amino acid.
 - A lower value indicates higher accordance (agreement) with the standard genetic code.
 - Useful for quantifying how much a given genetic code diverges from the canonical SGC.
 - If an amino acid is not used in `gc`, it does not contribute to the error count.
+- This function is called `d(gc, sgc)` in the master thesis (eq. 4.21).
 
 # Example
 ```julia
@@ -613,7 +618,7 @@ function sgc_accordance(gc::GeneticCode, sgc::GeneticCode=sgc)
         #println("sgc_idx: $sgc_idx")   
         matches = length(intersect(gc_idx, sgc_idx))
         #println("matches: $matches")
-        errors = (abs(length(sgc_idx) - matches))
+        errors = abs(length(sgc_idx) - matches)
         #println("Errors: $errors")
         errors_overall = errors_overall + errors
     end

@@ -3,9 +3,7 @@ using GCATConductance.PointMutations, GCATConductance.Gcvis, GCATConductance.Gen
 using Serialization, Plots
 
 println("Start")
-#evol_gc, nearest_sgc, gc_evolution, deg = full_genetic_code_evolution([[AA_G, AA_A], [AA_V, AA_D]], populationSize = 100, savepath="gnce_results2/", save_codes=false)
 evol_gc, nearest_sgc, gc_evolution, deg =
-#GCATConductance.GeneticAlgorithms.full_genetic_code_evolution(
     full_genetic_code_evolution(
         #trifonov_order[1:2],
         trifonov_order,

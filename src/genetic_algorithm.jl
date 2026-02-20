@@ -118,7 +118,7 @@ GCEvolAlgorithm(;
     mutation=rangeflip,
     obj_func=gc_evol_alg_fitness_func,
     iterations=100,
-    gc=GeneticCode(fill(AA_Term, 64)),
+    gc=EmptyGeneticCode(),
     aa_new=[AA_G],
     # TODO GUM Do these two function exist?
     aa_diff_matrix=get_aa_diff_matrix(),
@@ -583,7 +583,7 @@ end
 """
     GCEvolAlgorithm(
         aa_new::Vector{AminoAcid},
-        start_gc::GeneticCode = GeneticCode(fill(AA_Term, 64));
+        start_gc::GeneticCode = EmptyGeneticCode();
         populationSize::Int = 100,
         mutationProbability::Float64 = 0.05,
         crossoverProbability::Float64 = 0.6,
@@ -632,7 +632,7 @@ Constructs and returns a configured `GCEvolAlgorithm` object for genetic code ev
 """
 function GCEvolAlgorithm(
     aa_new::Vector{AminoAcid},
-    start_gc::GeneticCode=GeneticCode(fill(AA_Term, 64));
+    start_gc::GeneticCode=EmptyGeneticCode();
     populationSize::Int=100,
     mutationProbability::Float64=0.05,
     crossoverProbability::Float64=0.6,
@@ -964,7 +964,7 @@ end
 """
     full_genetic_code_evolution(
         amino_acid_adding_order::Vector{Vector{AminoAcid}},
-        start_gc::GeneticCode = GeneticCode(fill(AA_Term, 64));
+        start_gc::GeneticCode = EmptyGeneticCode();
         savepath::String = "gnce_results/",
         save_codes::Bool = true,
         populationSize::Int = 100,
@@ -1025,7 +1025,7 @@ A tuple containing:
 """
 function full_genetic_code_evolution(
     amino_acid_adding_order::Vector{Vector{AminoAcid}},
-    start_gc::GeneticCode=GeneticCode(fill(AA_Term, 64));
+    start_gc::GeneticCode=EmptyGeneticCode();
     savepath::String="gnce_results/",
     save_codes::Bool=true,
     populationSize::Int=100,
@@ -1048,8 +1048,8 @@ function full_genetic_code_evolution(
     maxiter_with_no_progress=50,
 )
 
-    #start_gc = GeneticCode(fill(AA_Term, 64))
-    #nearest_sgc_gc = GeneticCode(fill(AA_Term, 64))
+    #start_gc = EmptyGeneticCode()
+    #nearest_sgc_gc = EmptyGeneticCode()
     nearest_sgc_gc = deepcopy(start_gc)
 
     #save_codes = true
