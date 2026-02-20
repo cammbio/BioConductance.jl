@@ -597,6 +597,7 @@ and the standard genetic code (SGC) for each amino acid.
 - Useful for quantifying how much a given genetic code diverges from the canonical SGC.
 - If an amino acid is not used in `gc`, it does not contribute to the error count.
 - This function is called `d(gc, sgc)` in the master thesis (eq. 4.21).
+- If `d(gc)==0` then `gc` is compatible to the SGC.
 
 # Example
 ```julia

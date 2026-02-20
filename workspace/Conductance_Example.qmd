@@ -30,15 +30,6 @@ function gc_conductance_example_graph(
     example_graph_aa_order = aa_order
 
     example_graph_aa_diff_matrix = aa_diff_matrix
-    #println(example_graph_aa_diff_matrix)
-    #=
-    example_graph_aa_diff_matrix = NamedArray(
-        [0 1 2;
-        1 0 3;
-        2 3 0],
-        (["gelb","grün","rot"],["gelb","grün","rot"])
-    )=#
-
     example_pm_adjm = NamedArray(
         [0 1 1 0;
          1 0 0 1;
@@ -83,6 +74,7 @@ function gc_conductance_example_graph(
         names=[" AA ", " AB ", " BA ", " BB "],
         markercolor=[example_graph_aa_color_dict[aa] for aa in example_graph_aa_order],
         edgelabel=adjacency_matrix(example_graph),
+        nodeshape = :circle,
         title="c=$pc, ws: $sw, w: $w ($edge_weight_calculation)",
         axisbuffer=1
     )

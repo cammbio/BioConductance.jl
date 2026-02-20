@@ -62,10 +62,13 @@ using Test, BioSequences
         # UUC: * -> F # correct assignment
         replace!(gc, rna"UUC" => AA_F) # F has two codons, one is still wrong.
         @test sgc_accordance(gc) == 0 # All F codons are now correct.
-        # UUA: * -> G # wrong assignment
-        replace!(gc, rna"UUA" => AA_G)        
+        # UUA: * -> G # wrong assignment and new AA.
+        replace!(gc, rna"UUA" => AA_G)
         @test sgc_accordance(gc) == 4 # G has four codons, all are wrong.
-    end    
+        # UUA: * -> G # wrong assignment
+        replace!(gc, rna"CCC" => AA_G) # yet another wrong assignment
+        @test sgc_accordance(gc) == 4 # error remains the same.
+    end
 
     @testset "Transformation constructor" begin
         gc = transform(sgc, Transformation([RNA_A, RNA_C, RNA_G, RNA_U], [1, 2, 3]))
