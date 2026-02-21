@@ -36,7 +36,7 @@ A mutable struct representing the configuration and state of a genetic code evol
 - `point_mutation_ground_graph::MutationGraphs.PointMutationGroundGraph`: Graph representing possible point mutations for codons.
 
 # Notes
-- Inherits from `Evolutionary.AbstractOptimizer` for compatibility with evolutionary optimization frameworks.
+- Inherits from `Evolutionary.AbstractOptimizer` for compatibility with evolutionary optimization framework.
 - Designed for customizable evolutionary algorithms targeting genetic code optimization.
 - All function fields must be appropriately defined for selection, crossover, mutation, and objective evaluation.
 
@@ -52,63 +52,13 @@ mutable struct GCEvolAlgorithm <: Evolutionary.AbstractOptimizer
     mutation::Function
     obj_func::Function
     iterations::Int
-
     gc::GeneticCode
-
     aa_new::Vector{AminoAcid}
-    #aa_diff_matrix::NamedArray #NamedMatrix{Float64, Matrix{Float64}, Tuple{OrderedDict{AminoAcid, Int64}, OrderedDict{AminoAcid, Int64}}}
     aa_diff_matrix::AminoAcids.AminoacidDiffMatrix
-
-
-    #point_mutation_ground_graph::SimpleWeightedGraph
     point_mutation_ground_graph::MutationGraphs.PointMutationGroundGraph
-
 end
 
-"""
-    GCEvolAlgorithmState <: Evolutionary.AbstractOptimizerState
-
-A mutable struct representing the state of a genetic code evolutionary optimization algorithm at a given iteration.
-
-# Fields
-- `population::Vector{Vector{Int}}`: The current population of individuals, each represented by a vector of integers.
-- `genetic_codes::Vector{GeneticCode}`: The corresponding genetic codes for the current population.
-- `fitness::Vector{Float64}`: Fitness values for each individual in the population.
-- `global_best_code::GeneticCode`: The best genetic code found so far.
-- `global_best_fitness::Float64`: Fitness value of the best genetic code.
-- `global_best_fitness_mean::Float64`: Mean fitness value of the best genetic code across evaluations.
-- `iteration_with_no_progress::Int`: Number of consecutive iterations without improvement in the global best fitness.
-
-# Notes
-- Inherits from `Evolutionary.AbstractOptimizerState` for integration with evolutionary optimization frameworks.
-- Designed to track both population-level and global-best statistics during optimization.
-
-# See also
-[`GCEvolAlgorithm`](@ref), [`GeneticCode`](@ref)
-"""
-mutable struct GCEvolAlgorithmState <: Evolutionary.AbstractOptimizerState
-    population::Vector{Vector{Int}}
-    #genetic_codes::Vector{GeneticCode}
-    genetic_codes::Vector{GeneticCodes.GeneticCode}
-    fitness::Vector{Float64}
-    #global_best_code::GeneticCode
-    global_best_code::GeneticCodes.GeneticCode
-    global_best_fitness::Float64
-
-    global_best_fitness_mean::Float64
-
-    iteration_with_no_progress::Int
-
-    #=
-    accordance_to_sgc::Vector{Int}
-    global_smallest_sgc_gap::Int
-    global_nearest_sgc_code::GeneticCode
-    global_nearest_sgc_code_fitness::Float64
-    =#
-
-end
-
-# Konstruktor mit Standardwerten
+"Constructor with defaults."
 GCEvolAlgorithm(;
     populationSize=100,
     mutationProbability=0.05,
@@ -140,9 +90,138 @@ GCEvolAlgorithm(;
 
 
 """
+    GCEvolAlgorithm(
+        aa_new::Vector{AminoAcid},
+        start_gc::GeneticCode = EmptyGeneticCode();
+        populationSize::Int = 100,
+        mutationProbability::Float64 = 0.05,
+        crossoverProbability::Float64 = 0.6,
+        selection::Function = Evolutionary.roulette,
+        crossover::Function = Evolutionary.UX,
+        mutation::Function = rangeflip,
+        obj_func::Function = gc_evol_alg_fitness_func,
+        iterations::Int = 100,
+        chemical_characteristics::Vector{String} = ["polar", "hydropathy", "molecularvolume", "isoelectric"],
+        standardized_values::Bool = true,
+        weighted_mutations::Bool = false,
+        weight_table::NamedArray = opt_evolalg_weights,
+    ) -> GCEvolAlgorithm
+
+Constructs and returns a configured `GCEvolAlgorithm` object for genetic code evolution.
+
+# Arguments
+- `aa_new::Vector{AminoAcid}`: Vector of new amino acids to be introduced during evolution.
+- `start_gc::GeneticCode`: Starting genetic code (default: all codons assigned to `AA_Term`).
+- `populationSize::Int`: Size of the population (default: 100).
+- `mutationProbability::Float64`: Probability of mutation per individual (default: 0.05).
+- `crossoverProbability::Float64`: Probability of crossover (default: 0.6).
+- `selection::Function`: Selection function to use (default: `Evolutionary.roulette`).
+- `crossover::Function`: Crossover function to use (default: `Evolutionary.UX`).
+- `mutation::Function`: Mutation function to use (default: `rangeflip`).
+- `obj_func::Function`: Objective/fitness function (default: `gc_evol_alg_fitness_func`).
+- `iterations::Int`: Number of generations to run the algorithm (default: 100).
+- `chemical_characteristics::Vector{String}`: List of amino acid properties to use (default: ["polar", "hydropathy", "molecularvolume", "isoelectric"]).
+- `standardized_values::Bool`: Whether to use standardized property values (default: `true`).
+- `weighted_mutations::Bool`: Whether to use weighted mutation graph edges (default: `false`).
+- `weight_table::NamedArray`: Table of weights for mutations (default: `opt_evolalg_weights`).
+
+# Returns
+- `GCEvolAlgorithm`: A configured evolutionary algorithm object ready for optimization.
+
+# Description
+- Initializes the amino acid difference matrix and mutation ground graph according to the specified settings.
+- Assembles and returns a `GCEvolAlgorithm` struct containing all relevant configuration and data.
+
+# Notes
+- Designed for flexible customization of genetic code evolutionary optimization runs.
+- All major evolutionary algorithm parameters can be set via keyword arguments.
+
+# See also
+[`GCEvolAlgorithm`](@ref), [`AminoAcids.get_AminoacidDiffMatrix`](@ref)
+"""
+function GCEvolAlgorithm(
+    aa_new::Vector{AminoAcid},
+    start_gc::GeneticCode=EmptyGeneticCode();
+    populationSize::Int=100,
+    mutationProbability::Float64=0.05,
+    crossoverProbability::Float64=0.6,
+    selection::Function=Evolutionary.roulette,
+    crossover::Function=Evolutionary.UX,
+    mutation::Function=rangeflip,
+    obj_func::Function=gc_evol_alg_fitness_func,
+    iterations::Int=100,
+    chemical_characteristics::Vector{String}=[
+        "polar",
+        "hydropathy",
+        "molecularvolume",
+        "isoelectric",
+    ],
+    standardized_values::Bool=true,
+    weighted_mutations::Bool=false,
+    weight_table::NamedArray=opt_evolalg_weights,
+)
+    aa_diff_matrix = AminoAcids.AminoacidDiffMatrix(
+        chemical_characteristics,
+        standardized_values=standardized_values,
+    )
+    point_mutation_ground_graph = PointMutationGroundGraph(
+        weighted_mutations=weighted_mutations,
+        weight_table=weight_table,
+    )
+
+    GCEvolAlgorithm(
+        populationSize,
+        mutationProbability,
+        crossoverProbability,
+        selection,
+        crossover,
+        mutation,
+        obj_func,
+        iterations,
+        start_gc,
+        aa_new,
+        aa_diff_matrix,
+        point_mutation_ground_graph,
+    )
+end
+
+
+"""
+    GCEvolAlgorithmState <: Evolutionary.AbstractOptimizerState
+
+A mutable struct representing the state of a genetic code evolutionary optimization algorithm at a given iteration.
+
+# Fields
+- `population::Vector{Vector{Int}}`: The current population of individuals, each represented by a vector of integers.
+- `genetic_codes::Vector{GeneticCode}`: The corresponding genetic codes for the current population.
+- `fitness::Vector{Float64}`: Fitness values for each individual in the population.
+- `global_best_code::GeneticCode`: The best genetic code found so far.
+- `global_best_fitness::Float64`: Fitness value of the best genetic code.
+- `global_best_fitness_mean::Float64`: Mean fitness value of the best genetic code across evaluations.
+- `iteration_with_no_progress::Int`: Number of consecutive iterations without improvement in the global best fitness.
+
+# Notes
+- Inherits from `Evolutionary.AbstractOptimizerState` for integration with evolutionary optimization frameworks.
+- Designed to track both population-level and global-best statistics during optimization.
+
+# See also
+[`GCEvolAlgorithm`](@ref), [`GeneticCode`](@ref)
+"""
+mutable struct GCEvolAlgorithmState <: Evolutionary.AbstractOptimizerState
+    population::Vector{Vector{Int}}
+    genetic_codes::Vector{GeneticCodes.GeneticCode}
+    fitness::Vector{Float64}
+    global_best_code::GeneticCodes.GeneticCode
+    global_best_fitness::Float64
+    global_best_fitness_mean::Float64
+    iteration_with_no_progress::Int
+end
+
+"""
     initial_state(algo::GCEvolAlgorithm) -> GCEvolAlgorithmState
 
-Initializes the state for a genetic code evolutionary algorithm, generating the initial population, genetic codes, and fitness values.
+Initializes the state for a genetic code evolutionary algorithm, generating the initial population,
+genetic codes, and fitness values.
 
 # Arguments
 - `algo::GCEvolAlgorithm`: The evolutionary algorithm configuration containing parameters and methods for initialization.
@@ -241,7 +320,6 @@ function initial_population(algo::GCEvolAlgorithm)
     end
 
     population[1:algo.populationSize], genetic_codes[1:algo.populationSize]
-
 end
 
 
@@ -264,9 +342,7 @@ Returns the minimum fitness value among all individuals in the current evolution
 # See also
 [`GCEvolAlgorithmState`](@ref)
 """
-function value(state::GCEvolAlgorithmState)
-    minimum(state.fitness)
-end
+value(state::GCEvolAlgorithmState) = minimum(state.fitness)
 
 #Nach minimum optimieren oder Maximum - einheitlich mit function value
 
@@ -287,9 +363,7 @@ Returns the individual (genotype) in the population with the lowest fitness valu
 # See also
 [`GCEvolAlgorithmState`](@ref)
 """
-function minimizer(state::GCEvolAlgorithmState)
-    state.population[argmin(state.fitness)]
-end
+minimizer(state::GCEvolAlgorithmState) = state.population[argmin(state.fitness)]
 
 
 """
@@ -309,9 +383,8 @@ Returns the maximum fitness value among all individuals in the current evolution
 # See also
 [`GCEvolAlgorithmState`](@ref)
 """
-function maxvalue(state::GCEvolAlgorithmState)
-    maximum(state.fitness)
-end
+maxvalue(state::GCEvolAlgorithmState) = maximum(state.fitness)
+
 
 """
     maximizer(state::GCEvolAlgorithmState) -> Vector{Int}
@@ -330,9 +403,8 @@ Returns the individual (genotype) in the population with the highest fitness val
 # See also
 [`GCEvolAlgorithmState`](@ref)
 """
-function maximizer(state::GCEvolAlgorithmState)
-    state.population[argmax(state.fitness)]
-end
+maximizer(state::GCEvolAlgorithmState) = state.population[argmax(state.fitness)]
+
 
 """
     meanvalue(state::GCEvolAlgorithmState) -> Float64
@@ -351,9 +423,8 @@ Returns the mean fitness value of all individuals in the current evolutionary al
 # See also
 [`GCEvolAlgorithmState`](@ref)
 """
-function meanvalue(state::GCEvolAlgorithmState)
-    Statistics.mean(state.fitness)
-end
+meanvalue(state::GCEvolAlgorithmState) = Statistics.mean(state.fitness)
+
 
 """
     rangeflip(individual::Vector{Int}) -> Vector{Int}
@@ -443,10 +514,10 @@ function update_state!(algo::GCEvolAlgorithm, state::GCEvolAlgorithmState)
 
         #println("Fitness: ",state.fitness[parent1_idx], "und ", state.fitness[parent2_idx])
 
-        if rand() < algo.crossoverProbability
-            child1, child2 = algo.crossover(parent1, parent2)
+        child1, child2 = if rand() < algo.crossoverProbability
+            algo.crossover(parent1, parent2)
         else
-            child1, child2 = parent1, parent2
+            parent1, parent2
         end
 
         if rand() < algo.mutationProbability
@@ -485,7 +556,7 @@ function update_state!(algo::GCEvolAlgorithm, state::GCEvolAlgorithmState)
         else
             #println("nicht genug Aminosäuren")
         end
-    end
+    end # while
 
     state.genetic_codes = genetic_codes[1:algo.populationSize]
 
@@ -504,7 +575,6 @@ function update_state!(algo::GCEvolAlgorithm, state::GCEvolAlgorithmState)
     )
     #println(state.fitness == fitness_old)
 
-
     progress_flag = false
 
     if maximum(state.fitness) > state.global_best_fitness
@@ -513,16 +583,15 @@ function update_state!(algo::GCEvolAlgorithm, state::GCEvolAlgorithmState)
         progress_flag = true
     end
 
-
     if mean(state.fitness) > state.global_best_fitness_mean
         state.global_best_fitness_mean = mean(state.fitness)
         progress_flag = true
     end
 
-    if progress_flag == true
-        state.iteration_with_no_progress = 0
+    state.iteration_with_no_progress = if progress_flag
+        0
     else
-        state.iteration_with_no_progress = state.iteration_with_no_progress + 1
+        state.iteration_with_no_progress + 1
     end
 
     #TODO Folgender Bereich muss angeschaltet werden -> Folge alle bisherigen sgc Ergebnisse müssen überprüft werden!
@@ -581,104 +650,6 @@ end
 
 
 """
-    GCEvolAlgorithm(
-        aa_new::Vector{AminoAcid},
-        start_gc::GeneticCode = EmptyGeneticCode();
-        populationSize::Int = 100,
-        mutationProbability::Float64 = 0.05,
-        crossoverProbability::Float64 = 0.6,
-        selection::Function = Evolutionary.roulette,
-        crossover::Function = Evolutionary.UX,
-        mutation::Function = rangeflip,
-        obj_func::Function = gc_evol_alg_fitness_func,
-        iterations::Int = 100,
-        chemical_characteristics::Vector{String} = ["polar", "hydropathy", "molecularvolume", "isoelectric"],
-        standardized_values::Bool = true,
-        weighted_mutations::Bool = false,
-        weight_table::NamedArray = opt_evolalg_weights,
-    ) -> GCEvolAlgorithm
-
-Constructs and returns a configured `GCEvolAlgorithm` object for genetic code evolution.
-
-# Arguments
-- `aa_new::Vector{AminoAcid}`: Vector of new amino acids to be introduced during evolution.
-- `start_gc::GeneticCode`: Starting genetic code (default: all codons assigned to `AA_Term`).
-- `populationSize::Int`: Size of the population (default: 100).
-- `mutationProbability::Float64`: Probability of mutation per individual (default: 0.05).
-- `crossoverProbability::Float64`: Probability of crossover (default: 0.6).
-- `selection::Function`: Selection function to use (default: `Evolutionary.roulette`).
-- `crossover::Function`: Crossover function to use (default: `Evolutionary.UX`).
-- `mutation::Function`: Mutation function to use (default: `rangeflip`).
-- `obj_func::Function`: Objective/fitness function (default: `gc_evol_alg_fitness_func`).
-- `iterations::Int`: Number of generations to run the algorithm (default: 100).
-- `chemical_characteristics::Vector{String}`: List of amino acid properties to use (default: ["polar", "hydropathy", "molecularvolume", "isoelectric"]).
-- `standardized_values::Bool`: Whether to use standardized property values (default: `true`).
-- `weighted_mutations::Bool`: Whether to use weighted mutation graph edges (default: `false`).
-- `weight_table::NamedArray`: Table of weights for mutations (default: `opt_evolalg_weights`).
-
-# Returns
-- `GCEvolAlgorithm`: A configured evolutionary algorithm object ready for optimization.
-
-# Description
-- Initializes the amino acid difference matrix and mutation ground graph according to the specified settings.
-- Assembles and returns a `GCEvolAlgorithm` struct containing all relevant configuration and data.
-
-# Notes
-- Designed for flexible customization of genetic code evolutionary optimization runs.
-- All major evolutionary algorithm parameters can be set via keyword arguments.
-
-# See also
-[`GCEvolAlgorithm`](@ref), [`AminoAcids.get_AminoacidDiffMatrix`](@ref)
-"""
-function GCEvolAlgorithm(
-    aa_new::Vector{AminoAcid},
-    start_gc::GeneticCode=EmptyGeneticCode();
-    populationSize::Int=100,
-    mutationProbability::Float64=0.05,
-    crossoverProbability::Float64=0.6,
-    selection::Function=Evolutionary.roulette,
-    crossover::Function=Evolutionary.UX,
-    mutation::Function=rangeflip,
-    obj_func::Function=gc_evol_alg_fitness_func,
-    iterations::Int=100,
-    chemical_characteristics::Vector{String}=[
-        "polar",
-        "hydropathy",
-        "molecularvolume",
-        "isoelectric",
-    ],
-    standardized_values::Bool=true,
-    weighted_mutations::Bool=false,
-    weight_table::NamedArray=opt_evolalg_weights,
-)
-    aa_diff_matrix = AminoAcids.AminoacidDiffMatrix(
-        chemical_characteristics,
-        standardized_values=standardized_values,
-    )
-    point_mutation_ground_graph = PointMutationGroundGraph(
-        weighted_mutations=weighted_mutations,
-        weight_table=weight_table,
-    )
-
-
-    GCEvolAlgorithm(
-        populationSize,
-        mutationProbability,
-        crossoverProbability,
-        selection,
-        crossover,
-        mutation,
-        obj_func,
-        iterations,
-        start_gc,
-        aa_new,
-        aa_diff_matrix,
-        point_mutation_ground_graph,
-    )
-end
-
-
-"""
     pFmt(x::Number; p = 2, s = 3)::String
 
 Format number `x` e.g. for a probability where `p` is the number
@@ -727,7 +698,7 @@ function optimize(algo::GCEvolAlgorithm; maxiter_with_no_progress=50)
         ]
         ProgressMeter.next!(pr; showvalues=vals)
     end
-    pr = Progress(algo.iterations, "Optimize"; offset=2 + 2, barglyphs=BarGlyphs("[▁▁ ]"), showspeed=true)
+    pr = Progress(algo.iterations, "Optimize"; offset=2 + 2, barglyphs=BarGlyphs("[▁▁ ]"), showspeed=true, dt=0.25)
     for iter = 1:algo.iterations
         #println(iter)
         update_state!(algo, state)
@@ -1064,14 +1035,14 @@ function full_genetic_code_evolution(
         ]
         ProgressMeter.next!(pr; showvalues=vals)
     end
-    pr = Progress(length(amino_acid_adding_order), "Total progress"; offset=1, barglyphs=BarGlyphs("[▁▁ ]"))
+    pr = Progress(length(amino_acid_adding_order), "Total progress"; 
+        offset=1, barglyphs=BarGlyphs("[▁▁ ]"), dt=0.5)
     for aa_new in amino_acid_adding_order
         step_of_evolution = step_of_evolution + 1
         #println("Ausgangscode: $start_gc")
         #println("Bisherige Aminosäuren: ", unique(start_gc.aa_order))
         #println("Neue Aminosäure: $aa_new")
         #println(start_gc)
-        #algo = GCEvolAlgorithm(populationSize=1000, mutationProbability=0.1, crossoverProbability=0.8, selection=Evolutionary.roulette, crossover=Evolutionary.UX, obj_func=gc_evol_alg_fitness_func, gc=start_gc, aa_new=aa_new, point_mutation_ground_graph=get_point_mutation_ground_graph(weighted_mutations=true, weight_table=normalized_weights)[1], aa_diff_matrix=get_aa_diff_matrix(["polar", "isoelectric"], standardized_values=false))
 
         algo = GCEvolAlgorithm(
             aa_new,

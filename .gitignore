@@ -1,4 +1,5 @@
 .vscode
+.idea
 gnce_results*
 output*.txt
 Manifest.toml

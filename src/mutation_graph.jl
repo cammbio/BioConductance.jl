@@ -1,6 +1,6 @@
 module MutationGraphs
 
-export get_PointMutationGroundGraph, PointMutationGroundGraph, PointMutationGraph, PointMutationGraph
+export PointMutationGroundGraph, PointMutationGraph
 
 using BioSequences
 using NamedArrays
@@ -24,7 +24,7 @@ A struct representing the ground graph for codon point mutations, including the 
 
 # Notes
 - Used as the basis for constructing mutation graphs during genetic code analysis and optimization.
-- It´s recommended to use the `get_PointMutationGroundGraph` function to create instances of this struct.
+- It´s recommended to use the `PointMutationGroundGraph` function to create instances of this struct.
 """
 struct PointMutationGroundGraph
     graph::SimpleWeightedGraph
@@ -142,8 +142,10 @@ function PointMutationGraph(
     point_mutation_ground_graph::PointMutationGroundGraph,
     aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
 )
+    # TODO GUM why not use edges(point_mutation_ground_graph) to get edges?
     edges = findall(x -> x > 0, point_mutation_ground_graph.adjm)
-    point_mutation_graph_adjm = deepcopy(point_mutation_ground_graph.adjm) #adjacency_matrix(point_mutation_ground_graph) 
+    adjm = deepcopy(point_mutation_ground_graph.adjm) #adjacency_matrix(point_mutation_ground_graph) 
+    #adjm = zeros(size(point_mutation_ground_graph.adjm)) # maybe faster?
     for e in edges
         #println(e)
         #println(point_mutation_graph_adjm[e])
@@ -151,9 +153,7 @@ function PointMutationGraph(
         #println(point_mutation_graph_adjm[e] * (aa_hydropathy_diff_matrix[aa_order[e[1]], aa_order[e[2]]] + 1))
 
         # TODO GUM experimental
-        point_mutation_graph_adjm[e] =
-            point_mutation_graph_adjm[e] *
-            (aa_diff_matrix.diff_matrix[aa_order[e[1]], aa_order[e[2]]] + 1)
+        adjm[e] = adjm[e] * (aa_diff_matrix.diff_matrix[aa_order[e[1]], aa_order[e[2]]] + 1)
 
         #w = 0.01
         #point_mutation_graph_adjm[e] = if point_mutation_graph_adjm[e] > 0
@@ -163,15 +163,15 @@ function PointMutationGraph(
         #end
     end
     #println(point_mutation_graph_adjm)
-    point_mutation_graph = SimpleWeightedGraph(point_mutation_graph_adjm)
+    point_mutation_graph = SimpleWeightedGraph(adjm)
     #point_mutation_graph
     PointMutationGraph(
         point_mutation_graph,
-        point_mutation_graph_adjm,
+        adjm,
         aa_order,
         point_mutation_ground_graph,
         aa_diff_matrix
     )
-
 end
+
 end #module
