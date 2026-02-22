@@ -1,6 +1,6 @@
 module GeneticAlgorithms
 
-using Evolutionary
+#using Evolutionary
 using BioSequences
 using Random
 using Serialization
@@ -43,7 +43,7 @@ A mutable struct representing the configuration and state of a genetic code evol
 # See also
 [`GeneticCode`](@ref), [`AminoAcids.AminoacidDiffMatrix`](@ref)
 """
-mutable struct GCEvolAlgorithm <: Evolutionary.AbstractOptimizer
+mutable struct GCEvolAlgorithm #<: Evolutionary.AbstractOptimizer
     populationSize::Int
     mutationProbability::Float64
     crossoverProbability::Float64
@@ -207,7 +207,7 @@ A mutable struct representing the state of a genetic code evolutionary optimizat
 # See also
 [`GCEvolAlgorithm`](@ref), [`GeneticCode`](@ref)
 """
-mutable struct GCEvolAlgorithmState <: Evolutionary.AbstractOptimizerState
+mutable struct GCEvolAlgorithmState #<: Evolutionary.AbstractOptimizerState
     population::Vector{Vector{Int}}
     genetic_codes::Vector{GeneticCodes.GeneticCode}
     fitness::Vector{Float64}
