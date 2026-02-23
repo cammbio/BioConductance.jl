@@ -1,6 +1,7 @@
 module GeneticAlgorithms
 
 #using Evolutionary
+using Metaheuristics
 using BioSequences
 using Random
 using Serialization
@@ -639,7 +640,7 @@ function gc_evol_alg_fitness_func(
             individual.aa_order,
             point_mutation_ground_graph,
             aa_diff_matrix
-        ).graph 
+        ).graph
         fit_score =
             Conductance.partition_robustness(new_gc_pm_graph, individual.aa_order)
         push!(fitness, fit_score)
@@ -1035,7 +1036,7 @@ function full_genetic_code_evolution(
         ]
         ProgressMeter.next!(pr; showvalues=vals)
     end
-    pr = Progress(length(amino_acid_adding_order), "Total progress"; 
+    pr = Progress(length(amino_acid_adding_order), "Total progress";
         offset=1, barglyphs=BarGlyphs("[▁▁ ]"), dt=0.5)
     for aa_new in amino_acid_adding_order
         step_of_evolution = step_of_evolution + 1
@@ -1116,6 +1117,58 @@ function full_genetic_code_evolution(
     end
 
     return start_gc, nearest_sgc_gc, gc_evolution, deg
+end
+
+function optimize2(aas::Vector{AminoAcid})
+    function GeneticCode(x::Vector, aas::Vector{AminoAcid})
+        idx = @.Int(floor(x)) # Get indices
+        GeneticCodes.GeneticCode(aas[idx])
+    end
+
+    n = length(aas)
+    pmg = PointMutationGroundGraph(weighted_mutations=true)
+    chemical_characteristics = [
+        "polar",
+        "hydropathy",
+        "molecularvolume",
+        "isoelectric",
+    ]
+    #aa_diff = AminoAcids.ZERO
+    aa_diff = AminoAcids.AminoacidDiffMatrix(
+        chemical_characteristics,
+        standardized_values=true,
+    )
+
+    function f(x::Vector)
+        gc = GeneticCode(x, aas)
+        # aas = unique(gc.aa_order)
+
+        pm = PointMutationGraph(gc.aa_order, pmg, aa_diff)
+        ρ = partition_conductance(pm)
+
+        # inequality constraints
+        dist = [length(findall(a -> a == aa, gc.aa_order)) for aa in aas]
+        gx = all(d -> d > 0, dist) ? [-1] : [+1]
+        hx = [0.0] # equality constraints
+
+        return ρ, gx, hx # order is important
+    end
+
+    bounds = boxconstraints(lb=ones(64), ub=(n + 0.99) * ones(64))
+
+    information = Information(f_optimum=0.0)
+    options = Options(f_calls_limit=100000, f_tol=1e-5, seed=2)
+    algorithm = ECA(information=information, options=options)
+    #algorithm = DE(information=information, options=options)
+
+    res = Metaheuristics.optimize(f, bounds, algorithm)
+
+    println("Minimum: ", minimum(res))
+
+    myminimizer(res::State) = GeneticCode(res.best_sol.x, aas)
+
+    println("Solution: ", myminimizer(res))
+    return res, myminimizer(res)
 end
 
 end # module
