@@ -1,6 +1,6 @@
 module GeneticAlgorithms
 
-#using Evolutionary
+using Evolutionary
 using Metaheuristics
 using BioSequences
 using Random
