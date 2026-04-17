@@ -13,7 +13,6 @@ export standard_amino_acids,
     amino_acid_colors,
     amino_acid_color_dict,
     trifonov_order,
-    get_AminoacidDiffMatrix,
     AminoacidDiffMatrix,
     random_aa_adding_order,
     amino_acid_difference
@@ -53,11 +52,8 @@ The entries are, in order:
 # Notes
 - The first 20 entries are the standard amino acids, and the last entry is the stop codon (`AA_Term`).
 - The specific type of each entry should be `AminoAcid` or a subtype thereof.
-
-# See also
-?
 """
-standard_amino_acids = [
+const standard_amino_acids = [
     AA_A,  # Alanine
     AA_R,  # Arginine
     AA_N,  # Asparagine
@@ -117,7 +113,7 @@ The entries are, in order:
 - The order of names corresponds to the order of entries in [`standard_amino_acids`](@ref).
 - The last entry, "Stop", represents the stop codon.
 """
-amino_acid_names = [
+const amino_acid_names = [
     "Alanine",
     "Arginine",
     "Asparagine",
@@ -162,7 +158,7 @@ Each entry corresponds to the respective amino acid in [`standard_amino_acids`](
 # See also
 [`standard_amino_acids`](@ref), [`amino_acid_names`](@ref)
 """
-polar_values = [
+const polar_values = [
     7.0,   # Alanine
     9.1,   # Arginine
     10.0,   # Asparagine
@@ -208,7 +204,7 @@ Each entry corresponds to the respective amino acid in [`standard_amino_acids`](
 # See also
 [`standard_amino_acids`](@ref), [`amino_acid_names`](@ref)
 """
-hydropathy_values = [
+const hydropathy_values = [
     1.8,   # Alanine
     -4.5,   # Arginine
     -3.5,   # Asparagine
@@ -252,7 +248,7 @@ Each entry corresponds to the respective amino acid in [`standard_amino_acids`](
 # See also
 [`standard_amino_acids`](@ref), [`amino_acid_names`](@ref)
 """
-molecularvolume_values = [
+const molecularvolume_values = [
     31,   # Alanine
     124,   # Arginine
     56,   # Asparagine
@@ -299,7 +295,7 @@ Each entry corresponds to the respective amino acid in [`standard_amino_acids`](
 # See also
 [`standard_amino_acids`](@ref), [`amino_acid_names`](@ref)
 """
-isoelectric_values = [
+const isoelectric_values = [
     6.00,  # Alanine
     10.76,  # Arginine
     5.41,  # Asparagine
@@ -351,7 +347,7 @@ A `NamedArray` containing key chemical and physical properties for each standard
 # See also
 [`standard_amino_acids`](@ref), [`amino_acid_names`](@ref), [`polar_values`](@ref), [`hydropathy_values`](@ref), [`molecularvolume_values`](@ref), [`isoelectric_values`](@ref)
 """
-aa_chemical_characteristics = NamedArray(
+const aa_chemical_characteristics = NamedArray(
     [
         amino_acid_names;;
         polar_values;;
@@ -393,7 +389,7 @@ A `NamedArray` containing the standardized (z-score transformed) chemical and ph
 # See also
 [`aa_chemical_characteristics`](@ref), [`standard_amino_acids`](@ref), [`amino_acid_names`](@ref)
 """
-aa_chemical_characteristics_standardized = NamedArray(
+const aa_chemical_characteristics_standardized = NamedArray(
     [
         amino_acid_names;;
         standardize(
@@ -564,7 +560,6 @@ function AminoacidDiffMatrix(
 
     #aa_diff_matrix
     AminoacidDiffMatrix(characteristics, amino_acid_characteristic_values, aa_diff_matrix)
-
 end
 
 const ZERO = AminoacidDiffMatrix(
@@ -579,6 +574,7 @@ const ZERO = AminoacidDiffMatrix(
 
 
 #TODO Prüfen ob das in anderes Skript/Datei gehört
+
 """
     amino_acid_colors
 
@@ -598,7 +594,7 @@ A vector of 21 distinct colors assigned to the 20 standard amino acids and the s
 # See also
 [`standard_amino_acids`](@ref)
 """
-amino_acid_colors = palette(:tab10, 21)
+const amino_acid_colors = palette(:tab10, 21)
 
 """
     amino_acid_color_dict
@@ -607,7 +603,7 @@ A dictionary mapping each standard amino acid and the stop codon to a distinct c
 
 # Contents
 - Keys: Amino acid objects from [`standard_amino_acids`](@ref)
-- Values: Corresponding colors from [`amino_acid_colors`](@ref)
+- Values: Corresponding colors from [`GCATConductance.AminoAcids.amino_acid_colors`](@ref)
 
 # Returns
 - `Dict{AminoAcid, Color}`: A dictionary assigning a unique color to each amino acid and the stop codon.
@@ -617,16 +613,15 @@ A dictionary mapping each standard amino acid and the stop codon to a distinct c
 - The mapping order corresponds to the order in [`standard_amino_acids`](@ref).
 
 # See also
-[`standard_amino_acids`](@ref), [`amino_acid_colors`](@ref)
+[`standard_amino_acids`](@ref), [`GCATConductance.AminoAcids.amino_acid_colors`](@ref)
 """
 amino_acid_color_dict = Dict(standard_amino_acids .=> amino_acid_colors)
 
 #amino_acid_color_dict[AA_Term]
 #values(amino_acid_color_dict)
 
-
-
 #Trifonov-Reihenfolge
+
 """
     trifonov_order::Vector{Vector{AminoAcid}}
 
@@ -649,7 +644,7 @@ A vector of vectors representing the proposed order of amino acid recruitment ac
 # See also
 [`standard_amino_acids`](@ref)
 """
-trifonov_order::Vector{Vector{AminoAcid}} = [
+const trifonov_order::Vector{Vector{AminoAcid}} = [
     [AA_G, AA_A],
     [AA_V, AA_D],
     [AA_P],

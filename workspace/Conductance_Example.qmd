@@ -7,7 +7,6 @@ execute:
 ---
 
 ```{julia}
-#| echo: false
 #| output: false
 using GCATConductance, GCATConductance.MutationGraphs, GCATConductance.Conductance
 

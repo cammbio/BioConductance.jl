@@ -1,28 +1,38 @@
 using Documenter
-using GCATConductance   # ← Passe das ggf. an, falls dein Package anders heißt
+using GCATConductance,
+    GCATConductance,
+    GCATConductance.AminoAcids,
+    GCATConductance.PointMutations,
+    GCATConductance.GeneticCodes,
+    GCATConductance.MutationGraphs,
+    GCATConductance.Conductance,
+    GCATConductance.GeneticAlgorithms,
+    GCATConductance.Gcvis
 
+# DocMeta.setdocmeta!(GCATConductance, :DocTestSetup, :(using GCATConductance); recursive=true)
 
 makedocs(
-    sitename="GCATConductance Dokumentation",  # ← Hier kannst du den Titel ändern
-    modules=[GCATConductance, 
+    sitename="GCATConductance.jl",
+    authors="Jean-Luc Busch, Markus Gumbel",
+    modules=[
+        GCATConductance,
         GCATConductance.AminoAcids,
-        GCATConductance.Conductance,
-        GCATConductance.Gcvis,
-        GCATConductance.GeneticCodes,
-        GCATConductance.GeneticAlgorithms,
         GCATConductance.PointMutations,
-        GCATConductance.MutationGraphs
-        ],  # ← Passe das ggf. an, falls dein Package anders heißt
+        GCATConductance.GeneticCodes,
+        GCATConductance.MutationGraphs,
+        GCATConductance.Conductance,
+        GCATConductance.GeneticAlgorithms,
+        GCATConductance.Gcvis
+    ],
     format=Documenter.HTML(),
     pages=[
-        "Startseite" => "index.md",          # ← Das ist die docs/src/index.md
-        "AminoAcids" => "aminoacids.md", # ← Hier kannst du weitere Seiten hinzufügen
-        "Conductance" => "conductance.md",
-        #"Dataprep" => "dataprep.md",
-        "Gcvis" => "gcvis.md",
-        "GeneticCodes" => "genetic_codes.md",
-        "GeneticAlgorithms" => "genetic_algorithm.md",
-        "PointMutations" => "punctMutation.md",
-        "MutationGraphs" => "mutation_graphs.md",
-    ],
+        "Overview" => "index.md",
+        "GCATConductance.AminoAcids" => "aminoacids.md",
+        "GCATConductance.GeneticCodes" => "genetic_codes.md",
+        "GCATConductance.Conductance" => "conductance.md",
+        "GCATConductance.Gcvis" => "gcvis.md",
+        "GCATConductance.GeneticAlgorithms" => "genetic_algorithm.md",
+        "GCATConductance.PointMutations" => "pointMutation.md",
+        "GCATConductance.MutationGraphs" => "mutation_graphs.md",
+    ]
 )

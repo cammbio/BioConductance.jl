@@ -42,7 +42,7 @@ A mutable struct representing the configuration and state of a genetic code evol
 - All function fields must be appropriately defined for selection, crossover, mutation, and objective evaluation.
 
 # See also
-[`GeneticCode`](@ref), [`AminoAcids.AminoacidDiffMatrix`](@ref)
+`BioCodes.GeneticCode`, [`AminoAcids.AminoacidDiffMatrix`](@ref)
 """
 mutable struct GCEvolAlgorithm #<: Evolutionary.AbstractOptimizer
     populationSize::Int
@@ -138,7 +138,7 @@ Constructs and returns a configured `GCEvolAlgorithm` object for genetic code ev
 - All major evolutionary algorithm parameters can be set via keyword arguments.
 
 # See also
-[`GCEvolAlgorithm`](@ref), [`AminoAcids.get_AminoacidDiffMatrix`](@ref)
+[`GCEvolAlgorithm`](@ref), [`AminoAcids.AminoacidDiffMatrix`](@ref)
 """
 function GCEvolAlgorithm(
     aa_new::Vector{AminoAcid},
@@ -206,7 +206,7 @@ A mutable struct representing the state of a genetic code evolutionary optimizat
 - Designed to track both population-level and global-best statistics during optimization.
 
 # See also
-[`GCEvolAlgorithm`](@ref), [`GeneticCode`](@ref)
+[`GCEvolAlgorithm`](@ref), `BioCodes.GeneticCode`
 """
 mutable struct GCEvolAlgorithmState #<: Evolutionary.AbstractOptimizerState
     population::Vector{Vector{Int}}
@@ -297,7 +297,7 @@ Generates an initial population and corresponding genetic codes for a genetic co
 - It's not recommended to call this function directly; use the `full_genetic_code_evolution` function instead.
 
 # See also
-[`GCEvolAlgorithm`](@ref), [`GeneticCode`](@ref)
+[`GCEvolAlgorithm`](@ref), `BioCodes.GeneticCode`
 """
 function initial_population(algo::GCEvolAlgorithm)
     #println("Bin in neuer Popinitialisierung")
@@ -627,7 +627,7 @@ Evaluates the fitness of a population of genetic codes for use in the evolutiona
 - The fitness value typically reflects the robustness or quality of the genetic code's structure.
 
 # See also
-[`GeneticCode`](@ref),  [`AminoAcids.AminoacidDiffMatrix`](@ref)
+`BioCodes.GeneticCode`,  [`AminoAcids.AminoacidDiffMatrix`](@ref)
 """
 function gc_evol_alg_fitness_func(
     genetic_codes::Vector{GeneticCode},
@@ -753,7 +753,7 @@ code state, algorithm, fitness, and codon degeneracy statistics.
 - Used for storing and analyzing detailed results from genetic code evolution simulations, including both code structure and evolutionary metadata.
 
 # See also
-[`GeneticCode`](@ref), [`GCEvolAlgorithm`](@ref)
+`BioCodes.GeneticCode`, [`GCEvolAlgorithm`](@ref)
 """
 struct SimulatedGCwithDeg
     step_of_evolution::Int
@@ -821,7 +821,7 @@ Saves a simulation result of a genetic code evolution run, including all relevan
 - It is recommended to use this function directly
 
 # See also
-[`simulated_gc_with_deg`](@ref)
+[`SimulatedGCwithDeg`](@ref)
 """
 function save_simulated_gc_with_deg(
     step_of_evolution::Int,
@@ -924,7 +924,7 @@ Loads a previously saved genetic code simulation result, including all evolution
 
 
 # See also
-[`simulated_gc_with_deg`](@ref), [`save_simulated_gc_with_deg`](@ref)
+[`SimulatedGCwithDeg`](@ref), [`save_simulated_gc_with_deg`](@ref)
 """
 function load_simulated_gc_with_deg(filepath::String)
     #println(filepath)
@@ -993,7 +993,7 @@ A tuple containing:
 - Can be used for large-scale evolutionary studies of genetic code dynamics.
 
 # See also
-[`get_GCEvolAlgorithm`](@ref), [`optimize`](@ref), [`save_simulated_gc_with_deg`](@ref)
+[`GCEvolAlgorithm`](@ref), [`optimize`](@ref), [`save_simulated_gc_with_deg`](@ref)
 """
 function full_genetic_code_evolution(
     amino_acid_adding_order::Vector{Vector{AminoAcid}},

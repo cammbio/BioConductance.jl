@@ -112,9 +112,9 @@ The standard genetic code (SGC) as a `GeneticCode` object, mapping each RNA codo
 - Useful as a reference or baseline for evolutionary and mutational studies.
 
 # See also
-[`GeneticCode`](@ref), [`rna_codon_list`](@ref)
+`BioCodes.GeneticCode`, [`rna_codon_list`](@ref)
 """
-sgc = StandardGeneticCode(; alphabet=RNAAlphabet)
+const sgc = StandardGeneticCode(; alphabet=RNAAlphabet)
 
 """
     $(TYPEDSIGNATURES)
@@ -486,7 +486,7 @@ mapped onto a particular isomorphic codon arrangement.
 - Duplicate genetic codes (arising from non-distinct isomorphisms) are removed using `unique`.
 
 # See also
-[`isomorph_rna_codon_list`](@ref), [`GeneticCode`](@ref)
+[`isomorph_rna_codon_list`](@ref), `BioCodes.GeneticCode`
 """
 const isomorph_sgc_list = begin
     isl::Vector{GeneticCode} = []
@@ -543,7 +543,7 @@ n_errors = sgc_accordance(my_gc)
 ```
 
 # See also
-[`GeneticCode`](@ref), [`sgc`](@ref)
+`BioCodes.GeneticCode`, [`GCATConductance.GeneticCodes.sgc`](@ref)
 """
 function sgc_accordance(gc::GeneticCode, sgc::GeneticCode=sgc)
 
@@ -596,7 +596,7 @@ and all isomorphic versions of the standard genetic code (SGC).
 min_errors = isomorph_sgc_accordance(my_gc)
 ```
 # See also
-[`sgc_accordance`](@ref), [`isomorph_sgc_list`](@ref), [`GeneticCode`](@ref)
+[`sgc_accordance`](@ref), [`isomorph_sgc_list`](@ref), `BioCodes.GeneticCode`
 """
 function isomorph_sgc_accordance(
     gc::GeneticCode;
@@ -642,7 +642,7 @@ same_aa, n_same, diff_aa, n_diff, n_correct, n_wrong = degeneration_accordance(m
 ```
 
 # See also
-[`GeneticCode`](@ref), [`sgc`](@ref)
+`BioCodes.GeneticCode`, [`sgc`](@ref)
 """
 function degeneration_accordance(gc::GeneticCode, sgc::GeneticCode=sgc)
     aa_with_same_degeneration::Vector{AminoAcid} = []

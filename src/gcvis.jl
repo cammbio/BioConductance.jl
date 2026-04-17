@@ -28,7 +28,7 @@ from codons to amino acids in UCAG order.
 
 # Description
 - Codons are arranged in UCAG order and mapped to their corresponding amino acids.
-- Each amino acid is represented by a distinct color according to [`amino_acid_colors`](@ref).
+- Each amino acid is represented by a distinct color according to [`GCATConductance.AminoAcids.amino_acid_colors`](@ref).
 - Cell annotations indicate both the codon and its corresponding amino acid.
 - The axes label the positions of the first, second, and third bases in the codon sequence.
 
@@ -36,7 +36,7 @@ from codons to amino acids in UCAG order.
 - By default, no color scale legend is shown in the plot.
 
 # See also
-[`amino_acid_colors`](@ref), [`GeneticCodes.sgc`](@ref)
+[`GCATConductance.AminoAcids.amino_acid_colors`](@ref), `BioCodes.GeneticCodes.sgc`
 """
 function Plots.plot(gc::GeneticCode; title="")
     # Map amino acids to numbers
