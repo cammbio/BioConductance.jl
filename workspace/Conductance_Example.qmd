@@ -12,7 +12,7 @@ using GCATConductance,
     GCATConductance.MutationGraphs,
     GCATConductance.Conductance,
     GCATConductance.GeneticCodes
-    GCATConductance.AminoAcids
+GCATConductance.AminoAcids
 # Abschnitt für die ExampleGraphen
 using SimpleWeightedGraphs
 using Graphs
@@ -246,23 +246,41 @@ print(Φ)
 ### 2
 
 ```{julia}
-gc = GeneticCode(2, [RNA_U, RNA_C])
-gc[rna"UU"] = AA_A
-display(gc)
+l = 2
+Σ = [RNA_U, RNA_C, RNA_A]
+aa = [AA_A, AA_L] # amino acids to add at a time
+n = length(Σ)^l
+v = repeat([[0:length(aa)...]], n)
+ts = reshape(collect(Iterators.product(v...)), 1, :)[1, :] #  make vector
+
+Φs = []
+
+for b in ts
+    println("---")
+    gc = GeneticCode(l, Σ)
+    index = [b...]
+    if length(unique(index)) == (length(aa) + 1) # valid configuration
+        add_new_aa_to_gc!(gc, [aa..., AA_Term], [b...]) # NTuple to vector
+        display(gc)
+        pmg = PointMutationGroundGraph(gc; weighted_mutations=false)
+        chemical_characteristics = [
+            "polar",
+            "hydropathy",
+            "molecularvolume",
+            "isoelectric",
+        ]
+        diffMatrix = AminoacidDiffMatrix(chemical_characteristics; standardized_values=true)
+        #diffMatrix = AminoAcids.ZERO
+        pm = PointMutationGraph(gc.label_order, pmg, diffMatrix)
+        Φ = partition_conductance(pm)
+        ρ = partition_robustness(pm)
+        println(round(Φ, digits=3))
+        push!(Φs, Φ)
+    end
+end
 ```
 
+
 ```{julia}
-pmg = PointMutationGroundGraph(weighted_mutations=false)
-chemical_characteristics = [
-    "polar",
-    "hydropathy",
-    "molecularvolume",
-    "isoelectric",
-]
-diffMatrix = AminoacidDiffMatrix(chemical_characteristics; standardized_values=true)
-#diffMatrix = AminoAcids.ZERO
-pm = PointMutationGraph(gc.label_order, pmg, diffMatrix)
-Φ = partition_conductance(pm)
-ρ = partition_robustness(pm)
-print(Φ)
+histogram(Φs)
 ```

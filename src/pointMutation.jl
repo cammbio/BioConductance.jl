@@ -45,11 +45,7 @@ function is_point_mutation(rna_seq_1::LongRNA{4}, rna_seq_2::LongRNA{4})
         end
     end
     #println(mutation_position)
-    if mutations == 1
-        return true, mutation_position, from, to
-    else
-        return false, mutation_position, from, to
-    end
+    return mutations == 1, mutation_position, from, to
 end
 
 """
@@ -154,9 +150,9 @@ Returns all codons (by string name) encoding a given amino acid in a genetic cod
 """
 function get_codons_of_amino_acid(;
     amino_acid::AminoAcid,
-    label_order::NamedArray = sgc.label_order,
+    label_order::NamedArray=sgc.label_order,
 )
-    names(label_order, 1)[label_order .== amino_acid]
+    names(label_order, 1)[label_order.==amino_acid]
 
 end
 
@@ -179,7 +175,7 @@ Calculates the total mutation distance between two codons, summing the weights o
 function get_distance_of_codons(;
     codon_1::LongRNA{4},
     codon_2::LongRNA{4},
-    weight_table::NamedArray = opt_evolalg_weights,
+    weight_table::NamedArray=opt_evolalg_weights,
 )
 
     #TODO Exception handling falls Codons verschieden lang
@@ -187,10 +183,10 @@ function get_distance_of_codons(;
     for position in eachindex(codon_1)
         codon_distance =
             codon_distance + get_point_mutation_weight(
-                from = codon_1[position],
-                to = codon_2[position],
-                position = position,
-                weight_table = weight_table,
+                from=codon_1[position],
+                to=codon_2[position],
+                position=position,
+                weight_table=weight_table,
             )
     end
     codon_distance
@@ -227,14 +223,14 @@ Computes the distance between two amino acids as the minimum (or other aggregate
 function get_distance_of_amino_acids(;
     aa_1::AminoAcid,
     aa_2::AminoAcid,
-    weight_table::NamedArray = opt_evolalg_weights,
-    label_order::NamedArray = sgc.label_order,
-    dist_art = minimum,
-    diff_between_same_aa_0 = true,
+    weight_table::NamedArray=opt_evolalg_weights,
+    label_order::NamedArray=sgc.label_order,
+    dist_art=minimum,
+    diff_between_same_aa_0=true,
 )
 
-    aa_1_codons = get_codons_of_amino_acid(amino_acid = aa_1, label_order = label_order)
-    aa_2_codons = get_codons_of_amino_acid(amino_acid = aa_2, label_order = label_order)
+    aa_1_codons = get_codons_of_amino_acid(amino_acid=aa_1, label_order=label_order)
+    aa_2_codons = get_codons_of_amino_acid(amino_acid=aa_2, label_order=label_order)
 
     distances = Float64[]
 
@@ -247,9 +243,9 @@ function get_distance_of_amino_acids(;
                 push!(
                     distances,
                     get_distance_of_codons(
-                        codon_1 = i,
-                        codon_2 = j,
-                        weight_table = weight_table,
+                        codon_1=i,
+                        codon_2=j,
+                        weight_table=weight_table,
                     ),
                 )
             end

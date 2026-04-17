@@ -3,38 +3,39 @@ module MutationGraphs
 export PointMutationGroundGraph, PointMutationGraph
 
 using BioSequences
+using BioCodes
 using NamedArrays
 using SimpleWeightedGraphs
 using Graphs
-using Plots
+using DocStringExtensions
 using ..AminoAcids
 using ..PointMutations
 using ..GeneticCodes
 
+# TODO
+# only use weight_table (special case: all 1)
+
 """
-    PointMutationGroundGraph
+    $(TYPEDEF)
 
 A struct representing the ground graph for codon point mutations, including the weighted adjacency matrix and associated parameters.
 
-# Fields
-- `graph::SimpleWeightedGraph`: The graph object representing point mutations between codons.
-- `adjm::NamedArray`: The adjacency matrix of mutation weights between codons.
-- `weighted_mutations::Bool`: Indicates whether the graph uses weighted mutation edges.
-- `weight_table::NamedArray`: The table of mutation weights used for edge construction.
-
 # Notes
 - Used as the basis for constructing mutation graphs during genetic code analysis and optimization.
-- It´s recommended to use the `PointMutationGroundGraph` function to create instances of this struct.
 """
 struct PointMutationGroundGraph
+    "The graph object representing point mutations between tuples."
     graph::SimpleWeightedGraph
+    "The adjacency matrix of mutation weights between tuples."
     adjm::NamedArray
+    "Indicates whether the graph uses weighted mutation edges."
     weighted_mutations::Bool
+    "The table of mutation weights used for edge construction."
     weight_table::NamedArray
 end
 
 """
-    PointMutationGroundGraph(; weighted_mutations::Bool=false, weight_table::NamedArray=opt_evolalg_weights) -> PointMutationGroundGraph
+    $(TYPEDSIGNATURES)
 
 Constructs a `PointMutationGroundGraph` for all codons, with edges representing possible point mutations.
 
@@ -52,16 +53,69 @@ all edges have weight 1.
 """
 function PointMutationGroundGraph(;
     weighted_mutations::Bool=false,
-    weight_table::NamedArray=opt_evolalg_weights,
+    weight_table::NamedArray=opt_evolalg_weights
 )
-    point_mutation_ground_graph_adjm =
-        NamedArray(zeros(64, 64), (GeneticCodes.rna_codon_list, GeneticCodes.rna_codon_list))
+    return PointMutationGroundGraph(rna_codon_list; weighted_mutations, weight_table)
+end
 
-    for (i, codon_1) in enumerate(rna_codons)
-        for (j, codon_2) in enumerate(rna_codons)
+"""
+    $(TYPEDSIGNATURES)
+
+Constructs a `PointMutationGroundGraph` for all tuples of the underling genetic code `gc`
+with edges representing possible point mutations.
+
+# Keyword Arguments
+- `weighted_mutations::Bool=false`: If `true`, assigns weights to mutation edges using the provided weight table; otherwise, 
+all edges have weight 1.
+- `weight_table::NamedArray=opt_evolalg_weights`: The mutation weight table to use.
+
+# Returns
+- `PointMutationGroundGraph`: The constructed ground graph containing the mutation graph and adjacency matrix.
+
+# Notes
+- Each edge in the graph represents a single nucleotide substitution between tuples.
+- Used for mutation analysis and evolutionary simulations.
+"""
+function PointMutationGroundGraph(gc::GeneticCode;
+    weighted_mutations::Bool=false,
+    weight_table::NamedArray=opt_evolalg_weights
+)
+    tuples_list = alltuples(alphabet(gc), tuple_length(gc))
+    return PointMutationGroundGraph(tuples_list; weighted_mutations, weight_table)
+end
+
+
+"""
+    $(TYPEDSIGNATURES)
+
+Constructs a `PointMutationGroundGraph` for all tuples in `tuple_list`
+with edges representing possible point mutations.
+
+# Keyword Arguments
+- `weighted_mutations::Bool=false`: If `true`, assigns weights to mutation edges using the provided weight table; otherwise, 
+all edges have weight 1.
+- `weight_table::NamedArray=opt_evolalg_weights`: The mutation weight table to use.
+
+# Returns
+- `PointMutationGroundGraph`: The constructed ground graph containing the mutation graph and adjacency matrix.
+
+# Notes
+- Each edge in the graph represents a single nucleotide substitution between tuples.
+- Used for mutation analysis and evolutionary simulations.
+"""
+function PointMutationGroundGraph(tuple_list::Vector{LongSequence{RNAAlphabet{4}}};
+    weighted_mutations::Bool=false,
+    weight_table::NamedArray=opt_evolalg_weights
+)
+    n = length(tuple_list)
+    point_mutation_ground_graph_adjm =
+        NamedArray(zeros(n, n), (tuple_list, tuple_list))
+
+    for (i, t1) in enumerate(tuple_list)
+        for (j, t2) in enumerate(tuple_list)
             #println(i, " ", codon_1, " ", j, " ", codon_2)
             point_mutation, mutation_position, from, to =
-                PointMutations.is_point_mutation(codon_1, codon_2)
+                PointMutations.is_point_mutation(t1, t2)
             if point_mutation
                 #println(codon_1," -> ", codon_2)
                 if weighted_mutations == true
@@ -77,7 +131,6 @@ function PointMutationGroundGraph(;
                 #point_mutation_graph_adjm[j,i]=1
             end
         end
-
     end
 
     point_mutation_ground_graph = SimpleWeightedGraph(point_mutation_ground_graph_adjm)
