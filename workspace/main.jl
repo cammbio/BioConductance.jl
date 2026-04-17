@@ -1,40 +1,56 @@
 using GCATConductance, GCATConductance.AminoAcids, GCATConductance.GeneticAlgorithms
 using GCATConductance.PointMutations, GCATConductance.Gcvis, GCATConductance.GeneticCodes
-using Serialization, Plots
+using Serialization, Plots, BioSymbols
 
-println("Start")
+# Settings
+standardized_values=true
+weighted_mutations = false
+weight_table=opt_evolalg_weights
+chemical_characteristics = [
+    "polar",
+    "hydropathy",
+    "molecularvolume",
+    "isoelectric",
+]
+
+println("Go!")
 evol_gc, nearest_sgc, gc_evolution, deg =
     full_genetic_code_evolution(
+        [[AA_A]];
         #trifonov_order[1:2],
-        trifonov_order,
+        #trifonov_order,
         #GCATConductance.AminoAcids.random_aa_adding_order(seed = 1234)[1:2],
-        populationSize=100,
-        iterations=200,
+        populationSize=400,
+        iterations=1000,
         savepath="gnce_results15/",
         save_codes=false,
-        chemical_characteristics=[
-            "polar",
-            "hydropathy",
-            "molecularvolume",
-            "isoelectric",
-        ],
-        standardized_values=true,
-        weighted_mutations=true,
-        weight_table=opt_evolalg_weights,
+        chemical_characteristics,
+        standardized_values,
+        weighted_mutations,
+        weight_table,
         maxiter_with_no_progress=30,
     )
-display(plot(evol_gc))
-
-println("d(gc, SGC)=", sgc_accordance(evol_gc))
-# println(degeneration_accordance(evol_gc))
+#display(plot(evol_gc))
+println("Result code:")
+display(evol_gc)
 
 serialize("latest.jser", evol_gc)
 
+println("Transformed result code(s):")
 isos = isomorph_sgc_accordance(evol_gc)
 for iso in isos
     id, mismatch = iso
     tr = reverse(isomorph_info[id])
-    display(plot(transform(evol_gc, tr), title=tr))
+    #display(plot(transform(evol_gc, tr), title=tr))
+    display(transform(evol_gc, tr))
 end
 
-println("Done")
+pmg = PointMutationGroundGraph(;weighted_mutations)
+diffMatrix = AminoacidDiffMatrix(chemical_characteristics; standardized_values)
+# or: diffMatrix = AminoAcids.ZERO
+pm = PointMutationGraph(evol_gc.label_order, pmg, diffMatrix)
+Φ = partition_conductance(pm)
+ρ = partition_robustness(pm)
+
+println("Distance to SGC d(gc, SGC) = ", sgc_accordance(evol_gc))
+println("Robustness ρ(gc) = ", round(ρ, digits=2))

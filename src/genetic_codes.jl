@@ -25,9 +25,6 @@ export GeneticCode,
     transform,
     reverse
 
-#TODO Maybe change to a constant
-# Change to UCAG-Format
-
 """
     Σ
 
@@ -49,7 +46,7 @@ A vector containing the four standard RNA bases in the order A, C, G, U.
 # See also
 [`rna_codon_list`](@ref), [`rna_codons`](@ref)
 """
-Σ = [RNA_A, RNA_C, RNA_G, RNA_U]
+Σ = [RNA_U, RNA_C, RNA_A, RNA_G] # [RNA_A, RNA_C, RNA_G, RNA_U]
 
 """
     rna_codon_list
@@ -96,7 +93,7 @@ A `NamedArray` containing all possible RNA codons as both data and names.
 rna_codons = NamedArray(rna_codon_list, (String.(rna_codon_list),)) # ergibt das wirklich Sinn? ja weil sonst die berechnung vom sgc nicht funktioniert
 
 "Empty genetic code completely filled with stop-signals (*)."
-EmptyGeneticCode() = GeneticCode(3, [RNA_U, RNA_C, RNA_A, RNA_G], fill(AA_Term, 64))
+EmptyGeneticCode() = GeneticCode(3, Σ, fill(AA_Term, 64))
 
 """
     sgc
