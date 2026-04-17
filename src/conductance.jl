@@ -87,7 +87,7 @@ function partition_conductance(g::SimpleWeightedGraph{Int64,Float64}, partition)
 end
 
 function partition_conductance(pmg::PointMutationGraph)
-    mean([set_conductance(pmg.graph, pmg.aa_order, symbol) for symbol in unique(pmg.aa_order)])
+    mean([set_conductance(pmg.graph, pmg.label_order, symbol) for symbol in unique(pmg.label_order)])
 end
 
 """
@@ -114,7 +114,7 @@ function partition_robustness(g::SimpleWeightedGraph{Int64,Float64}, partition)
 end
 
 function partition_robustness(pmg::PointMutationGraph)
-    mean([set_robustness(pmg.graph, pmg.aa_order, symbol) for symbol in unique(pmg.aa_order)])
+    mean([set_robustness(pmg.graph, pmg.label_order, symbol) for symbol in unique(pmg.label_order)])
 end
 
 end

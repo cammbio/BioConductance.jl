@@ -6,7 +6,7 @@ using BioSequences
 include("genetic_codes.jl")
 
 Σ = [RNA_A, RNA_C, RNA_G, RNA_U]
-rna_codon_list = [LongRNA{2}([a, b, c]) for a ∈ Σ for b ∈ Σ for c ∈ Σ]
+rna_codon_list = [LongRNA{4}([a, b, c]) for a ∈ Σ for b ∈ Σ for c ∈ Σ]
 #sort(rna_codon_list)
 #sortperm(rna_codon_list)
 
@@ -14,7 +14,7 @@ rna_codon_list = [LongRNA{2}([a, b, c]) for a ∈ Σ for b ∈ Σ for c ∈ Σ]
 
 isomorph_rna_codon_list = []
 for perm in Σ_permutations
-    base_isomorphie = [LongRNA{2}([a, b, c]) for a ∈ perm for b ∈ perm for c ∈ perm]
+    base_isomorphie = [LongRNA{4}([a, b, c]) for a ∈ perm for b ∈ perm for c ∈ perm]
 
     for pos_perm in permutations([1,2,3])
         #println(pos_perm)
@@ -64,7 +64,7 @@ end
 
 #isomorph_rna_codon_list_idx[1:3]
 #isomorph_sgc_list
-#isomorph_sgc_list[2].aa_order[LongRNA{2}([RNA_U,RNA_U,RNA_G])]
+#isomorph_sgc_list[2].label_order[LongRNA{4}([RNA_U,RNA_U,RNA_G])]
 #unique([isomorph_sgc_list[1], isomorph_sgc_list[1], isomorph_sgc_list[3]])
 unique!(isomorph_sgc_list)
 
@@ -72,16 +72,16 @@ unique!(isomorph_sgc_list)
 #map(codon -> BioSequences.translate(codon, code=ncbi_trans_table[1], allow_ambiguous_codons=true, alternative_start=false)[1], isomorph_rna_codon_list[1])
 #sgc
 #length(intersect([RNA_A,RNA_B],[RNA_A, RNA_D, RNA_A]))
-#findall(x->x==AA_Term,sgc.aa_order)
+#findall(x->x==AA_Term,sgc.label_order)
 function sgc_accordance(gc::GeneticCode, sgc::GeneticCode=sgc)
 
-    used_aa = unique(gc.aa_order)
+    used_aa = unique(gc.label_order)
     #println("Used aa: $used_aa")
     errors_overall = 0
     for aa in used_aa
-        gc_idx = findall(x->x==aa, gc.aa_order)
+        gc_idx = findall(x->x==aa, gc.label_order)
         #println("gc_idx: $gc_idx")
-        sgc_idx = findall(x->x==aa, sgc.aa_order) 
+        sgc_idx = findall(x->x==aa, sgc.label_order) 
         #println("sgc_idx: $sgc_idx")   
         matches = length(intersect(gc_idx,sgc_idx))
         #println("matches: $matches")

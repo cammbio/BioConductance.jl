@@ -6,7 +6,7 @@ using Test, BioSequences, NamedArrays
 
     @testset "Default genetic code (Pawel)" begin
         pmg = PointMutationGroundGraph(weighted_mutations=false)
-        pm = PointMutationGraph(GeneticCodes.sgc.aa_order, pmg, AminoAcids.ZERO)
+        pm = PointMutationGraph(GeneticCodes.sgc.label_order, pmg, AminoAcids.ZERO)
         Φ = partition_conductance(pm)
         ρ = partition_robustness(pm)
         @test Φ ≈ 0.81 atol = 0.01
@@ -16,7 +16,7 @@ using Test, BioSequences, NamedArrays
 
     @testset "Weighted genetic code (our paper)" begin
         pmg = PointMutationGroundGraph(weighted_mutations=true)
-        pm = PointMutationGraph(GeneticCodes.sgc.aa_order, pmg, AminoAcids.ZERO)
+        pm = PointMutationGraph(GeneticCodes.sgc.label_order, pmg, AminoAcids.ZERO)
         Φ = partition_conductance(pm)
         ρ = partition_robustness(pm)
         @test Φ ≈ 0.12 atol = 0.01

@@ -304,7 +304,7 @@ function initial_population(algo::GCEvolAlgorithm)
     population::Vector{Vector{Int}} = []
     genetic_codes::Vector{GeneticCode} = []
 
-    count_aa_start_gc = length(unique(algo.gc.aa_order))
+    count_aa_start_gc = length(unique(algo.gc.label_order))
     count_aa_new = length(unique(algo.aa_new))
     expected_aa_count_in_new_gc = count_aa_start_gc + count_aa_new
 
@@ -312,7 +312,7 @@ function initial_population(algo::GCEvolAlgorithm)
         individual = rand(vcat(0:length(algo.aa_new)), 64)
         new_gc = add_new_aa_to_gc(algo.gc, algo.aa_new, individual)
 
-        if length(unique(new_gc.aa_order)) == expected_aa_count_in_new_gc
+        if length(unique(new_gc.label_order)) == expected_aa_count_in_new_gc
             push!(population, individual)
             push!(genetic_codes, new_gc)
         else
@@ -500,7 +500,7 @@ function update_state!(algo::GCEvolAlgorithm, state::GCEvolAlgorithmState)
     new_population::Vector{Vector{Int}} = []
     genetic_codes::Vector{GeneticCode} = []
 
-    count_aa_start_gc = length(unique(algo.gc.aa_order))
+    count_aa_start_gc = length(unique(algo.gc.label_order))
     count_aa_new = length(unique(algo.aa_new))
     expected_aa_count_in_new_gc = count_aa_start_gc + count_aa_new
 
@@ -532,17 +532,17 @@ function update_state!(algo::GCEvolAlgorithm, state::GCEvolAlgorithmState)
         child1_gc = add_new_aa_to_gc(algo.gc, algo.aa_new, child1)
         child2_gc = add_new_aa_to_gc(algo.gc, algo.aa_new, child2)
 
-        #println("Anzahl Aminosäuren bisher: ", length(unique(algo.gc.aa_order)))
+        #println("Anzahl Aminosäuren bisher: ", length(unique(algo.gc.label_order)))
         #println("Neue Aminosäuren: ",length(algo.aa_new))
-        #println("Erwartete Anzahl an Aminosäuren: ", length(unique(algo.gc.aa_order)) + length(algo.aa_new))
-        #println("Anzahl Aminosäuren Kind1: ", length(unique(child1_gc.aa_order)))
-        #println("Anzahl Aminosäuren Kind2: ", length(unique(child2_gc.aa_order)))
-        #println("Anzahl Aminosäuren im GC bisher: ",length(unique(algo.gc.aa_order)))
+        #println("Erwartete Anzahl an Aminosäuren: ", length(unique(algo.gc.label_order)) + length(algo.aa_new))
+        #println("Anzahl Aminosäuren Kind1: ", length(unique(child1_gc.label_order)))
+        #println("Anzahl Aminosäuren Kind2: ", length(unique(child2_gc.label_order)))
+        #println("Anzahl Aminosäuren im GC bisher: ",length(unique(algo.gc.label_order)))
 
 
 
-        #if length(unique(child1_gc.aa_order)) == length(unique(algo.gc.aa_order)) + length(unique(algo.aa_new))
-        if length(unique(child1_gc.aa_order)) == expected_aa_count_in_new_gc
+        #if length(unique(child1_gc.label_order)) == length(unique(algo.gc.label_order)) + length(unique(algo.aa_new))
+        if length(unique(child1_gc.label_order)) == expected_aa_count_in_new_gc
             push!(new_population, child1)
             push!(genetic_codes, child1_gc)
         else
@@ -550,8 +550,8 @@ function update_state!(algo::GCEvolAlgorithm, state::GCEvolAlgorithmState)
         end
 
 
-        #if length(unique(child2_gc.aa_order)) == length(unique(algo.gc.aa_order)) + length(unique(algo.aa_new))
-        if length(unique(child2_gc.aa_order)) == expected_aa_count_in_new_gc
+        #if length(unique(child2_gc.label_order)) == length(unique(algo.gc.label_order)) + length(unique(algo.aa_new))
+        if length(unique(child2_gc.label_order)) == expected_aa_count_in_new_gc
             push!(new_population, child2)
             push!(genetic_codes, child2_gc)
         else
@@ -637,12 +637,12 @@ function gc_evol_alg_fitness_func(
     fitness::Vector{Float64} = []
     for individual in genetic_codes
         new_gc_pm_graph = MutationGraphs.PointMutationGraph(
-            individual.aa_order,
+            individual.label_order,
             point_mutation_ground_graph,
             aa_diff_matrix
         ).graph
         fit_score =
-            Conductance.partition_robustness(new_gc_pm_graph, individual.aa_order)
+            Conductance.partition_robustness(new_gc_pm_graph, individual.label_order)
         push!(fitness, fit_score)
     end
 
@@ -1041,7 +1041,7 @@ function full_genetic_code_evolution(
     for aa_new in amino_acid_adding_order
         step_of_evolution = step_of_evolution + 1
         #println("Ausgangscode: $start_gc")
-        #println("Bisherige Aminosäuren: ", unique(start_gc.aa_order))
+        #println("Bisherige Aminosäuren: ", unique(start_gc.label_order))
         #println("Neue Aminosäure: $aa_new")
         #println(start_gc)
 
@@ -1063,7 +1063,7 @@ function full_genetic_code_evolution(
         )
         algo, state = optimize(algo, maxiter_with_no_progress=maxiter_with_no_progress)
         #println("Neuer bester Code")
-        #println(state.global_best_code.aa_order)
+        #println(state.global_best_code.label_order)
         #println(state.global_best_fitness)
 
 
@@ -1113,7 +1113,7 @@ function full_genetic_code_evolution(
 
             end
         end
-        next!(pr, aa_new, unique(start_gc.aa_order))
+        next!(pr, aa_new, unique(start_gc.label_order))
     end
 
     return start_gc, nearest_sgc_gc, gc_evolution, deg
@@ -1141,13 +1141,13 @@ function optimize2(aas::Vector{AminoAcid})
 
     function f(x::Vector)
         gc = GeneticCode(x, aas)
-        # aas = unique(gc.aa_order)
+        # aas = unique(gc.label_order)
 
-        pm = PointMutationGraph(gc.aa_order, pmg, aa_diff)
+        pm = PointMutationGraph(gc.label_order, pmg, aa_diff)
         ρ = partition_conductance(pm)
 
         # inequality constraints
-        dist = [length(findall(a -> a == aa, gc.aa_order)) for aa in aas]
+        dist = [length(findall(a -> a == aa, gc.label_order)) for aa in aas]
         gx = all(d -> d > 0, dist) ? [-1] : [+1]
         hx = [0.0] # equality constraints
 

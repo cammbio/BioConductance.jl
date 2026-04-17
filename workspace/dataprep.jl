@@ -11,14 +11,14 @@ using SimpleWeightedGraphs
 #include("genetic_algorithm.jl")
 
 mutable struct GeneticCode
-    aa_order::NamedArray
+    label_order::NamedArray
 
-    function GeneticCode(aa_order::Vector{AminoAcid})
-        if length(aa_order) != 64
-            error("aa_order needs length of 64")
+    function GeneticCode(label_order::Vector{AminoAcid})
+        if length(label_order) != 64
+            error("label_order needs length of 64")
         else
 
-            new(NamedArray(aa_order, (rna_codon_list,), ("aminoacid",)))
+            new(NamedArray(label_order, (rna_codon_list,), ("aminoacid",)))
         end
     end
 end
@@ -105,12 +105,12 @@ function gc_evol_alg_fitness_func(
     fitness::Vector{Float64} = []
     for individual in genetic_codes
         new_gc_pm_graph = MutationGraphs.get_point_mutation_graph(
-            individual.aa_order,
+            individual.label_order,
             point_mutation_ground_graph.graph,
             aa_diff_matrix.diff_matrix,
         )
         fit_score =
-            Conductance.partition_robustness(new_gc_pm_graph, individual.aa_order)
+            Conductance.partition_robustness(new_gc_pm_graph, individual.label_order)
         push!(fitness, fit_score)
     end
 
@@ -121,7 +121,7 @@ end
 function convert(genetic_code::GeneticCode)
 
     converted_gc =
-        GCATConductance.GeneticCodes.GeneticCode(collect(genetic_code.aa_order))
+        GCATConductance.GeneticCodes.GeneticCode(collect(genetic_code.label_order))
     #println(typeof(converted_gc))
     converted_gc
 

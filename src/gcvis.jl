@@ -46,7 +46,7 @@ function Plots.plot(gc::GeneticCode; title="")
 
     # Generate codons in UCAG order
     rna_codon_list_UCAG =
-        [LongRNA{2}([a, b, c]) for a ∈ Σ_UCAG for b ∈ Σ_UCAG for c ∈ Σ_UCAG]
+        [LongRNA{4}([a, b, c]) for a ∈ Σ_UCAG for b ∈ Σ_UCAG for c ∈ Σ_UCAG]
     rna_codon_UCAG_matrix = reshape(rna_codon_list_UCAG, 4, 16)
 
     # Reorder blocks for U, C, A, G
@@ -63,7 +63,7 @@ function Plots.plot(gc::GeneticCode; title="")
     reverse!(rna_codon_UCAG_matrix, dims=1)
 
     # Map codons to amino acids
-    gc_ucag_aa_matrix = map(codon -> gc.aa_order[codon], rna_codon_UCAG_matrix)
+    gc_ucag_aa_matrix = map(codon -> gc.label_order[codon], rna_codon_UCAG_matrix)
     gc_ucag_amino_acid_in_numerical_matrix =
         [amino_acid_to_number_for_vis_dict[aa] for aa in gc_ucag_aa_matrix]
 

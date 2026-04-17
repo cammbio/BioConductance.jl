@@ -99,7 +99,7 @@ A struct representing the full mutation graph for codons, with amino acid assign
 # Fields
 - `graph::SimpleWeightedGraph`: The graph object representing mutations between codons.
 - `adjm::Any`: The adjacency matrix of mutation weights.
-- `aa_order::NamedArray`: The mapping from codons to amino acids.
+- `label_order::NamedArray`: The mapping from codons to amino acids.
 - `point_mutation_ground_graph::PointMutationGroundGraph`: The underlying ground graph for point mutations.
 - `aa_diff_matrix::AminoacidDiffMatrix`: The matrix of amino acid differences used to weight mutation edges.
 
@@ -110,7 +110,7 @@ A struct representing the full mutation graph for codons, with amino acid assign
 struct PointMutationGraph
     graph::SimpleWeightedGraph
     adjm::Any
-    aa_order::NamedArray
+    label_order::NamedArray
     point_mutation_ground_graph::PointMutationGroundGraph
     aa_diff_matrix::AminoacidDiffMatrix
 end
@@ -118,7 +118,7 @@ end
 
 """
     PointMutationGraph(
-        aa_order::NamedArray,
+        label_order::NamedArray,
         point_mutation_ground_graph::PointMutationGroundGraph,
         aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
     ) -> PointMutationGraph
@@ -126,7 +126,7 @@ end
 Constructs a full `PointMutationGraph` object for codons, using amino acid assignments and weighted mutation edges.
 
 # Arguments
-- `aa_order::NamedArray`: The mapping from codons to amino acids.
+- `label_order::NamedArray`: The mapping from codons to amino acids.
 - `point_mutation_ground_graph::PointMutationGroundGraph`: The ground graph for point mutations.
 - `aa_diff_matrix::AminoAcids.AminoacidDiffMatrix`: Matrix of differences between amino acids.
 
@@ -138,7 +138,7 @@ Constructs a full `PointMutationGraph` object for codons, using amino acid assig
 - Encapsulates all relevant information for mutation and conductance analyses.
 """
 function PointMutationGraph(
-    aa_order::NamedArray,
+    label_order::NamedArray,
     point_mutation_ground_graph::PointMutationGroundGraph,
     aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
 )
@@ -149,15 +149,15 @@ function PointMutationGraph(
     for e in edges
         #println(e)
         #println(point_mutation_graph_adjm[e])
-        #println(aa_hydropathy_diff_matrix[aa_order[e[1]], aa_order[e[2]]])
-        #println(point_mutation_graph_adjm[e] * (aa_hydropathy_diff_matrix[aa_order[e[1]], aa_order[e[2]]] + 1))
+        #println(aa_hydropathy_diff_matrix[label_order[e[1]], label_order[e[2]]])
+        #println(point_mutation_graph_adjm[e] * (aa_hydropathy_diff_matrix[label_order[e[1]], label_order[e[2]]] + 1))
 
         # TODO GUM experimental
-        adjm[e] = adjm[e] * (aa_diff_matrix.diff_matrix[aa_order[e[1]], aa_order[e[2]]] + 1)
+        adjm[e] = adjm[e] * (aa_diff_matrix.diff_matrix[label_order[e[1]], label_order[e[2]]] + 1)
 
         #w = 0.01
         #point_mutation_graph_adjm[e] = if point_mutation_graph_adjm[e] > 0
-        #    w * point_mutation_graph_adjm[e] + (1-w) * aa_diff_matrix.diff_matrix[aa_order[e[1]], aa_order[e[2]]]
+        #    w * point_mutation_graph_adjm[e] + (1-w) * aa_diff_matrix.diff_matrix[label_order[e[1]], label_order[e[2]]]
         #else 
         #    0
         #end
@@ -168,7 +168,7 @@ function PointMutationGraph(
     PointMutationGraph(
         point_mutation_graph,
         adjm,
-        aa_order,
+        label_order,
         point_mutation_ground_graph,
         aa_diff_matrix
     )

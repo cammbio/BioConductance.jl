@@ -12,13 +12,13 @@ export is_point_mutation,
     opt_evolalg_weights
 
 """
-    is_point_mutation(rna_seq_1::LongRNA{2}, rna_seq_2::LongRNA{2}) -> (Bool, Int, RNA, RNA)
+    is_point_mutation(rna_seq_1::LongRNA{4}, rna_seq_2::LongRNA{4}) -> (Bool, Int, RNA, RNA)
 
 Determines whether two RNA codons differ by exactly one nucleotide (i.e., a single point mutation).
 
 # Arguments
-- `rna_seq_1::LongRNA{2}`: The first RNA codon.
-- `rna_seq_2::LongRNA{2}`: The second RNA codon.
+- `rna_seq_1::LongRNA{4}`: The first RNA codon.
+- `rna_seq_2::LongRNA{4}`: The second RNA codon.
 
 # Returns
 - `(Bool, Int, RNA, RNA)`: A tuple where:
@@ -29,7 +29,7 @@ Determines whether two RNA codons differ by exactly one nucleotide (i.e., a sing
 # Notes
 - Useful for identifying point mutations between codons and analyzing mutational relationships.
 """
-function is_point_mutation(rna_seq_1::LongRNA{2}, rna_seq_2::LongRNA{2})
+function is_point_mutation(rna_seq_1::LongRNA{4}, rna_seq_2::LongRNA{4})
     #length(rna_seq_1) == length(rna_seq_2) && rna_seq_1 ≠ rna_seq_2 && occursin(ApproximateSearchQuery(rna_seq_1), 1, rna_seq_2)
     mutations = 0
     mutation_position = 0
@@ -138,13 +138,13 @@ get_point_mutation_weight(
 =#
 
 """
-    get_codons_of_amino_acid(; amino_acid::AminoAcid, aa_order::NamedArray = sgc.aa_order) -> Vector{String}
+    get_codons_of_amino_acid(; amino_acid::AminoAcid, label_order::NamedArray = sgc.label_order) -> Vector{String}
 
 Returns all codons (by string name) encoding a given amino acid in a genetic code.
 
 # Keyword Arguments
 - `amino_acid::AminoAcid`: The amino acid to search for.
-- `aa_order::NamedArray = sgc.aa_order`: The codon-to-amino acid mapping (default: SGC).
+- `label_order::NamedArray = sgc.label_order`: The codon-to-amino acid mapping (default: SGC).
 
 # Returns
 - `Vector{String}`: All codon names that code for the specified amino acid.
@@ -154,20 +154,20 @@ Returns all codons (by string name) encoding a given amino acid in a genetic cod
 """
 function get_codons_of_amino_acid(;
     amino_acid::AminoAcid,
-    aa_order::NamedArray = sgc.aa_order,
+    label_order::NamedArray = sgc.label_order,
 )
-    names(aa_order, 1)[aa_order .== amino_acid]
+    names(label_order, 1)[label_order .== amino_acid]
 
 end
 
 """
-    get_distance_of_codons(; codon_1::LongRNA{2}, codon_2::LongRNA{2}, weight_table::NamedArray = opt_evolalg_weights) -> Float64
+    get_distance_of_codons(; codon_1::LongRNA{4}, codon_2::LongRNA{4}, weight_table::NamedArray = opt_evolalg_weights) -> Float64
 
 Calculates the total mutation distance between two codons, summing the weights of all nucleotide differences across positions.
 
 # Keyword Arguments
-- `codon_1::LongRNA{2}`: The first codon.
-- `codon_2::LongRNA{2}`: The second codon.
+- `codon_1::LongRNA{4}`: The first codon.
+- `codon_2::LongRNA{4}`: The second codon.
 - `weight_table::NamedArray = opt_evolalg_weights`: The weight table to use for mutation costs.
 
 # Returns
@@ -177,8 +177,8 @@ Calculates the total mutation distance between two codons, summing the weights o
 - Each position is compared independently; the weight for each nucleotide substitution is looked up in the weight table.
 """
 function get_distance_of_codons(;
-    codon_1::LongRNA{2},
-    codon_2::LongRNA{2},
+    codon_1::LongRNA{4},
+    codon_2::LongRNA{4},
     weight_table::NamedArray = opt_evolalg_weights,
 )
 
@@ -202,7 +202,7 @@ end
         ; aa_1::AminoAcid,
         aa_2::AminoAcid,
         weight_table::NamedArray = opt_evolalg_weights,
-        aa_order::NamedArray = sgc.aa_order,
+        label_order::NamedArray = sgc.label_order,
         dist_art = minimum,
         diff_between_same_aa_0 = true,
     ) -> Float64
@@ -213,7 +213,7 @@ Computes the distance between two amino acids as the minimum (or other aggregate
 - `aa_1::AminoAcid`: The first amino acid.
 - `aa_2::AminoAcid`: The second amino acid.
 - `weight_table::NamedArray = opt_evolalg_weights`: The weight table for point mutations.
-- `aa_order::NamedArray = sgc.aa_order`: The codon-to-amino acid mapping.
+- `label_order::NamedArray = sgc.label_order`: The codon-to-amino acid mapping.
 - `dist_art`: Aggregation function for distances (default: `minimum`).
 - `diff_between_same_aa_0`: If `true`, returns 0 if `aa_1 == aa_2`.
 
@@ -228,13 +228,13 @@ function get_distance_of_amino_acids(;
     aa_1::AminoAcid,
     aa_2::AminoAcid,
     weight_table::NamedArray = opt_evolalg_weights,
-    aa_order::NamedArray = sgc.aa_order,
+    label_order::NamedArray = sgc.label_order,
     dist_art = minimum,
     diff_between_same_aa_0 = true,
 )
 
-    aa_1_codons = get_codons_of_amino_acid(amino_acid = aa_1, aa_order = aa_order)
-    aa_2_codons = get_codons_of_amino_acid(amino_acid = aa_2, aa_order = aa_order)
+    aa_1_codons = get_codons_of_amino_acid(amino_acid = aa_1, label_order = label_order)
+    aa_2_codons = get_codons_of_amino_acid(amino_acid = aa_2, label_order = label_order)
 
     distances = Float64[]
 

@@ -21,13 +21,13 @@ using GraphRecipes
 using NamedArrays
 
 function gc_conductance_example_graph(
-    aa_order,
+    label_order,
     aa_diff_matrix=NamedArray([0 1 2; 1 0 3; 2 3 0], (["gelb", "grün", "rot"], ["gelb", "grün", "rot"])),
     edge_weight_calculation="mult")
 
     example_graph_aa_color_dict = Dict("gelb" => :yellow, "grün" => :green, "rot" => :red)
 
-    example_graph_aa_order = aa_order
+    example_graph_label_order = label_order
 
     example_graph_aa_diff_matrix = aa_diff_matrix
     example_pm_adjm = NamedArray(
@@ -43,18 +43,18 @@ function gc_conductance_example_graph(
     example_graph_adjm = zeros(4, 4)
     example_graph_adjm_s = zeros(4, 4)
 
-    for (index, aa) in enumerate(example_graph_aa_order)
+    for (index, aa) in enumerate(example_graph_label_order)
         #println(index, aa)
       
         for n in neighbors(example_pm_graph, Graphs.vertices(example_pm_graph)[index])
 
             if edge_weight_calculation == "mult"
-                example_graph_adjm[index, n] = round(example_graph_aa_diff_matrix[aa, example_graph_aa_order[n]] + 1, digits=2)
+                example_graph_adjm[index, n] = round(example_graph_aa_diff_matrix[aa, example_graph_label_order[n]] + 1, digits=2)
             elseif edge_weight_calculation == "div"
-                example_graph_adjm[index, n] = round(1 / (example_graph_aa_diff_matrix[aa, example_graph_aa_order[n]] + 1), digits=2)
+                example_graph_adjm[index, n] = round(1 / (example_graph_aa_diff_matrix[aa, example_graph_label_order[n]] + 1), digits=2)
             end
             example_graph_adjm_s[index, n] = 
-                round(example_graph_aa_diff_matrix[aa, example_graph_aa_order[n]], digits=2)
+                round(example_graph_aa_diff_matrix[aa, example_graph_label_order[n]], digits=2)
         end
     end
 
@@ -62,17 +62,17 @@ function gc_conductance_example_graph(
     # println(example_graph_adjm)
     example_graph = SimpleWeightedGraph(example_graph_adjm)
 
-    #example_graph_aa_order
-    #set_conductance(example_graph, example_graph_aa_order, "X")
+    #example_graph_label_order
+    #set_conductance(example_graph, example_graph_label_order, "X")
 
-    pc = round(partition_conductance(example_graph, example_graph_aa_order), digits=3)
+    pc = round(partition_conductance(example_graph, example_graph_label_order), digits=3)
     sw = round(sum(adjacency_matrix(example_graph) / 2), digits=3)
     w = round(sum(example_graph_adjm_s / 2), digits=2)
 
     GraphRecipes.graphplot(example_graph,
         method=:sfdp,
         names=[" AA ", " AB ", " BA ", " BB "],
-        markercolor=[example_graph_aa_color_dict[aa] for aa in example_graph_aa_order],
+        markercolor=[example_graph_aa_color_dict[aa] for aa in example_graph_label_order],
         edgelabel=adjacency_matrix(example_graph),
         nodeshape = :circle,
         title="c=$pc, ws: $sw, w: $w ($edge_weight_calculation)",
@@ -102,30 +102,30 @@ Now we compute the conductance for graph $G$ where the weights are calculated in
 The following scenario uses two labels (gelb and grün). The best average set conductance is achieved when every label has two nodes. The calculation method does not matter.
 
 ```{julia}
-aa_order = ["grün", "grün", "grün", "gelb"]
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "div")
+label_order = ["grün", "grün", "grün", "gelb"]
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "div")
 ```
 
 ```{julia}
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "mult")
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
 ```
 
 ```{julia}
-aa_order = ["grün", "grün", "gelb", "gelb"]
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "div")
+label_order = ["grün", "grün", "gelb", "gelb"]
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "div")
 ```
 
 ```{julia}
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "mult")
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
 ```
 
 ```{julia}
-aa_order = ["grün", "gelb", "gelb", "gelb"]
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "div")
+label_order = ["grün", "gelb", "gelb", "gelb"]
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "div")
 ```
 
 ```{julia}
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "mult")
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
 ```
 
 # Three labels
@@ -133,83 +133,83 @@ gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "mult")
 Labels are changed.
 
 ```{julia}
-aa_order = ["gelb", "rot", "grün", "grün"]
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "div")
+label_order = ["gelb", "rot", "grün", "grün"]
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "div")
 ```
 
 ```{julia}
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "mult")
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
 ```
 
 ```{julia}
-aa_order = ["gelb", "grün", "rot", "rot"]
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "div")
+label_order = ["gelb", "grün", "rot", "rot"]
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "div")
 ```
 
 ```{julia}
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "mult")
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
 ```
 
 ```{julia}
-aa_order = ["grün", "rot", "gelb", "gelb"]
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "div")
+label_order = ["grün", "rot", "gelb", "gelb"]
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "div")
 ```
 
 ```{julia}
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "mult")
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
 ```
 
 The assignment of the labels is changed.
 
 ```{julia}
-aa_order = ["gelb", "gelb", "grün", "grün"]
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "div")
+label_order = ["gelb", "gelb", "grün", "grün"]
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "div")
 ```
 
 ```{julia}
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "mult")
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
 ```
 
 And again.
 
 ```{julia}
-aa_order = ["gelb", "gelb", "rot", "rot"]
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "div")
+label_order = ["gelb", "gelb", "rot", "rot"]
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "div")
 ```
 ```{julia}
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "mult")
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
 ```
 
 # Method mult
 
 ```{julia}
-aa_order = ["gelb", "gelb", "grün", "grün"]
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "mult")
+label_order = ["gelb", "gelb", "grün", "grün"]
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
 ```
 
 ```{julia}
-aa_order = ["gelb", "gelb", "rot", "rot"]
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "mult")
+label_order = ["gelb", "gelb", "rot", "rot"]
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
 ```
 
 ```{julia}
-aa_order = ["gelb", "grün", "grün", "rot"]
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "mult")
+label_order = ["gelb", "grün", "grün", "rot"]
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
 ```
 
 ```{julia}
-aa_order = ["gelb", "rot", "rot", "grün"]
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "mult")
+label_order = ["gelb", "rot", "rot", "grün"]
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
 ```
 
 ```{julia}
-aa_order = ["gelb", "grün", "gelb", "grün"]
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "mult")
+label_order = ["gelb", "grün", "gelb", "grün"]
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
 ```
 
 ```{julia}
-aa_order = ["gelb", "grün", "grün", "rot"]
-gc_conductance_example_graph(aa_order, example_graph_aa_diff_matrix, "mult")
+label_order = ["gelb", "grün", "grün", "rot"]
+gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
 ```
 
 
