@@ -8,8 +8,11 @@ execute:
 
 ```{julia}
 #| output: false
-using GCATConductance, GCATConductance.MutationGraphs, GCATConductance.Conductance
-
+using GCATConductance,
+    GCATConductance.MutationGraphs,
+    GCATConductance.Conductance,
+    GCATConductance.GeneticCodes
+    GCATConductance.AminoAcids
 # Abschnitt für die ExampleGraphen
 using SimpleWeightedGraphs
 using Graphs
@@ -18,6 +21,7 @@ using NamedArrays
 using GraphPlot
 using GraphRecipes
 using NamedArrays
+using BioSequences
 
 function gc_conductance_example_graph(
     label_order,
@@ -31,9 +35,9 @@ function gc_conductance_example_graph(
     example_graph_aa_diff_matrix = aa_diff_matrix
     example_pm_adjm = NamedArray(
         [0 1 1 0;
-         1 0 0 1;
-         1 0 0 1;
-         0 1 1 0],
+            1 0 0 1;
+            1 0 0 1;
+            0 1 1 0],
         (["AA", "AB", "BA", "BB"], ["AA", "AB", "BA", "BB"])
     )
 
@@ -44,7 +48,7 @@ function gc_conductance_example_graph(
 
     for (index, aa) in enumerate(example_graph_label_order)
         #println(index, aa)
-      
+
         for n in neighbors(example_pm_graph, Graphs.vertices(example_pm_graph)[index])
 
             if edge_weight_calculation == "mult"
@@ -52,7 +56,7 @@ function gc_conductance_example_graph(
             elseif edge_weight_calculation == "div"
                 example_graph_adjm[index, n] = round(1 / (example_graph_aa_diff_matrix[aa, example_graph_label_order[n]] + 1), digits=2)
             end
-            example_graph_adjm_s[index, n] = 
+            example_graph_adjm_s[index, n] =
                 round(example_graph_aa_diff_matrix[aa, example_graph_label_order[n]], digits=2)
         end
     end
@@ -73,7 +77,7 @@ function gc_conductance_example_graph(
         names=[" AA ", " AB ", " BA ", " BB "],
         markercolor=[example_graph_aa_color_dict[aa] for aa in example_graph_label_order],
         edgelabel=adjacency_matrix(example_graph),
-        nodeshape = :circle,
+        nodeshape=:circle,
         title="c=$pc, ws: $sw, w: $w ($edge_weight_calculation)",
         axisbuffer=1
     )
@@ -86,8 +90,8 @@ We have for tuples AA, AB, BA, and BB which are nodes of a graph $G$ were each p
 ```{julia}
 example_graph_aa_diff_matrix = NamedArray(
     [0 2 4;
-     2 0 1;
-     4 1 0],
+        2 0 1;
+        4 1 0],
     (["gelb", "grün", "rot"], ["gelb", "grün", "rot"])
 )
 ```
@@ -213,3 +217,52 @@ gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
 
 
 
+## Optimal 
+
+### 1
+
+```{julia}
+gc = EmptyGeneticCode()
+gc[rna"GCU"] = AA_A # correct assignment
+display(gc)
+```
+
+```{julia}
+pmg = PointMutationGroundGraph(weighted_mutations=false)
+chemical_characteristics = [
+    "polar",
+    "hydropathy",
+    "molecularvolume",
+    "isoelectric",
+]
+diffMatrix = AminoacidDiffMatrix(chemical_characteristics; standardized_values=true)
+#diffMatrix = AminoAcids.ZERO
+pm = PointMutationGraph(gc.label_order, pmg, diffMatrix)
+Φ = partition_conductance(pm)
+ρ = partition_robustness(pm)
+print(Φ)
+```
+
+### 2
+
+```{julia}
+gc = GeneticCode(2, [RNA_U, RNA_C])
+gc[rna"UU"] = AA_A
+display(gc)
+```
+
+```{julia}
+pmg = PointMutationGroundGraph(weighted_mutations=false)
+chemical_characteristics = [
+    "polar",
+    "hydropathy",
+    "molecularvolume",
+    "isoelectric",
+]
+diffMatrix = AminoacidDiffMatrix(chemical_characteristics; standardized_values=true)
+#diffMatrix = AminoAcids.ZERO
+pm = PointMutationGraph(gc.label_order, pmg, diffMatrix)
+Φ = partition_conductance(pm)
+ρ = partition_robustness(pm)
+print(Φ)
+```
