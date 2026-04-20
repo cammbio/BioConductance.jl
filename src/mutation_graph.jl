@@ -24,6 +24,8 @@ A struct representing the ground graph for codon point mutations, including the 
 - Used as the basis for constructing mutation graphs during genetic code analysis and optimization.
 """
 struct PointMutationGroundGraph
+    "The underlying code"
+    gc::GeneticCode
     "The graph object representing point mutations between tuples."
     graph::SimpleWeightedGraph
     "The adjacency matrix of mutation weights between tuples."
@@ -34,29 +36,6 @@ struct PointMutationGroundGraph
     weight_table::NamedArray
 end
 
-"""
-    $(TYPEDSIGNATURES)
-
-Constructs a `PointMutationGroundGraph` for all codons, with edges representing possible point mutations.
-
-# Keyword Arguments
-- `weighted_mutations::Bool=false`: If `true`, assigns weights to mutation edges using the provided weight table; otherwise, 
-all edges have weight 1.
-- `weight_table::NamedArray=opt_evolalg_weights`: The mutation weight table to use.
-
-# Returns
-- `PointMutationGroundGraph`: The constructed ground graph containing the mutation graph and adjacency matrix.
-
-# Notes
-- Each edge in the graph represents a single nucleotide substitution between codons.
-- Used for mutation analysis and evolutionary simulations.
-"""
-function PointMutationGroundGraph(;
-    weighted_mutations::Bool=false,
-    weight_table::NamedArray=opt_evolalg_weights
-)
-    return PointMutationGroundGraph(rna_codon_list; weighted_mutations, weight_table)
-end
 
 """
     $(TYPEDSIGNATURES)
@@ -76,37 +55,12 @@ all edges have weight 1.
 - Each edge in the graph represents a single nucleotide substitution between tuples.
 - Used for mutation analysis and evolutionary simulations.
 """
-function PointMutationGroundGraph(gc::GeneticCode;
+function PointMutationGroundGraph(
+    gc::GeneticCode;
     weighted_mutations::Bool=false,
     weight_table::NamedArray=opt_evolalg_weights
 )
-    tuples_list = alltuples(alphabet(gc), tuple_length(gc))
-    return PointMutationGroundGraph(tuples_list; weighted_mutations, weight_table)
-end
-
-
-"""
-    $(TYPEDSIGNATURES)
-
-Constructs a `PointMutationGroundGraph` for all tuples in `tuple_list`
-with edges representing possible point mutations.
-
-# Keyword Arguments
-- `weighted_mutations::Bool=false`: If `true`, assigns weights to mutation edges using the provided weight table; otherwise, 
-all edges have weight 1.
-- `weight_table::NamedArray=opt_evolalg_weights`: The mutation weight table to use.
-
-# Returns
-- `PointMutationGroundGraph`: The constructed ground graph containing the mutation graph and adjacency matrix.
-
-# Notes
-- Each edge in the graph represents a single nucleotide substitution between tuples.
-- Used for mutation analysis and evolutionary simulations.
-"""
-function PointMutationGroundGraph(tuple_list::Vector{LongSequence{RNAAlphabet{4}}};
-    weighted_mutations::Bool=false,
-    weight_table::NamedArray=opt_evolalg_weights
-)
+    tuple_list = alltuples(alphabet(gc), tuple_length(gc))
     n = length(tuple_list)
     point_mutation_ground_graph_adjm =
         NamedArray(zeros(n, n), (tuple_list, tuple_list))
@@ -137,6 +91,7 @@ function PointMutationGroundGraph(tuple_list::Vector{LongSequence{RNAAlphabet{4}
     #point_mutation_ground_graph, point_mutation_ground_graph_adjm
 
     PointMutationGroundGraph(
+        gc,
         point_mutation_ground_graph,
         point_mutation_ground_graph_adjm,
         weighted_mutations,
@@ -163,7 +118,7 @@ A struct representing the full mutation graph for codons, with amino acid assign
 struct PointMutationGraph
     graph::SimpleWeightedGraph
     adjm::Any
-    label_order::NamedArray
+    label_order::NamedArray # deprecated
     point_mutation_ground_graph::PointMutationGroundGraph
     aa_diff_matrix::AminoacidDiffMatrix
 end
@@ -218,19 +173,18 @@ Constructs a full `PointMutationGraph` object for codons, using amino acid assig
 - Encapsulates all relevant information for mutation and conductance analyses.
 """
 function PointMutationGraph(
-    label_order::NamedArray,
     point_mutation_ground_graph::PointMutationGroundGraph,
     aa_diff_matrix::AminoAcids.AminoacidDiffMatrix
 )
-    return PointMutationGraph(label_order, point_mutation_ground_graph, aa_diff_matrix, MutationGraphs.mult)
+    return PointMutationGraph(point_mutation_ground_graph, aa_diff_matrix, MutationGraphs.mult)
 end
 
 function PointMutationGraph(
-    label_order::NamedArray,
     point_mutation_ground_graph::PointMutationGroundGraph,
     aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
     f::Function
 )
+    label_order = point_mutation_ground_graph.gc.label_order
     # TODO GUM why not use edges(point_mutation_ground_graph) to get edges?
     edges = findall(x -> x > 0, point_mutation_ground_graph.adjm)
     adjm = deepcopy(point_mutation_ground_graph.adjm) #adjacency_matrix(point_mutation_ground_graph) 

@@ -230,7 +230,7 @@ display(gc)
 ```
 
 ```{julia}
-pmg = PointMutationGroundGraph(weighted_mutations=false)
+pmg = PointMutationGroundGraph(gc, weighted_mutations=false)
 chemical_characteristics = [
     "polar",
     "hydropathy",
@@ -239,7 +239,7 @@ chemical_characteristics = [
 ]
 diffMatrix = AminoacidDiffMatrix(chemical_characteristics; standardized_values=true)
 #diffMatrix = AminoAcids.ZERO
-pm = PointMutationGraph(gc.label_order, pmg, diffMatrix)
+pm = PointMutationGraph(pmg, diffMatrix)
 Φ = partition_conductance(pm)
 ρ = partition_robustness(pm)
 print(Φ)
@@ -277,7 +277,7 @@ for b in ts
         ]
         diffMatrix = AminoacidDiffMatrix(chemical_characteristics; standardized_values=true)
         #diffMatrix = AminoAcids.ZERO
-        pm = PointMutationGraph(gc.label_order, pmg, diffMatrix, MutationGraphs.add)
+        pm = PointMutationGraph(pmg, diffMatrix, MutationGraphs.add)
         Φ = partition_conductance(pm)
         ρ = partition_robustness(pm)
         #println(round(Φ, digits=3))
@@ -304,4 +304,18 @@ display(gc_max)
 
 ```{julia}
 histogram(Φs)
+```
+
+# Optimize
+
+
+```{julia}
+using GCATConductance.GeneticAlgorithms
+
+evol_gc, nearest_sgc, gc_evolution, deg = full_genetic_code_evolution(
+    [[AA_A]];
+    start_gc=GeneticCode(2, [RNA_A, RNA_U]),
+    save_codes=false
+)
+evol_gc
 ```

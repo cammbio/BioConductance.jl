@@ -1,5 +1,6 @@
 using GCATConductance, GCATConductance.AminoAcids, GCATConductance.GeneticAlgorithms
 using GCATConductance.PointMutations, GCATConductance.Gcvis, GCATConductance.GeneticCodes
+using GCATConductance.MutationGraphs, GCATConductance.Conductance
 using Serialization, Plots, BioSymbols
 
 # Settings
@@ -20,8 +21,8 @@ evol_gc, nearest_sgc, gc_evolution, deg =
         #trifonov_order[1:2],
         #trifonov_order,
         #GCATConductance.AminoAcids.random_aa_adding_order(seed = 1234)[1:2],
-        populationSize=400,
-        iterations=1000,
+        populationSize=500,
+        iterations=100,
         savepath="gnce_results15/",
         save_codes=false,
         chemical_characteristics,
@@ -45,10 +46,10 @@ for iso in isos
     display(transform(evol_gc, tr))
 end
 
-pmg = PointMutationGroundGraph(;weighted_mutations)
+pmg = PointMutationGroundGraph(evol_gc; weighted_mutations)
 diffMatrix = AminoacidDiffMatrix(chemical_characteristics; standardized_values)
 # or: diffMatrix = AminoAcids.ZERO
-pm = PointMutationGraph(evol_gc.label_order, pmg, diffMatrix)
+pm = PointMutationGraph(pmg, diffMatrix)
 Φ = partition_conductance(pm)
 ρ = partition_robustness(pm)
 

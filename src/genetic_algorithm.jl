@@ -10,15 +10,19 @@ using Statistics
 using NamedArrays
 using ProgressMeter
 using Format
+using DocStringExtensions
 using ..AminoAcids
 using ..GeneticCodes
 using ..MutationGraphs
 using ..Conductance
+using ..PointMutations
 
 export full_genetic_code_evolution
 
+const SHOW_PROGRESS = Base.isinteractive()
+
 """
-    GCEvolAlgorithm <: Evolutionary.AbstractOptimizer
+    $(TYPEDEF)
 
 A mutable struct representing the configuration and state of a genetic code evolutionary optimization algorithm.
 
@@ -91,24 +95,10 @@ GCEvolAlgorithm(;
 
 
 """
-    GCEvolAlgorithm(
-        aa_new::Vector{AminoAcid},
-        start_gc::GeneticCode = EmptyGeneticCode();
-        populationSize::Int = 100,
-        mutationProbability::Float64 = 0.05,
-        crossoverProbability::Float64 = 0.6,
-        selection::Function = Evolutionary.roulette,
-        crossover::Function = Evolutionary.UX,
-        mutation::Function = rangeflip,
-        obj_func::Function = gc_evol_alg_fitness_func,
-        iterations::Int = 100,
-        chemical_characteristics::Vector{String} = ["polar", "hydropathy", "molecularvolume", "isoelectric"],
-        standardized_values::Bool = true,
-        weighted_mutations::Bool = false,
-        weight_table::NamedArray = opt_evolalg_weights,
-    ) -> GCEvolAlgorithm
+    $(TYPEDSIGNATURES)
 
 Constructs and returns a configured `GCEvolAlgorithm` object for genetic code evolution.
+Note: Should work for all `GeneticCodes`.
 
 # Arguments
 - `aa_new::Vector{AminoAcid}`: Vector of new amino acids to be introduced during evolution.
@@ -166,8 +156,9 @@ function GCEvolAlgorithm(
         standardized_values=standardized_values,
     )
     point_mutation_ground_graph = PointMutationGroundGraph(
+        start_gc,
         weighted_mutations=weighted_mutations,
-        weight_table=weight_table,
+        weight_table=weight_table
     )
 
     GCEvolAlgorithm(
@@ -188,7 +179,7 @@ end
 
 
 """
-    GCEvolAlgorithmState <: Evolutionary.AbstractOptimizerState
+    $(TYPEDEF)
 
 A mutable struct representing the state of a genetic code evolutionary optimization algorithm at a given iteration.
 
@@ -219,10 +210,11 @@ mutable struct GCEvolAlgorithmState #<: Evolutionary.AbstractOptimizerState
 end
 
 """
-    initial_state(algo::GCEvolAlgorithm) -> GCEvolAlgorithmState
+    $(TYPEDSIGNATURES)
 
 Initializes the state for a genetic code evolutionary algorithm, generating the initial population,
 genetic codes, and fitness values.
+Note: Should work for all `GeneticCodes`.
 
 # Arguments
 - `algo::GCEvolAlgorithm`: The evolutionary algorithm configuration containing parameters and methods for initialization.
@@ -250,13 +242,11 @@ function initial_state(algo::GCEvolAlgorithm)
     genetic_codes::Vector{GeneticCode} = []
     fitness::Vector{Float64} = []
 
-    #population = initial_population(algo, rand(vcat(0:length(algo.aa_new)), 64))
     population, genetic_codes = initial_population(algo)
 
     fitness =
         algo.obj_func(genetic_codes, algo.point_mutation_ground_graph, algo.aa_diff_matrix)
 
-    #fitness, genetic_codes  = algo.obj_func(population, algo.gc, algo.aa_new)
     global_best_code = genetic_codes[argmax(fitness)]
     global_best_fitness = maximum(fitness)
 
@@ -300,7 +290,8 @@ Generates an initial population and corresponding genetic codes for a genetic co
 [`GCEvolAlgorithm`](@ref), `BioCodes.GeneticCode`
 """
 function initial_population(algo::GCEvolAlgorithm)
-    #println("Bin in neuer Popinitialisierung")
+
+    n = length(algo.gc) # number of tuples/codons
     population::Vector{Vector{Int}} = []
     genetic_codes::Vector{GeneticCode} = []
 
@@ -309,7 +300,7 @@ function initial_population(algo::GCEvolAlgorithm)
     expected_aa_count_in_new_gc = count_aa_start_gc + count_aa_new
 
     while length(population) < algo.populationSize
-        individual = rand(vcat(0:length(algo.aa_new)), 64)
+        individual = rand(vcat(0:length(algo.aa_new)), n)
         new_gc = add_new_aa_to_gc(algo.gc, algo.aa_new, individual)
 
         if length(unique(new_gc.label_order)) == expected_aa_count_in_new_gc
@@ -637,7 +628,6 @@ function gc_evol_alg_fitness_func(
     fitness::Vector{Float64} = []
     for individual in genetic_codes
         new_gc_pm_graph = MutationGraphs.PointMutationGraph(
-            individual.label_order,
             point_mutation_ground_graph,
             aa_diff_matrix
         ).graph
@@ -699,7 +689,8 @@ function optimize(algo::GCEvolAlgorithm; maxiter_with_no_progress=50)
         ]
         ProgressMeter.next!(pr; showvalues=vals)
     end
-    pr = Progress(algo.iterations, "Optimize"; offset=2 + 2, barglyphs=BarGlyphs("[▁▁ ]"), showspeed=true, dt=0.25)
+    pr = Progress(algo.iterations, "Optimize"; offset=2 + 2, barglyphs=BarGlyphs("[▁▁ ]"),
+        showspeed=true, dt=0.25, enabled=SHOW_PROGRESS)
     for iter = 1:algo.iterations
         #println(iter)
         update_state!(algo, state)
@@ -996,8 +987,8 @@ A tuple containing:
 [`GCEvolAlgorithm`](@ref), [`optimize`](@ref), [`save_simulated_gc_with_deg`](@ref)
 """
 function full_genetic_code_evolution(
-    amino_acid_adding_order::Vector{Vector{AminoAcid}},
-    start_gc::GeneticCode=EmptyGeneticCode();
+    amino_acid_adding_order::Vector{Vector{AminoAcid}};
+    start_gc::GeneticCode=EmptyGeneticCode(),
     savepath::String="gnce_results/",
     save_codes::Bool=true,
     populationSize::Int=100,
@@ -1037,7 +1028,7 @@ function full_genetic_code_evolution(
         ProgressMeter.next!(pr; showvalues=vals)
     end
     pr = Progress(length(amino_acid_adding_order), "Total progress";
-        offset=1, barglyphs=BarGlyphs("[▁▁ ]"), dt=0.5)
+        offset=1, barglyphs=BarGlyphs("[▁▁ ]"), dt=0.5, enabled=SHOW_PROGRESS)
     for aa_new in amino_acid_adding_order
         step_of_evolution = step_of_evolution + 1
         #println("Ausgangscode: $start_gc")
@@ -1143,7 +1134,7 @@ function optimize2(aas::Vector{AminoAcid})
         gc = GeneticCode(x, aas)
         # aas = unique(gc.label_order)
 
-        pm = PointMutationGraph(gc.label_order, pmg, aa_diff)
+        pm = PointMutationGraph(pmg, aa_diff)
         ρ = partition_conductance(pm)
 
         # inequality constraints

@@ -36,12 +36,13 @@ using Test, BioSequences
 
     @testset "add many aa 2" begin
         gc = EmptyGeneticCode()
-        p = zeros(Int, 64)
+        p = zeros(Int, length(gc))
         p[30] = 1
         p[54] = 2
-        add_new_aa_to_gc!(gc, [AA_A, AA_V], p)
-        @test_skip gc.label_order[30] == AA_A
-        @test_skip gc.label_order[54] == AA_V
+        # TODO change API
+        add_new_aa_to_gc!(gc, [AA_A, AA_V, AA_Term], p)
+        @test gc.label_order[30] == AA_A
+        @test gc.label_order[54] == AA_V
         @test all(gc.label_order[[1:29..., 31:53..., 55:end...]] .== AA_Term)
     end
 

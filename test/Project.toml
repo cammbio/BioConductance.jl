@@ -1,4 +1,5 @@
 [deps]
+BioCodes = "5da0a781-4ec8-4633-a007-8ceb506d1ca1"
 BioSequences = "7e6ae17a-c86d-528c-b3b9-7f778a29fe59"
 GCATConductance = "f8a407f2-4715-45f9-8afa-d5dfcddd7826"
 NamedArrays = "86f7a689-2022-50b4-a561-43c23ac3c673"
