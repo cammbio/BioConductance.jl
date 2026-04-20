@@ -140,7 +140,7 @@ function PointMutationGroundGraph(tuple_list::Vector{LongSequence{RNAAlphabet{4}
         point_mutation_ground_graph,
         point_mutation_ground_graph_adjm,
         weighted_mutations,
-        weight_table,
+        weight_table
     )
 end
 
@@ -168,6 +168,33 @@ struct PointMutationGraph
     aa_diff_matrix::AminoacidDiffMatrix
 end
 
+"""
+    $(TYPEDSIGNATURES)
+
+Multiplies edge weight `e` and amino acid difference `d`: mult(_e_,_d_) = _e_ ⋅ (_d_ + 1)
+"""
+mult(e, d) = e * (d + 1)
+
+"""
+    $(TYPEDSIGNATURES)
+
+Divides edge weight `e` by amino acid difference `d`: div(_e_,_d_) = _e_ / (_d_ + 1)
+
+# Note: 
+ - Not recommended.
+"""
+div(e, d) = e / (d + 1)
+
+"""
+    $(TYPEDSIGNATURES)
+
+Adds edge weight `e` and acid difference `d`: 
+add(_e_,_d_) = 1/2 _e_ + 1/2 (_d_ + 1) if _e_>0 else 0
+"""
+function add(e, d) 
+    w = 0.5
+    e > 0 ? w * e + (1-w) * d : 0
+end
 
 """
     PointMutationGraph(
@@ -193,27 +220,30 @@ Constructs a full `PointMutationGraph` object for codons, using amino acid assig
 function PointMutationGraph(
     label_order::NamedArray,
     point_mutation_ground_graph::PointMutationGroundGraph,
+    aa_diff_matrix::AminoAcids.AminoacidDiffMatrix
+)
+    return PointMutationGraph(label_order, point_mutation_ground_graph, aa_diff_matrix, MutationGraphs.mult)
+end
+
+function PointMutationGraph(
+    label_order::NamedArray,
+    point_mutation_ground_graph::PointMutationGroundGraph,
     aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
+    f::Function
 )
     # TODO GUM why not use edges(point_mutation_ground_graph) to get edges?
     edges = findall(x -> x > 0, point_mutation_ground_graph.adjm)
     adjm = deepcopy(point_mutation_ground_graph.adjm) #adjacency_matrix(point_mutation_ground_graph) 
     #adjm = zeros(size(point_mutation_ground_graph.adjm)) # maybe faster?
-    for e in edges
+    for e ∈ edges
         #println(e)
         #println(point_mutation_graph_adjm[e])
         #println(aa_hydropathy_diff_matrix[label_order[e[1]], label_order[e[2]]])
         #println(point_mutation_graph_adjm[e] * (aa_hydropathy_diff_matrix[label_order[e[1]], label_order[e[2]]] + 1))
 
-        # TODO GUM experimental
-        adjm[e] = adjm[e] * (aa_diff_matrix.diff_matrix[label_order[e[1]], label_order[e[2]]] + 1)
-
-        #w = 0.01
-        #point_mutation_graph_adjm[e] = if point_mutation_graph_adjm[e] > 0
-        #    w * point_mutation_graph_adjm[e] + (1-w) * aa_diff_matrix.diff_matrix[label_order[e[1]], label_order[e[2]]]
-        #else 
-        #    0
-        #end
+        diff = aa_diff_matrix.diff_matrix[label_order[e[1]], label_order[e[2]]]
+        adjm[e] = f(adjm[e], diff)
+        # was: adjm[e] = adjm[e] * (aa_diff_matrix.diff_matrix[label_order[e[1]], label_order[e[2]]] + 1)
     end
     #println(point_mutation_graph_adjm)
     point_mutation_graph = SimpleWeightedGraph(adjm)

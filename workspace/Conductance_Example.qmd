@@ -11,9 +11,9 @@ execute:
 using GCATConductance,
     GCATConductance.MutationGraphs,
     GCATConductance.Conductance,
-    GCATConductance.GeneticCodes
-GCATConductance.AminoAcids
-# Abschnitt für die ExampleGraphen
+    GCATConductance.GeneticCodes,
+    GCATConductance.AminoAcids
+
 using SimpleWeightedGraphs
 using Graphs
 using Plots
@@ -34,10 +34,12 @@ function gc_conductance_example_graph(
 
     example_graph_aa_diff_matrix = aa_diff_matrix
     example_pm_adjm = NamedArray(
-        [0 1 1 0;
+        [
+            0 1 1 0;
             1 0 0 1;
             1 0 0 1;
-            0 1 1 0],
+            0 1 1 0
+        ],
         (["AA", "AB", "BA", "BB"], ["AA", "AB", "BA", "BB"])
     )
 
@@ -248,20 +250,24 @@ print(Φ)
 ```{julia}
 l = 2
 Σ = [RNA_U, RNA_C, RNA_A]
-aa = [AA_A, AA_L] # amino acids to add at a time
+aa = [AA_L, AA_K] # amino acids to add at a time
 n = length(Σ)^l
 v = repeat([[0:length(aa)...]], n)
 ts = reshape(collect(Iterators.product(v...)), 1, :)[1, :] #  make vector
 
 Φs = []
+gc_min::Union{Nothing, GeneticCode} = nothing
+gc_max::Union{Nothing, GeneticCode} = nothing
+Φmin = 1.0
+Φmax = 0.0
 
 for b in ts
-    println("---")
+    #println("---")
     gc = GeneticCode(l, Σ)
     index = [b...]
     if length(unique(index)) == (length(aa) + 1) # valid configuration
         add_new_aa_to_gc!(gc, [aa..., AA_Term], [b...]) # NTuple to vector
-        display(gc)
+        #display(gc)
         pmg = PointMutationGroundGraph(gc; weighted_mutations=false)
         chemical_characteristics = [
             "polar",
@@ -271,13 +277,28 @@ for b in ts
         ]
         diffMatrix = AminoacidDiffMatrix(chemical_characteristics; standardized_values=true)
         #diffMatrix = AminoAcids.ZERO
-        pm = PointMutationGraph(gc.label_order, pmg, diffMatrix)
+        pm = PointMutationGraph(gc.label_order, pmg, diffMatrix, MutationGraphs.add)
         Φ = partition_conductance(pm)
         ρ = partition_robustness(pm)
-        println(round(Φ, digits=3))
+        #println(round(Φ, digits=3))
         push!(Φs, Φ)
+
+        if Φ < Φmin
+            gc_min = gc
+            Φmin = Φ
+        end
+        if Φ > Φmax
+            gc_max = gc
+            Φmax = Φ
+        end
     end
 end
+
+println("min Φ = ", round(Φmin, digits=3))
+display(gc_min)
+
+println("\nmax Φ = ", round(Φmax, digits=3))
+display(gc_max)
 ```
 
 
