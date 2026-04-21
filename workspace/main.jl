@@ -54,4 +54,4 @@ pm = PointMutationGraph(pmg, diffMatrix)
 ρ = partition_robustness(pm)
 
 println("Distance to SGC d(gc, SGC) = ", sgc_accordance(evol_gc))
-println("Robustness ρ(gc) = ", round(ρ, digits=2))
+println("Set conductance Φ(gc) = ", round(Φ, digits=2), "; Set robustness ρ(gc) = ", round(ρ, digits=2))

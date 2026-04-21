@@ -19,7 +19,7 @@ using ..PointMutations
 
 export full_genetic_code_evolution
 
-const SHOW_PROGRESS = Base.isinteractive()
+const SHOW_PROGRESS = true # Base.isinteractive()
 
 """
     $(TYPEDEF)
@@ -265,7 +265,7 @@ function initial_state(algo::GCEvolAlgorithm)
 end
 
 """
-    initial_population(algo::GCEvolAlgorithm) -> (Vector{Vector{Int}}, Vector{GeneticCode})
+    $(TYPEDSIGNATURES)
 
 Generates an initial population and corresponding genetic codes for a genetic code evolutionary algorithm.
 
@@ -318,7 +318,7 @@ end
 #Nach minimum optimieren oder Maximum - einheitlich mit function minimizer
 
 """
-    value(state::GCEvolAlgorithmState) -> Float64
+    $(TYPEDSIGNATURES)
 
 Returns the minimum fitness value among all individuals in the current evolutionary algorithm state.
 
@@ -339,7 +339,7 @@ value(state::GCEvolAlgorithmState) = minimum(state.fitness)
 #Nach minimum optimieren oder Maximum - einheitlich mit function value
 
 """
-    minimizer(state::GCEvolAlgorithmState) -> Vector{Int}
+    $(TYPEDSIGNATURES)
 
 Returns the individual (genotype) in the population with the lowest fitness value from the current evolutionary algorithm state.
 
@@ -359,7 +359,7 @@ minimizer(state::GCEvolAlgorithmState) = state.population[argmin(state.fitness)]
 
 
 """
-    maxvalue(state::GCEvolAlgorithmState) -> Float64
+    $(TYPEDSIGNATURES)
 
 Returns the maximum fitness value among all individuals in the current evolutionary algorithm state.
 
@@ -379,7 +379,7 @@ maxvalue(state::GCEvolAlgorithmState) = maximum(state.fitness)
 
 
 """
-    maximizer(state::GCEvolAlgorithmState) -> Vector{Int}
+    $(TYPEDSIGNATURES)
 
 Returns the individual (genotype) in the population with the highest fitness value from the current evolutionary algorithm state.
 
@@ -399,7 +399,7 @@ maximizer(state::GCEvolAlgorithmState) = state.population[argmax(state.fitness)]
 
 
 """
-    meanvalue(state::GCEvolAlgorithmState) -> Float64
+    $(TYPEDSIGNATURES)
 
 Returns the mean fitness value of all individuals in the current evolutionary algorithm state.
 
@@ -419,7 +419,7 @@ meanvalue(state::GCEvolAlgorithmState) = Statistics.mean(state.fitness)
 
 
 """
-    rangeflip(individual::Vector{Int}) -> Vector{Int}
+    $(TYPEDSIGNATURES)
 
 Performs a mutation on a genotype by randomly changing one position to a different unique value present in the individual.
 
@@ -460,9 +460,10 @@ end
 
 
 """
-    update_state!(algo::GCEvolAlgorithm, state::GCEvolAlgorithmState) -> Bool
+    $(TYPEDSIGNATURES)
 
-Performs one generation step of the evolutionary algorithm, updating the population, genetic codes, fitness values, and tracking progress.
+Performs one generation step of the evolutionary algorithm, updating the population, 
+genetic codes, fitness values, and tracking progress.
 
 # Arguments
 - `algo::GCEvolAlgorithm`: The evolutionary algorithm configuration and operators.
@@ -569,8 +570,11 @@ function update_state!(algo::GCEvolAlgorithm, state::GCEvolAlgorithmState)
 
     progress_flag = false
 
+    #print("x")
     if maximum(state.fitness) > state.global_best_fitness
         state.global_best_code = state.genetic_codes[argmax(state.fitness)]
+        #println("better: ", maximum(state.fitness))
+        #display(state.global_best_code)
         state.global_best_fitness = maximum(state.fitness)
         progress_flag = true
     end
@@ -593,11 +597,7 @@ end
 
 
 """
-    gc_evol_alg_fitness_func(
-        genetic_codes::Vector{GeneticCode},
-        point_mutation_ground_graph::PointMutationGroundGraph,
-        aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
-    ) -> Vector{Float64}
+    $(TYPEDSIGNATURES)
 
 Evaluates the fitness of a population of genetic codes for use in the evolutionary algorithm.
 
@@ -622,13 +622,14 @@ Evaluates the fitness of a population of genetic codes for use in the evolutiona
 """
 function gc_evol_alg_fitness_func(
     genetic_codes::Vector{GeneticCode},
-    point_mutation_ground_graph::PointMutationGroundGraph,
+    pmg::PointMutationGroundGraph,
     aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
 )
-    fitness::Vector{Float64} = []
+    fitness::Vector{Float64} = []    
     for individual in genetic_codes
-        new_gc_pm_graph = MutationGraphs.PointMutationGraph(
-            point_mutation_ground_graph,
+        new_gc_pm_graph = MutationGraphs.OverwrittenPointMutationGraph(
+            individual.label_order,
+            pmg,
             aa_diff_matrix
         ).graph
         fit_score =
@@ -650,9 +651,10 @@ pFmt(x::Number; p=2, s=3)::String = format(x, width=p + s - 1, precision=s) # 12
 
 
 """
-    optimize(algo::GCEvolAlgorithm; maxiter_with_no_progress = 50) -> (GCEvolAlgorithm, GCEvolAlgorithmState)
+    $(TYPEDSIGNATURES)
 
-Runs the evolutionary optimization process for a genetic code algorithm, tracking progress and stopping when no improvement is observed for a specified number of iterations.
+Runs the evolutionary optimization process for a genetic code algorithm, tracking progress and 
+stopping when no improvement is observed for a specified number of iterations.
 
 # Arguments
 - `algo::GCEvolAlgorithm`: The evolutionary algorithm configuration and operators.

@@ -146,9 +146,9 @@ div(e, d) = e / (d + 1)
 Adds edge weight `e` and acid difference `d`: 
 add(_e_,_d_) = 1/2 _e_ + 1/2 (_d_ + 1) if _e_>0 else 0
 """
-function add(e, d) 
+function add(e, d)
     w = 0.5
-    e > 0 ? w * e + (1-w) * d : 0
+    e > 0 ? w * e + (1 - w) * d : 0
 end
 
 """
@@ -179,29 +179,68 @@ function PointMutationGraph(
     return PointMutationGraph(point_mutation_ground_graph, aa_diff_matrix, MutationGraphs.mult)
 end
 
+"""
+    $(TYPEDSIGNATURES)
+
+Constructs a full `PointMutationGraph` object for the genetic code 
+defined in `point_mutation_ground_graph`, using amino acid assignments as defined in `aa_diff_matrix`.
+The function `f` specifies the computation of the amino acid differences.
+
+# Arguments
+- `point_mutation_ground_graph::PointMutationGroundGraph`: The ground graph for point mutations.
+- `aa_diff_matrix::AminoAcids.AminoacidDiffMatrix`: Matrix of differences between amino acids.
+
+# Notes
+- Edge weights in the adjacency matrix are adjusted according to amino acid differences.
+- Encapsulates all relevant information for mutation and conductance analyses.
+"""
 function PointMutationGraph(
     point_mutation_ground_graph::PointMutationGroundGraph,
     aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
     f::Function
 )
     label_order = point_mutation_ground_graph.gc.label_order
+    OverwrittenPointMutationGraph(label_order, point_mutation_ground_graph, aa_diff_matrix, f)
+end
+
+"""
+    $(TYPEDSIGNATURES)
+
+Constructs a full `PointMutationGraph` object for the genetic code 
+defined in `point_mutation_ground_graph` where the label order is redefined compared
+to the label order in the underlying genetic code in `point_mutation_ground_graph`.
+The function `f` specifies the computation of the amino acid differences.
+    
+# Arguments
+- `label_order::NamedArray`: The (new) mapping from tuples to amino acids.
+- `point_mutation_ground_graph::PointMutationGroundGraph`: The ground graph for point mutations.
+- `aa_diff_matrix::AminoAcids.AminoacidDiffMatrix`: Matrix of differences between amino acids.
+
+# Notes
+- Edge weights in the adjacency matrix are adjusted according to amino acid differences.
+- Encapsulates all relevant information for mutation and conductance analyses.
+"""
+function OverwrittenPointMutationGraph(
+    label_order::NamedVector,
+    point_mutation_ground_graph::PointMutationGroundGraph,
+    aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
+    f::Function
+)
+    if length(label_order) ≠ length(point_mutation_ground_graph.gc)
+        l1 = length(label_order)
+        l2 = length(length(point_mutation_ground_graph.gc))
+        throw("Cannot overwrite labels as the arrays have different lengths: $(l1) ≠ $(l2)")
+    end
+    
     # TODO GUM why not use edges(point_mutation_ground_graph) to get edges?
     edges = findall(x -> x > 0, point_mutation_ground_graph.adjm)
-    adjm = deepcopy(point_mutation_ground_graph.adjm) #adjacency_matrix(point_mutation_ground_graph) 
+    adjm = deepcopy(point_mutation_ground_graph.adjm) # adjacency_matrix(point_mutation_ground_graph) 
     #adjm = zeros(size(point_mutation_ground_graph.adjm)) # maybe faster?
     for e ∈ edges
-        #println(e)
-        #println(point_mutation_graph_adjm[e])
-        #println(aa_hydropathy_diff_matrix[label_order[e[1]], label_order[e[2]]])
-        #println(point_mutation_graph_adjm[e] * (aa_hydropathy_diff_matrix[label_order[e[1]], label_order[e[2]]] + 1))
-
         diff = aa_diff_matrix.diff_matrix[label_order[e[1]], label_order[e[2]]]
         adjm[e] = f(adjm[e], diff)
-        # was: adjm[e] = adjm[e] * (aa_diff_matrix.diff_matrix[label_order[e[1]], label_order[e[2]]] + 1)
     end
-    #println(point_mutation_graph_adjm)
     point_mutation_graph = SimpleWeightedGraph(adjm)
-    #point_mutation_graph
     PointMutationGraph(
         point_mutation_graph,
         adjm,
@@ -209,6 +248,14 @@ function PointMutationGraph(
         point_mutation_ground_graph,
         aa_diff_matrix
     )
+end
+
+function OverwrittenPointMutationGraph(
+    label_order::NamedVector,
+    point_mutation_ground_graph::PointMutationGroundGraph,
+    aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
+)
+    OverwrittenPointMutationGraph(label_order, point_mutation_ground_graph, aa_diff_matrix, mult)
 end
 
 end #module
