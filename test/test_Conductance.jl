@@ -1,11 +1,11 @@
 using GCATConductance, GCATConductance.GeneticCodes, GCATConductance.AminoAcids
-using GCATConductance.Conductance, GCATConductance.MutationGraphs
+using GCATConductance.Conductance, GCATConductance.MutationGraphs, GCATConductance.PointMutations
 using Test, BioSequences, NamedArrays
 
 @testset "Conductance" begin
 
     @testset "Default genetic code (Pawel)" begin
-        pmg = PointMutationGroundGraph(GeneticCodes.sgc, weighted_mutations=false)
+        pmg = PointMutationGroundGraph(GeneticCodes.sgc, weights=OneWeights(GeneticCodes.sgc))
         pm = PointMutationGraph(pmg, AminoAcids.ZERO)
         Φ = partition_conductance(pm)
         ρ = partition_robustness(pm)
@@ -15,7 +15,7 @@ using Test, BioSequences, NamedArrays
 
 
     @testset "Weighted genetic code (our paper)" begin
-        pmg = PointMutationGroundGraph(GeneticCodes.sgc, weighted_mutations=true)
+        pmg = PointMutationGroundGraph(GeneticCodes.sgc)
         pm = PointMutationGraph(pmg, AminoAcids.ZERO)
         Φ = partition_conductance(pm)
         ρ = partition_robustness(pm)

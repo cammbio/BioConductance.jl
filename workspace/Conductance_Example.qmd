@@ -230,7 +230,7 @@ display(gc)
 ```
 
 ```{julia}
-pmg = PointMutationGroundGraph(gc, weighted_mutations=false)
+pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
 chemical_characteristics = [
     "polar",
     "hydropathy",
@@ -256,8 +256,8 @@ v = repeat([[0:length(aa)...]], n)
 ts = reshape(collect(Iterators.product(v...)), 1, :)[1, :] #  make vector
 
 Φs = []
-gc_min::Union{Nothing, GeneticCode} = nothing
-gc_max::Union{Nothing, GeneticCode} = nothing
+gc_min::Union{Nothing,GeneticCode} = nothing
+gc_max::Union{Nothing,GeneticCode} = nothing
 Φmin = 1.0
 Φmax = 0.0
 
@@ -268,7 +268,7 @@ for b in ts
     if length(unique(index)) == (length(aa) + 1) # valid configuration
         add_new_aa_to_gc!(gc, [aa..., AA_Term], [b...]) # NTuple to vector
         #display(gc)
-        pmg = PointMutationGroundGraph(gc; weighted_mutations=false)
+        pmg = PointMutationGroundGraph(gc; weights=OneWeights(gc))
         chemical_characteristics = [
             "polar",
             "hydropathy",

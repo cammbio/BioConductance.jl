@@ -114,8 +114,7 @@ Note: Should work for all `GeneticCodes`.
 - `iterations::Int`: Number of generations to run the algorithm (default: 100).
 - `chemical_characteristics::Vector{String}`: List of amino acid properties to use (default: ["polar", "hydropathy", "molecularvolume", "isoelectric"]).
 - `standardized_values::Bool`: Whether to use standardized property values (default: `true`).
-- `weighted_mutations::Bool`: Whether to use weighted mutation graph edges (default: `false`).
-- `weight_table::NamedArray`: Table of weights for mutations (default: `opt_evolalg_weights`).
+- `weights::Weights`: Table of weights for mutations (default: `opt_evolalg_weights`).
 
 # Returns
 - `GCEvolAlgorithm`: A configured evolutionary algorithm object ready for optimization.
@@ -142,25 +141,10 @@ function GCEvolAlgorithm(
     mutation::Function=rangeflip,
     obj_func::Function=gc_evol_alg_fitness_func,
     iterations::Int=100,
-    chemical_characteristics::Vector{String}=[
-        "polar",
-        "hydropathy",
-        "molecularvolume",
-        "isoelectric",
-    ],
-    standardized_values::Bool=true,
-    weighted_mutations::Bool=false,
-    weight_table::NamedArray=opt_evolalg_weights,
+    weights::Weights=opt_evolalg_weights,
+    aa_diff_matrix::AminoacidDiffMatrix
 )
-    aa_diff_matrix = AminoAcids.AminoacidDiffMatrix(
-        chemical_characteristics,
-        standardized_values=standardized_values,
-    )
-    point_mutation_ground_graph = PointMutationGroundGraph(
-        start_gc,
-        weighted_mutations=weighted_mutations,
-        weight_table=weight_table
-    )
+    point_mutation_ground_graph = PointMutationGroundGraph(start_gc; weights)
 
     GCEvolAlgorithm(
         populationSize,
@@ -948,8 +932,7 @@ optimizing with an evolutionary algorithm, and (optionally) saving all intermedi
 - `iterations::Int`: Number of generations per evolutionary step (default: 100).
 - `chemical_characteristics::Vector{String}`: Amino acid properties to use (default: `["polar", "hydropathy", "molecularvolume", "isoelectric"]`).
 - `standardized_values::Bool`: Whether to use standardized property values (default: `true`).
-- `weighted_mutations::Bool`: Whether to use weighted mutation graph edges (default: `false`).
-- `weight_table::NamedArray`: Table of weights for mutations (default: `opt_evolalg_weights`).
+- `weights::Weights`: Table of weights for mutations (default: `opt_evolalg_weights`).
 - `maxiter_with_no_progress`: Maximum consecutive iterations without improvement before stopping (default: 50).
 
 # Returns
@@ -985,16 +968,14 @@ function full_genetic_code_evolution(
     mutation::Function=rangeflip,
     obj_func::Function=gc_evol_alg_fitness_func,
     iterations::Int=100,
-    chemical_characteristics::Vector{String}=[
-        "polar",
-        "hydropathy",
-        "molecularvolume",
-        "isoelectric",
-    ],
-    standardized_values::Bool=true,
-    weighted_mutations::Bool=false,
-    weight_table::NamedArray=opt_evolalg_weights,
-    maxiter_with_no_progress=50,
+    weights::Weights=opt_evolalg_weights,
+    aa_diff_matrix::AminoacidDiffMatrix=AminoacidDiffMatrix([
+            "polar",
+            "hydropathy",
+            "molecularvolume",
+            "isoelectric",
+        ]; standardized_values=true),
+    maxiter_with_no_progress=50
 )
 
     #start_gc = EmptyGeneticCode()
@@ -1024,7 +1005,7 @@ function full_genetic_code_evolution(
 
         algo = GCEvolAlgorithm(
             aa_new,
-            start_gc,
+            start_gc;
             populationSize=populationSize,
             mutationProbability=mutationProbability,
             crossoverProbability=crossoverProbability,
@@ -1033,10 +1014,8 @@ function full_genetic_code_evolution(
             mutation=mutation,
             obj_func=obj_func,
             iterations=iterations,
-            chemical_characteristics=chemical_characteristics,
-            standardized_values=standardized_values,
-            weighted_mutations=weighted_mutations,
-            weight_table=weight_table,
+            weights,
+            aa_diff_matrix
         )
         algo, state = optimize(algo, maxiter_with_no_progress=maxiter_with_no_progress)
         #println("Neuer bester Code")
@@ -1097,8 +1076,22 @@ function full_genetic_code_evolution(
 end
 
 # Experimental
-# call: GCATConductance.GeneticAlgorithms.optimize2([AA_Term, AA_A])
-function optimize2(aas::Vector{AminoAcid}; ref_gc = EmptyGeneticCode())
+# call: GCATConductance.GeneticAlgorithms.optimize2([AA_A])
+function optimize2(
+    aas::Vector{AminoAcid};
+    ref_gc=EmptyGeneticCode(),
+    iterations::Int=1000,
+    weights::Weights=OneWeights(EmptyGeneticCode()),
+    # aa_diff = AminoAcids.ZERO
+    aa_diff::AminoacidDiffMatrix=AminoacidDiffMatrix([
+            "polar",
+            "hydropathy",
+            "molecularvolume",
+            "isoelectric",
+        ]; standardized_values=true),
+)
+
+    aas = [AA_Term, aas...] # somehow needed... ?!
 
     function TmpGeneticCode(x::Vector, aas::Vector{AminoAcid})
         idx = @.Int(floor(x)) # Get indices.
@@ -1109,22 +1102,10 @@ function optimize2(aas::Vector{AminoAcid}; ref_gc = EmptyGeneticCode())
     ref_Σ = BioCodes.alphabet(ref_gc)
     n = length(aas)
     m = length(ref_gc)
-    pmg = PointMutationGroundGraph(ref_gc, weighted_mutations=false)
-    chemical_characteristics = [
-        "polar",
-        "hydropathy",
-        "molecularvolume",
-        "isoelectric",
-    ]
-    #aa_diff = AminoAcids.ZERO
-    aa_diff = AminoAcids.AminoacidDiffMatrix(
-        chemical_characteristics,
-        standardized_values=true,
-    )
+    pmg = PointMutationGroundGraph(ref_gc; weights)
 
     function f(x::Vector)
         gc = TmpGeneticCode(x, aas)
-        # aas = unique(gc.label_order)
 
         pm = MutationGraphs.OverwrittenPointMutationGraph(gc.label_order, pmg, aa_diff)
         ρ = partition_conductance(pm)
@@ -1140,15 +1121,29 @@ function optimize2(aas::Vector{AminoAcid}; ref_gc = EmptyGeneticCode())
     bounds = boxconstraints(lb=ones(m), ub=(n + 0.999) * ones(m))
 
     information = Information(f_optimum=0.0)
-    options = Options(f_calls_limit=100000, f_tol=1e-5, seed=2)
+    options = Options(f_calls_limit=iterations, f_tol=1e-5, seed=2)
     algorithm = ECA(information=information, options=options)
     #algorithm = DE(information=information, options=options)
 
     res = Metaheuristics.optimize(f, bounds, algorithm)
 
+    myminimizer(res::State) = TmpGeneticCode(res.best_sol.x, aas)
+
     println("Minimum: ", minimum(res))
 
-    myminimizer(res::State) = TmpGeneticCode(res.best_sol.x, aas)
+    opt_gc = myminimizer(res)
+
+    # TODO simplify results
+    pmg = PointMutationGroundGraph(opt_gc; weights)
+    pm = PointMutationGraph(pmg, aa_diff)
+    Φ = partition_conductance(pm)
+    ρ = partition_robustness(pm)
+
+    println("Summary:")
+    println(" Base weights: ", weights.label)
+    println(" aa diff: ", join(aa_diff.chemical_characteristics, ", "), "; standardized: ?")
+    println(" Set conductance Φ(gc) = ", round(Φ, digits=2), "; Set robustness (fitness) ρ(gc) = ", round(ρ, digits=2))
+    println(" Distance to SGC d(gc, SGC) = ", sgc_accordance(opt_gc))
 
     println("Solution: ", myminimizer(res))
     return res, myminimizer(res)

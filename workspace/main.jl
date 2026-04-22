@@ -4,20 +4,20 @@ using GCATConductance.MutationGraphs, GCATConductance.Conductance
 using Serialization, Plots, BioSymbols
 
 # Settings
-standardized_values=true
-weighted_mutations = false
-weight_table=opt_evolalg_weights
-chemical_characteristics = [
-    "polar",
-    "hydropathy",
-    "molecularvolume",
-    "isoelectric",
-]
+# weights=opt_evolalg_weights
+weights = OneWeights(GeneticCodes.sgc)
+aa_diff_matrix = AminoacidDiffMatrix([
+        "polar",
+        "hydropathy",
+        "molecularvolume",
+        "isoelectric",
+    ]; standardized_values=true)
+# diffMatrix = AminoAcids.ZERO
 
 println("Go!")
 evol_gc, nearest_sgc, gc_evolution, deg =
     full_genetic_code_evolution(
-        [[AA_A]];
+        [[AA_A, AA_G, AA_V]];
         #trifonov_order[1:2],
         #trifonov_order,
         #GCATConductance.AminoAcids.random_aa_adding_order(seed = 1234)[1:2],
@@ -25,10 +25,8 @@ evol_gc, nearest_sgc, gc_evolution, deg =
         iterations=100,
         savepath="gnce_results15/",
         save_codes=false,
-        chemical_characteristics,
-        standardized_values,
-        weighted_mutations,
-        weight_table,
+        weights,
+        aa_diff_matrix,
         maxiter_with_no_progress=30,
     )
 #display(plot(evol_gc))
@@ -46,12 +44,13 @@ for iso in isos
     display(transform(evol_gc, tr))
 end
 
-pmg = PointMutationGroundGraph(evol_gc; weighted_mutations)
-diffMatrix = AminoacidDiffMatrix(chemical_characteristics; standardized_values)
-# or: diffMatrix = AminoAcids.ZERO
-pm = PointMutationGraph(pmg, diffMatrix)
+pmg = PointMutationGroundGraph(evol_gc; weights)
+pm = PointMutationGraph(pmg, aa_diff_matrix)
 Φ = partition_conductance(pm)
 ρ = partition_robustness(pm)
 
-println("Distance to SGC d(gc, SGC) = ", sgc_accordance(evol_gc))
-println("Set conductance Φ(gc) = ", round(Φ, digits=2), "; Set robustness ρ(gc) = ", round(ρ, digits=2))
+println("Summary:")
+println(" Base weights: ", weights.label)
+println(" aa diff: ", join(aa_diff_matrix.chemical_characteristics, ", "), "; standardized: ?")
+println(" Set conductance Φ(gc) = ", round(Φ, digits=2), "; Set robustness (fitness) ρ(gc) = ", round(ρ, digits=2))
+println(" Distance to SGC d(gc, SGC) = ", sgc_accordance(evol_gc))

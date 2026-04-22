@@ -93,8 +93,7 @@ end
 struct PointMutationGroundGraph
     graph::SimpleWeightedGraph
     adjm::NamedArray
-    weighted_mutations::Bool
-    weight_table::NamedArray
+    weights::Weights
 end
 
 function gc_evol_alg_fitness_func(
@@ -150,8 +149,7 @@ function convert(algo::GCEvolAlgorithm)
         GCATConductance.MutationGraphs.PointMutationGroundGraph(
             algo.point_mutation_ground_graph.graph,
             algo.point_mutation_ground_graph.adjm,
-            algo.point_mutation_ground_graph.weighted_mutations,
-            algo.point_mutation_ground_graph.weight_table,
+            algo.point_mutation_ground_graph.weights,
         ),
     )
     #println(typeof(converted_gc))
