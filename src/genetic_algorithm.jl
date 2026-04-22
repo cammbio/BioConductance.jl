@@ -3,6 +3,7 @@ module GeneticAlgorithms
 using Evolutionary
 using Metaheuristics
 using BioSequences
+using BioCodes
 using Random
 using Serialization
 using Dates
@@ -623,9 +624,9 @@ Evaluates the fitness of a population of genetic codes for use in the evolutiona
 function gc_evol_alg_fitness_func(
     genetic_codes::Vector{GeneticCode},
     pmg::PointMutationGroundGraph,
-    aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
+    aa_diff_matrix::AminoAcids.AminoacidDiffMatrix;
 )
-    fitness::Vector{Float64} = []    
+    fitness::Vector{Float64} = []
     for individual in genetic_codes
         new_gc_pm_graph = MutationGraphs.OverwrittenPointMutationGraph(
             individual.label_order,
@@ -927,27 +928,10 @@ function load_simulated_gc_with_deg(filepath::String)
 end
 
 """
-    full_genetic_code_evolution(
-        amino_acid_adding_order::Vector{Vector{AminoAcid}},
-        start_gc::GeneticCode = EmptyGeneticCode();
-        savepath::String = "gnce_results/",
-        save_codes::Bool = true,
-        populationSize::Int = 100,
-        mutationProbability::Float64 = 0.05,
-        crossoverProbability::Float64 = 0.8,
-        selection::Function = Evolutionary.roulette,
-        crossover::Function = Evolutionary.UX,
-        mutation::Function = rangeflip,
-        obj_func::Function = gc_evol_alg_fitness_func,
-        iterations::Int = 100,
-        chemical_characteristics::Vector{String} = ["polar", "hydropathy", "molecularvolume", "isoelectric"],
-        standardized_values::Bool = true,
-        weighted_mutations::Bool = false,
-        weight_table::NamedArray = opt_evolalg_weights,
-        maxiter_with_no_progress = 50,
-    ) -> (GeneticCode, GeneticCode, Vector{Vector{GeneticCode}}, Any)
+    $(TYPEDSIGNATURES)
 
-Performs the full stepwise evolution of a genetic code by sequentially introducing new amino acids, optimizing with an evolutionary algorithm, and (optionally) saving all intermediate and final results.
+Performs the full stepwise evolution of a genetic code by sequentially introducing new amino acids, 
+optimizing with an evolutionary algorithm, and (optionally) saving all intermediate and final results.
 
 # Arguments
 - `amino_acid_adding_order::Vector{Vector{AminoAcid}}`: The sequence of amino acids to be added at each evolutionary step.
@@ -1112,14 +1096,20 @@ function full_genetic_code_evolution(
     return start_gc, nearest_sgc_gc, gc_evolution, deg
 end
 
-function optimize2(aas::Vector{AminoAcid})
-    function GeneticCode(x::Vector, aas::Vector{AminoAcid})
-        idx = @.Int(floor(x)) # Get indices
-        GeneticCodes.GeneticCode(aas[idx])
+# Experimental
+# call: GCATConductance.GeneticAlgorithms.optimize2([AA_Term, AA_A])
+function optimize2(aas::Vector{AminoAcid}; ref_gc = EmptyGeneticCode())
+
+    function TmpGeneticCode(x::Vector, aas::Vector{AminoAcid})
+        idx = @.Int(floor(x)) # Get indices.
+        BioCodes.GeneticCode(ref_l, ref_Σ, aas[idx])
     end
 
+    ref_l = BioCodes.tuple_length(ref_gc)
+    ref_Σ = BioCodes.alphabet(ref_gc)
     n = length(aas)
-    pmg = PointMutationGroundGraph(weighted_mutations=true)
+    m = length(ref_gc)
+    pmg = PointMutationGroundGraph(ref_gc, weighted_mutations=false)
     chemical_characteristics = [
         "polar",
         "hydropathy",
@@ -1133,21 +1123,21 @@ function optimize2(aas::Vector{AminoAcid})
     )
 
     function f(x::Vector)
-        gc = GeneticCode(x, aas)
+        gc = TmpGeneticCode(x, aas)
         # aas = unique(gc.label_order)
 
-        pm = PointMutationGraph(pmg, aa_diff)
+        pm = MutationGraphs.OverwrittenPointMutationGraph(gc.label_order, pmg, aa_diff)
         ρ = partition_conductance(pm)
 
         # inequality constraints
-        dist = [length(findall(a -> a == aa, gc.label_order)) for aa in aas]
+        dist = [length(findall(a -> a == aa, gc.label_order)) for aa ∈ aas]
         gx = all(d -> d > 0, dist) ? [-1] : [+1]
         hx = [0.0] # equality constraints
 
-        return ρ, gx, hx # order is important
+        return ρ, gx, hx # Order is important.
     end
 
-    bounds = boxconstraints(lb=ones(64), ub=(n + 0.99) * ones(64))
+    bounds = boxconstraints(lb=ones(m), ub=(n + 0.999) * ones(m))
 
     information = Information(f_optimum=0.0)
     options = Options(f_calls_limit=100000, f_tol=1e-5, seed=2)
@@ -1158,7 +1148,7 @@ function optimize2(aas::Vector{AminoAcid})
 
     println("Minimum: ", minimum(res))
 
-    myminimizer(res::State) = GeneticCode(res.best_sol.x, aas)
+    myminimizer(res::State) = TmpGeneticCode(res.best_sol.x, aas)
 
     println("Solution: ", myminimizer(res))
     return res, myminimizer(res)

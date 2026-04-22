@@ -12,8 +12,13 @@ using ..AminoAcids
 using ..PointMutations
 using ..GeneticCodes
 
-# TODO
-# only use weight_table (special case: all 1)
+# TODO only use weight_table (special case: all 1)
+
+struct Settings
+    weighted_mutations::Bool
+    weight_table::NamedArray
+    aa_diff_matrix::AminoAcids.AminoacidDiffMatrix
+end
 
 """
     $(TYPEDEF)

@@ -48,6 +48,11 @@ function is_point_mutation(rna_seq_1::LongRNA{4}, rna_seq_2::LongRNA{4})
     return mutations == 1, mutation_position, from, to
 end
 
+struct Weights
+    weights::NamedArray
+    label::String
+end
+
 """
     normalized_weights
 
@@ -119,19 +124,8 @@ function get_point_mutation_weight(;
     position::Int,
     weight_table::NamedArray,
 )
-
-    #println(weight_table[from, to, position])
     weight_table[from, to, position]
 end
-
-#=
-get_point_mutation_weight(
-    from = RNA_A,
-    to = RNA_C,
-    position = 3,
-    weight_table = opt_evolalg_weights,
-)
-=#
 
 """
     get_codons_of_amino_acid(; amino_acid::AminoAcid, label_order::NamedArray = sgc.label_order) -> Vector{String}
