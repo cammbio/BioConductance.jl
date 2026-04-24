@@ -514,7 +514,7 @@ end
 
 
 """
-    sgc_accordance(gc::GeneticCode, sgc::GeneticCode = sgc) -> Int
+    $(TYPEDSIGNATURES)
 
 Calculates the total number of codon assignment mismatches between a given genetic code
 and the standard genetic code (SGC) for each amino acid.
@@ -527,7 +527,8 @@ and the standard genetic code (SGC) for each amino acid.
 - `Int`: The overall number of codon assignment mismatches across all amino acids.
 
 # Description
-- For each amino acid used in `gc`, the function counts the number of codons that are assigned to this amino acid in the SGC but not in `gc` (and vice versa).
+- For each amino acid used in `gc`, the function counts the number of codons 
+  that are assigned to this amino acid in the SGC but not in `gc` (and vice versa).
 - The result is the sum of these errors for all amino acids.
 
 # Notes
@@ -545,24 +546,17 @@ n_errors = sgc_accordance(my_gc)
 # See also
 `BioCodes.GeneticCode`, [`GCATConductance.GeneticCodes.sgc`](@ref)
 """
-function sgc_accordance(gc::GeneticCode, sgc::GeneticCode=sgc)
-
+function sgc_accordance(gc::GeneticCode; sgc::GeneticCode=sgc)
     used_aa = unique(gc.label_order)
-    #println("Used aa: $used_aa")
     errors_overall = 0
     for aa in used_aa
         gc_idx = findall(x -> x == aa, gc.label_order)
-        #println("gc_idx: $gc_idx")
         sgc_idx = findall(x -> x == aa, sgc.label_order)
-        #println("sgc_idx: $sgc_idx")   
         matches = length(intersect(gc_idx, sgc_idx))
-        #println("matches: $matches")
         errors = abs(length(sgc_idx) - matches)
-        #println("Errors: $errors")
         errors_overall = errors_overall + errors
     end
 
-    #println("Errors overall: $errors_overall")
     errors_overall
 end
 
@@ -602,7 +596,7 @@ function isomorph_sgc_accordance(
     gc::GeneticCode;
     isomorph_list::Vector{GeneticCode}=isomorph_sgc_list,
 )
-    a = map((i, sgc)::Tuple -> (i, sgc_accordance(gc, sgc)), enumerate(isomorph_sgc_list))
+    a = map((i, sgc)::Tuple -> (i, sgc_accordance(gc; sgc)), enumerate(isomorph_sgc_list))
     m = minimum(map(x -> x[2], a)) # only value, not index    
     midx = findall(x -> x[2] == m, a)
     return a[midx]
@@ -644,7 +638,7 @@ same_aa, n_same, diff_aa, n_diff, n_correct, n_wrong = degeneration_accordance(m
 # See also
 `BioCodes.GeneticCode`, [`sgc`](@ref)
 """
-function degeneration_accordance(gc::GeneticCode, sgc::GeneticCode=sgc)
+function degeneration_accordance(gc::GeneticCode; sgc::GeneticCode=sgc)
     aa_with_same_degeneration::Vector{AminoAcid} = []
     aa_with_different_degeneration::Vector{AminoAcid} = []
 

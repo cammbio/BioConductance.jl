@@ -117,4 +117,20 @@ using Test, BioSequences
         @test gc0 == gc0
     end
 
+    @testset "isomorph equal" begin
+        gc = EmptyGeneticCode()
+        add_new_aa_to_gc!(gc, AA_A, fill(true, length(gc)))
+        gc[rna"UGA"] = AA_Term
+        d = sgc_accordance(gc; sgc=gc)
+        @test d == 0 # per definition
+    end
+
+    @testset "isomorph 2" begin
+        gc = EmptyGeneticCode()
+        add_new_aa_to_gc!(gc, AA_A, fill(true, length(gc)))
+        # replace!(gc, AA_A, 1:length(gc)) # TODO
+        gc[rna"UGA"] = AA_Term
+        d = sgc_accordance(gc)
+        @test d == 2 # UAA, UAG
+    end
 end

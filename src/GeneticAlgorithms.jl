@@ -1,7 +1,6 @@
 module GeneticAlgorithms
 
 using Evolutionary
-using Metaheuristics
 using BioSequences
 using BioCodes
 using Random
@@ -1073,80 +1072,6 @@ function full_genetic_code_evolution(
     end
 
     return start_gc, nearest_sgc_gc, gc_evolution, deg
-end
-
-# Experimental
-# call: GCATConductance.GeneticAlgorithms.optimize2([AA_A])
-function optimize2(
-    aas::Vector{AminoAcid};
-    ref_gc=EmptyGeneticCode(),
-    iterations::Int=1000,
-    weights::Weights=OneWeights(EmptyGeneticCode()),
-    # aa_diff = AminoAcids.ZERO
-    aa_diff::AminoacidDiffMatrix=AminoacidDiffMatrix([
-            "polar",
-            "hydropathy",
-            "molecularvolume",
-            "isoelectric",
-        ]; standardized_values=true),
-)
-
-    aas = [AA_Term, aas...] # somehow needed... ?!
-
-    function TmpGeneticCode(x::Vector, aas::Vector{AminoAcid})
-        idx = @.Int(floor(x)) # Get indices.
-        BioCodes.GeneticCode(ref_l, ref_Σ, aas[idx])
-    end
-
-    ref_l = BioCodes.tuple_length(ref_gc)
-    ref_Σ = BioCodes.alphabet(ref_gc)
-    n = length(aas)
-    m = length(ref_gc)
-    pmg = PointMutationGroundGraph(ref_gc; weights)
-
-    function f(x::Vector)
-        gc = TmpGeneticCode(x, aas)
-
-        pm = MutationGraphs.OverwrittenPointMutationGraph(gc.label_order, pmg, aa_diff)
-        ρ = partition_conductance(pm)
-
-        # inequality constraints
-        dist = [length(findall(a -> a == aa, gc.label_order)) for aa ∈ aas]
-        gx = all(d -> d > 0, dist) ? [-1] : [+1]
-        hx = [0.0] # equality constraints
-
-        return ρ, gx, hx # Order is important.
-    end
-
-    bounds = boxconstraints(lb=ones(m), ub=(n + 0.999) * ones(m))
-
-    information = Information(f_optimum=0.0)
-    options = Options(f_calls_limit=iterations, f_tol=1e-5, seed=2)
-    algorithm = ECA(information=information, options=options)
-    #algorithm = DE(information=information, options=options)
-
-    res = Metaheuristics.optimize(f, bounds, algorithm)
-
-    myminimizer(res::State) = TmpGeneticCode(res.best_sol.x, aas)
-
-    println("Minimum: ", minimum(res))
-
-    opt_gc = myminimizer(res)
-
-    # TODO simplify results
-    pmg = PointMutationGroundGraph(opt_gc; weights)
-    pm = PointMutationGraph(pmg, aa_diff)
-    Φ = partition_conductance(pm)
-    ρ = partition_robustness(pm)
-
-    println("Summary:")
-    println(" Base weights: ", weights.label)
-    println(" aa diff: ", join(aa_diff.chemical_characteristics, ", "), "; standardized: ?")
-    println(" Set conductance Φ(gc) = ", round(Φ, digits=2), "; Set robustness (fitness) ρ(gc) = ", round(ρ, digits=2))
-    println(" Distance to SGC d(gc, SGC) = ", sgc_accordance(opt_gc))
-
-    println("Solution: ", myminimizer(res))
-    return res, myminimizer(res)
 end
 
 end # module
