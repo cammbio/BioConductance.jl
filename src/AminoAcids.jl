@@ -458,21 +458,14 @@ function amino_acid_difference(
     amino_acid_characteristic_values::NamedArray=aa_chemical_characteristics_standardized,
 )
     # TODO GUM 
-    ac = amino_acid_characteristic_values # short version
-    n = length(characteristics)
-    difference = sum([(ac[aa_1, c] - ac[aa_2, c])^2 for c in characteristics]) / n
-
-    # difference = 0
-
-    # for c in characteristics
-    #     difference =
-    #         difference + abs(
-    #             amino_acid_characteristic_values[aa_1, c] -
-    #             amino_acid_characteristic_values[aa_2, c],
-    #         )
-    # end
-    # #println(difference)
-    difference
+    if aa_1 == AA_Term || aa_2 == AA_Term
+        0
+    else
+        ac = amino_acid_characteristic_values # short version
+        n = length(characteristics)
+        difference = sum([(ac[aa_1, c] - ac[aa_2, c])^2 for c in characteristics]) / n
+        difference
+    end
 end
 
 """

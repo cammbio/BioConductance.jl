@@ -1,0 +1,56 @@
+---
+title: The best codes found so far
+author: Markus Gumbel
+execute:
+  echo: false
+  warning: false  
+---
+
+```{julia}
+using GCATConductance, GCATConductance.GeneticCodes, GCATConductance.Analysis
+using GCATConductance.AminoAcids, GCATConductance.PointMutations
+using BioSequences, Plots
+```
+
+# Amino acid differences
+
+```{julia}
+aa_diff_matrix = AminoacidDiffMatrix([
+        "polar",
+        "hydropathy",
+        "molecularvolume",
+        "isoelectric",
+    ]; standardized_values=true)
+
+z = aa_diff_matrix.diff_matrix
+x = string.(names(z)[1])
+y = string.(names(z)[2])
+heatmap(x, y, z, xticks=((1:length(x)) .- 0.5, x), yticks=((1:length(y)) .- 0.5, y),
+    title="Amino acid differences",
+    seriescolor=cgrad([:white, :orange, :red, :black], [0, 0.2, 0.4, 0.8]))
+```
+
+# 1
+
+```{julia}
+weights = OneWeights(GeneticCodes.sgc)
+aa_diff_matrix = AminoacidDiffMatrix([
+        "polar",
+        "hydropathy",
+        "molecularvolume",
+        "isoelectric",
+    ]; standardized_values=true)
+```
+
+```{julia}
+gc = EmptyGeneticCode()
+replace!(gc, (ANYBASE, ANYBASE, ANYBASE), AA_A)
+replace!(gc, (ANYBASE, [RNA_A, RNA_G], ANYBASE), AA_G)
+replace!(gc, ([RNA_U, RNA_C], [RNA_A, RNA_G], ANYBASE), AA_Term)
+display(gc)
+```
+
+
+```{julia}
+Analysis.summary(gc, weights, aa_diff_matrix)
+```

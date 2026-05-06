@@ -20,6 +20,7 @@ function optimize(
             "molecularvolume",
             "isoelectric",
         ]; standardized_values=true),
+    kwargs...        
 )
 
     aas = [AA_Term, aas...] # somehow needed... ?!
@@ -53,10 +54,10 @@ function optimize(
 
     information = Information(f_optimum=0.0)
     options = Options(f_calls_limit=iterations, f_tol=1e-5)
-    algorithm = algorithm(information=information, options=options)
+    alg = algorithm(;information, options, kwargs...)
     #algorithm = DE(information=information, options=options)
 
-    res = Metaheuristics.optimize(f, bounds, algorithm)
+    res = Metaheuristics.optimize(f, bounds, alg)
     opt_gc = TmpGeneticCode(res.best_sol.x, aas)
 
     return res, opt_gc

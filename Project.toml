@@ -7,6 +7,7 @@ authors = ["Jean-Luc Busch <jlb.wo@web.de>", "Markus Gumbel <m.gumbel@th-mannhei
 projects = ["test"]
 
 [deps]
+BenchmarkTools = "6e4b80f9-dd63-53aa-95a3-0cdb28fa8baf"
 BioCodes = "5da0a781-4ec8-4633-a007-8ceb506d1ca1"
 BioSequences = "7e6ae17a-c86d-528c-b3b9-7f778a29fe59"
 BioSymbols = "3c28c6f8-a34d-59c4-9654-267d177fcfa9"
@@ -39,6 +40,7 @@ StatsBase = "2913bbd2-ae8a-5f71-8c99-4fb6c76f3a91"
 StatsPlots = "f3b207a7-027a-5e70-b257-86293d7955fd"
 
 [compat]
+BenchmarkTools = "1.8.0"
 BioCodes = "0.2.1"
 DocStringExtensions = "0.9.5"
 Format = "1.3.7"

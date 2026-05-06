@@ -10,8 +10,8 @@ export GeneticCode,
     StandardGeneticCode,
     EmptyGeneticCode,
     sgc,
-    add_new_aa_to_gc,
-    add_new_aa_to_gc!,
+    replace,
+    replace!,
     sgc_accordance,
     isomorph_sgc_accordance,
     degeneration_accordance,
@@ -23,7 +23,8 @@ export GeneticCode,
     Σ_permutations,
     Transformation,
     transform,
-    reverse
+    reverse,
+    ANYBASE
 
 """
     Σ
@@ -116,6 +117,8 @@ The standard genetic code (SGC) as a `GeneticCode` object, mapping each RNA codo
 """
 const sgc = StandardGeneticCode(; alphabet=RNAAlphabet)
 
+import Base.replace, Base.replace!
+
 """
     $(TYPEDSIGNATURES)
 
@@ -135,30 +138,22 @@ Returns a new `GeneticCode` object with the specified amino acid inserted at sel
 
 # Example
 ```julia
-new_gc = add_new_aa_to_gc(sgc, AA_X, my_bool_vector)
+new_gc = Base.replace(sgc, AA_X, my_bool_vector)
 ```
 """
-function add_new_aa_to_gc(
+function Base.replace(
     genetic_code::GeneticCode,
     new_aa::AminoAcid,
     new_places::Vector{Bool},
 )
-    if length(new_places) != length(genetic_code.label_order)
-        error("new_places needs the same length like genetic_code.label_order")
-    end
-
     new_genetic_code = deepcopy(genetic_code)
-    new_genetic_code.label_order[new_places] .= new_aa
-    new_genetic_code
+    replace!(new_genetic_code, new_aa, new_places)
+    return new_genetic_code
 end
 
 
 """
-    add_new_aa_to_gc!(
-        genetic_code::GeneticCode,
-        aa_new::AminoAcid,
-        aa_new_places::Vector{Bool},
-    ) -> NamedArray
+    $(TYPEDSIGNATURES)
 
 In-place modification of a `GeneticCode` object by assigning a new amino acid at specified codon positions.
 
@@ -177,10 +172,10 @@ In-place modification of a `GeneticCode` object by assigning a new amino acid at
 
 # Example
 ```julia
-add_new_aa_to_gc!(gc, AA_X, my_bool_vector)
+Base.replace!(gc, AA_X, my_bool_vector)
 ```
 """
-function add_new_aa_to_gc!(
+function Base.replace!(
     genetic_code::GeneticCode,
     aa_new::AminoAcid,
     aa_new_places::Vector{Bool},
@@ -194,11 +189,7 @@ function add_new_aa_to_gc!(
 end
 
 """
-    add_new_aa_to_gc(
-        genetic_code::GeneticCode,
-        new_aa::Vector{AminoAcid},
-        new_places::Vector{Int},
-    ) -> GeneticCode
+    $(TYPEDSIGNATURES)
 
 Returns a new `GeneticCode` object with multiple new amino acids inserted at specified codon positions.
 
@@ -206,7 +197,9 @@ Returns a new `GeneticCode` object with multiple new amino acids inserted at spe
 - `genetic_code::GeneticCode`: The original genetic code to modify.
 - `new_aa::Vector{AminoAcid}`: A vector of amino acids to assign to codons.
 - `new_places::Vector{Int}`: An integer vector of the same length as `genetic_code.label_order`. 
-For each `i`, codon positions where `new_places .== i` are assigned `new_aa[i]`.
+  Index positions set to 0 are not modified. Index positions set to 1 are re-set with the amino acid
+  referred by the amino acid at index position 1 in `new_aa`. This continues for the remaining
+  index positions 2, 3, ...
 
 # Returns
 - `GeneticCode`: A new genetic code object with the specified amino acids assigned at positions indicated by `new_places`.
@@ -218,41 +211,33 @@ For each `i`, codon positions where `new_places .== i` are assigned `new_aa[i]`.
 
 # Example
 ```julia
-new_gc = add_new_aa_to_gc(sgc, [AA_X, AA_Y], my_int_vector)
+new_gc = Base.replace(sgc, [AA_X, AA_Y], my_int_vector)
 ```
 """
-function add_new_aa_to_gc(
+function Base.replace(
     genetic_code::GeneticCode,
     new_aa::Vector{AminoAcid},
     new_places::Vector{Int},
 )
-    if length(new_places) != length(genetic_code.label_order)
-        error("new_places needs the same length like genetic_code.label_order")
-    end
-
     new_genetic_code = deepcopy(genetic_code)
-
-    for i = 1:(length(unique(new_places))-1)
-        new_genetic_code.label_order[new_places.==i] .= new_aa[i]
-    end
-    new_genetic_code
-
+    replace!(new_genetic_code, new_aa, new_places)
+    return new_genetic_code
 end
 
 
 """
-    add_new_aa_to_gc!(
-        genetic_code::GeneticCode,
-        aa_new::Vector{AminoAcid},
-        aa_new_places::Vector{Int},
-    ) -> NamedArray
+    $(TYPEDSIGNATURES)
 
 In-place modification of a `GeneticCode` object by assigning multiple new amino acids at specified codon positions.
 
 # Arguments
 - `genetic_code::GeneticCode`: The genetic code to modify.
 - `aa_new::Vector{AminoAcid}`: A vector of amino acids to assign to codons.
-- `aa_new_places::Vector{Int}`: An integer vector of the same length as `genetic_code.label_order`. For each `i`, codon positions where `aa_new_places .== i` are assigned `aa_new[i]`.
+- `aa_new_places::Vector{Int}`: An integer vector of the same length as `genetic_code.label_order`.
+   Index positions set to 0 are not modified. Index positions set to 1 are re-set with the amino acid
+  referred by the amino acid at index position 1 in `new_aa`. This continues for the remaining
+  index positions 2, 3, ...
+
 
 # Returns
 - `NamedArray`: The modified amino acid order array (`label_order`) of the genetic code.
@@ -264,10 +249,10 @@ In-place modification of a `GeneticCode` object by assigning multiple new amino 
 
 # Example
 ```julia
-add_new_aa_to_gc!(gc, [AA_X, AA_Y], my_int_vector)
+Base.replace!(gc, [AA_X, AA_Y], my_int_vector)
 ```
 """
-function add_new_aa_to_gc!(
+function Base.replace!(
     genetic_code::GeneticCode,
     aa_new::Vector{AminoAcid},
     aa_new_places::Vector{Int},
@@ -276,8 +261,40 @@ function add_new_aa_to_gc!(
         error("new_places needs the same length like genetic_code.label_order")
     end
 
-    for i = 1:(length(unique(aa_new))-1)
+    for i = 1:(length(unique(aa_new)))
         genetic_code.label_order[aa_new_places.==i] .= aa_new[i]
+    end
+end
+
+# --- to BioCodes.jl ---
+abstract type ANYBASE end
+
+function Base.replace(
+    genetic_code::GeneticCode,
+    codons::Tuple,
+    new_amino_acid::AminoAcid
+)
+    new_genetic_code = deepcopy(genetic_code)
+    replace!(new_genetic_code, codons, new_amino_acid)
+    return new_genetic_code
+end
+
+function Base.replace!(
+    genetic_code::GeneticCode,
+    codons::Tuple,
+    new_amino_acid::AminoAcid
+)
+    all = alphabet(genetic_code)
+    bs1 = codons[1] == ANYBASE ? all : codons[1]
+    bs2 = codons[2] == ANYBASE ? all : codons[2]
+    bs3 = codons[3] == ANYBASE ? all : codons[3]
+
+    for n1 in bs1
+        for n2 in bs2
+            for n3 in bs3
+                genetic_code[LongRNA{4}([n1, n2, n3])] = new_amino_acid
+            end
+        end
     end
 end
 

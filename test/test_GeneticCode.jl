@@ -12,13 +12,13 @@ using Test, BioSequences
     @testset "add one aa" begin
         gc = EmptyGeneticCode()
         b = [i == 1 for i in 1:64]
-        gc = add_new_aa_to_gc(gc, AA_A, b)
+        gc = replace(gc, AA_A, b)
         @test gc.label_order[1] == AA_A
         @test all(gc.label_order[2:end] .== AA_Term)
 
         gc = EmptyGeneticCode()
         b = [i == 1 for i in 1:64]
-        add_new_aa_to_gc!(gc, AA_A, b)
+        replace!(gc, AA_A, b)
         @test gc.label_order[1] == AA_A
         @test all(gc.label_order[2:end] .== AA_Term)
     end
@@ -28,7 +28,7 @@ using Test, BioSequences
         p = zeros(Int, 64)
         p[30] = 1
         p[54] = 2
-        gc = add_new_aa_to_gc(gc, [AA_A, AA_V], p)
+        gc = replace(gc, [AA_A, AA_V], p)
         @test gc.label_order[30] == AA_A
         @test gc.label_order[54] == AA_V
         @test all(gc.label_order[[1:29..., 31:53..., 55:end...]] .== AA_Term)
@@ -40,7 +40,7 @@ using Test, BioSequences
         p[30] = 1
         p[54] = 2
         # TODO change API
-        add_new_aa_to_gc!(gc, [AA_A, AA_V, AA_Term], p)
+        replace!(gc, [AA_A, AA_V, AA_Term], p)
         @test gc.label_order[30] == AA_A
         @test gc.label_order[54] == AA_V
         @test all(gc.label_order[[1:29..., 31:53..., 55:end...]] .== AA_Term)
@@ -119,7 +119,7 @@ using Test, BioSequences
 
     @testset "isomorph equal" begin
         gc = EmptyGeneticCode()
-        add_new_aa_to_gc!(gc, AA_A, fill(true, length(gc)))
+        replace!(gc, AA_A, fill(true, length(gc)))
         gc[rna"UGA"] = AA_Term
         d = sgc_accordance(gc; sgc=gc)
         @test d == 0 # per definition
@@ -127,7 +127,7 @@ using Test, BioSequences
 
     @testset "isomorph 2" begin
         gc = EmptyGeneticCode()
-        add_new_aa_to_gc!(gc, AA_A, fill(true, length(gc)))
+        replace!(gc, AA_A, fill(true, length(gc)))
         # replace!(gc, AA_A, 1:length(gc)) # TODO
         gc[rna"UGA"] = AA_Term
         d = sgc_accordance(gc)

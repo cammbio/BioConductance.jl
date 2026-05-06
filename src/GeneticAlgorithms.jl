@@ -285,7 +285,7 @@ function initial_population(algo::GCEvolAlgorithm)
 
     while length(population) < algo.populationSize
         individual = rand(vcat(0:length(algo.aa_new)), n)
-        new_gc = add_new_aa_to_gc(algo.gc, algo.aa_new, individual)
+        new_gc = replace(algo.gc, algo.aa_new, individual)
 
         if length(unique(new_gc.label_order)) == expected_aa_count_in_new_gc
             push!(population, individual)
@@ -505,8 +505,8 @@ function update_state!(algo::GCEvolAlgorithm, state::GCEvolAlgorithmState)
             #println("mache mutation")
         end
 
-        child1_gc = add_new_aa_to_gc(algo.gc, algo.aa_new, child1)
-        child2_gc = add_new_aa_to_gc(algo.gc, algo.aa_new, child2)
+        child1_gc = replace(algo.gc, algo.aa_new, child1)
+        child2_gc = replace(algo.gc, algo.aa_new, child2)
 
         #println("Anzahl Aminosäuren bisher: ", length(unique(algo.gc.label_order)))
         #println("Neue Aminosäuren: ",length(algo.aa_new))

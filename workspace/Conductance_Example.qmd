@@ -266,7 +266,7 @@ for b in ts
     gc = GeneticCode(l, Σ)
     index = [b...]
     if length(unique(index)) == (length(aa) + 1) # valid configuration
-        add_new_aa_to_gc!(gc, [aa..., AA_Term], [b...]) # NTuple to vector
+        replace!(gc, [aa..., AA_Term], [b...]) # NTuple to vector
         #display(gc)
         pmg = PointMutationGroundGraph(gc; weights=OneWeights(gc))
         chemical_characteristics = [

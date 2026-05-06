@@ -6,11 +6,6 @@ using ..GeneticCodes, ..Conductance, ..AminoAcids, ..PointMutations, ..MutationG
 
 function summary(gc::GeneticCode, weights::Weights, aa_diff_matrix::AminoacidDiffMatrix)
     isos = isomorph_sgc_accordance(gc)
-    # for iso in isos
-    #     id, _ = iso
-    #     tr = reverse(isomorph_info[id])
-    #     display(transform(gc, tr))
-    # end
 
     pmg = PointMutationGroundGraph(gc; weights)
     pm = PointMutationGraph(pmg, aa_diff_matrix)
@@ -28,18 +23,20 @@ function summary(gc::GeneticCode, weights::Weights, aa_diff_matrix::AminoacidDif
     println("Genetic code (solution):")
     display(gc)
 
-    id, _ = isos[1] # first isomorph code
-    tr = reverse(isomorph_info[id])
-    tgc = transform(gc, tr)
-    tpmg = PointMutationGroundGraph(tgc; weights)
-    tpm = PointMutationGraph(tpmg, aa_diff_matrix)
-    Φt = partition_conductance(tpm)
-    ρt = partition_robustness(tpm)
-    println("Summary transformed:")
-    println(" Set conductance Φ(gc) = ", round(Φt, digits=2), "; Set robustness (fitness) ρ(gc) = ", round(ρt, digits=2))
-    println(" equal: ", ρt == ρ)
-    println("First transformed genetic code (", tr, "):")
-    display(tgc)
+    for iso in isos
+        id, _ = iso
+        tr = reverse(isomorph_info[id])
+        tgc = transform(gc, tr)
+        tpmg = PointMutationGroundGraph(tgc; weights)
+        tpm = PointMutationGraph(tpmg, aa_diff_matrix)
+        Φt = partition_conductance(tpm)
+        ρt = partition_robustness(tpm)
+        println("Summary transformed:")
+        println(" Set conductance Φ(gc) = ", round(Φt, digits=3), "; Set robustness (fitness) ρ(gc) = ", round(ρt, digits=3))
+        println(" equal: ", ρt == ρ)
+        println("First transformed genetic code (", tr, "):")
+        display(tgc)
+    end
 end
 
 end # module
