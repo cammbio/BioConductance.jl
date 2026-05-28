@@ -15,7 +15,7 @@ function summary(gc::GeneticCode, weights::Weights, aa_diff_matrix::AminoacidDif
     println("Summary:")
     println(" Base weights: ", weights.label)
     println(" aa diff: ", join(aa_diff_matrix.chemical_characteristics, ", "), "; standardized: ?")
-    println(" Set conductance Φ(gc) = ", round(Φ, digits=2), "; Set robustness (fitness) ρ(gc) = ", round(ρ, digits=2))
+    println(" Set conductance Φ(gc) = ", round(Φ, digits=3), "; Set robustness (fitness) ρ(gc) = ", round(ρ, digits=3))
     println(" Distance to SGC       d(gc, SGC): ", sgc_accordance(gc))
     # println(" Degeneration to SGC deg(gc, SGC): ", degeneration_accordance(gc))
     println(" Number of isomorph genetic codes: ", length(isos))
@@ -34,7 +34,7 @@ function summary(gc::GeneticCode, weights::Weights, aa_diff_matrix::AminoacidDif
         println("Summary transformed:")
         println(" Set conductance Φ(gc) = ", round(Φt, digits=3), "; Set robustness (fitness) ρ(gc) = ", round(ρt, digits=3))
         println(" equal: ", ρt == ρ)
-        println("First transformed genetic code (", tr, "):")
+        println(" Transformed genetic code (", tr, "):")
         display(tgc)
     end
 end

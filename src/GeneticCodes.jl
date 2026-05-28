@@ -566,7 +566,7 @@ n_errors = sgc_accordance(my_gc)
 function sgc_accordance(gc::GeneticCode; sgc::GeneticCode=sgc)
     used_aa = unique(gc.label_order)
     errors_overall = 0
-    for aa in used_aa
+    for aa ∈ used_aa
         gc_idx = findall(x -> x == aa, gc.label_order)
         sgc_idx = findall(x -> x == aa, sgc.label_order)
         matches = length(intersect(gc_idx, sgc_idx))
