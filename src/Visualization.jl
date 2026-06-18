@@ -1,5 +1,6 @@
 module Gcvis
-export top_visualisations, comparison_scatter_plot, course_of_evolution_line_plot
+export top_visualisations, comparison_scatter_plot, course_of_evolution_line_plot,
+    amino_acid_colors, amino_acid_color_dict
 using Plots
 import Plots.plot
 using BioSymbols
@@ -8,6 +9,49 @@ using DataFrames
 using Statistics
 using ..AminoAcids
 using ..GeneticCodes
+
+"""
+    amino_acid_colors
+
+A vector of 21 distinct colors assigned to the 20 standard amino acids and the stop codon.
+
+# Contents
+- Each color is selected from the `:tab10` color palette.
+- The order of colors corresponds to the order in [`standard_amino_acids`](@ref), with the last color assigned to the stop codon.
+
+# Returns
+- `Vector{Color}`: A vector of colors, one for each amino acid and the stop codon.
+
+# Notes
+- The colors are typically used for consistent visualization of amino acids in plots and figures.
+- The color palette can be changed by modifying the palette argument.
+
+# See also
+[`standard_amino_acids`](@ref)
+"""
+const amino_acid_colors = palette(:tab10, 21)
+
+"""
+    amino_acid_color_dict
+
+A dictionary mapping each standard amino acid and the stop codon to a distinct color.
+
+# Contents
+- Keys: Amino acid objects from [`standard_amino_acids`](@ref)
+- Values: Corresponding colors from [`GCATConductance.AminoAcids.amino_acid_colors`](@ref)
+
+# Returns
+- `Dict{AminoAcid, Color}`: A dictionary assigning a unique color to each amino acid and the stop codon.
+
+# Notes
+- Useful for consistent coloring of amino acids in visualizations and plots.
+- The mapping order corresponds to the order in [`standard_amino_acids`](@ref).
+
+# See also
+[`standard_amino_acids`](@ref), [`GCATConductance.AminoAcids.amino_acid_colors`](@ref)
+"""
+amino_acid_color_dict = Dict(standard_amino_acids .=> amino_acid_colors)
+
 
 """
     plot(

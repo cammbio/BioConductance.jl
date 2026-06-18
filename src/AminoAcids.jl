@@ -4,7 +4,6 @@ using BioSequences
 using BioSymbols
 using BioAlignments
 using NamedArrays
-using Plots
 using StatsBase
 using Random
 
@@ -12,8 +11,6 @@ export standard_amino_acids,
     amino_acid_names,
     aa_chemical_characteristics,
     aa_chemical_characteristics_standardized,
-    amino_acid_colors,
-    amino_acid_color_dict,
     trifonov_order,
     AminoacidDiffMatrix,
     random_aa_adding_order,
@@ -596,55 +593,6 @@ const BLOSUM62 = begin
 end
 
 
-#TODO Prüfen ob das in anderes Skript/Datei gehört
-
-"""
-    amino_acid_colors
-
-A vector of 21 distinct colors assigned to the 20 standard amino acids and the stop codon.
-
-# Contents
-- Each color is selected from the `:tab10` color palette.
-- The order of colors corresponds to the order in [`standard_amino_acids`](@ref), with the last color assigned to the stop codon.
-
-# Returns
-- `Vector{Color}`: A vector of colors, one for each amino acid and the stop codon.
-
-# Notes
-- The colors are typically used for consistent visualization of amino acids in plots and figures.
-- The color palette can be changed by modifying the palette argument.
-
-# See also
-[`standard_amino_acids`](@ref)
-"""
-const amino_acid_colors = palette(:tab10, 21)
-
-"""
-    amino_acid_color_dict
-
-A dictionary mapping each standard amino acid and the stop codon to a distinct color.
-
-# Contents
-- Keys: Amino acid objects from [`standard_amino_acids`](@ref)
-- Values: Corresponding colors from [`GCATConductance.AminoAcids.amino_acid_colors`](@ref)
-
-# Returns
-- `Dict{AminoAcid, Color}`: A dictionary assigning a unique color to each amino acid and the stop codon.
-
-# Notes
-- Useful for consistent coloring of amino acids in visualizations and plots.
-- The mapping order corresponds to the order in [`standard_amino_acids`](@ref).
-
-# See also
-[`standard_amino_acids`](@ref), [`GCATConductance.AminoAcids.amino_acid_colors`](@ref)
-"""
-amino_acid_color_dict = Dict(standard_amino_acids .=> amino_acid_colors)
-
-#amino_acid_color_dict[AA_Term]
-#values(amino_acid_color_dict)
-
-#Trifonov-Reihenfolge
-
 """
     trifonov_order::Vector{Vector{AminoAcid}}
 
@@ -690,9 +638,6 @@ const trifonov_order::Vector{Vector{AminoAcid}} = [
 
 """
     random_aa_adding_order(; seed::Int=Nothing)
-
-
-    random_aa_adding_order(; seed::Int = Nothing)
 
 Returns a random order for the addition of amino acids.  
 Generates a list of 20 vectors, each containing a single standard amino acid (`AminoAcid`), arranged in a shuffled order. If a seed is provided, the shuffle is reproducible.
