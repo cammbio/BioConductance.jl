@@ -974,7 +974,8 @@ function full_genetic_code_evolution(
             "molecularvolume",
             "isoelectric",
         ]; standardized_values=true),
-    maxiter_with_no_progress=50
+    maxiter_with_no_progress=50,
+    kwargs...
 )
 
     #start_gc = EmptyGeneticCode()
