@@ -12,3 +12,4 @@ workspace/build/
 workspace/.gitignore
 *tmp.jl
 latest.jser
+metric.png

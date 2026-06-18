@@ -2,10 +2,12 @@ module AminoAcids
 
 using BioSequences
 using BioSymbols
+using BioAlignments
 using NamedArrays
 using Plots
 using StatsBase
 using Random
+
 export standard_amino_acids,
     amino_acid_names,
     aa_chemical_characteristics,
@@ -320,8 +322,6 @@ const isoelectric_values = [
 ]
 
 
-#[amino_acid_names;;hydropathy_values] 
-
 """
     aa_chemical_characteristics
 
@@ -363,7 +363,6 @@ const aa_chemical_characteristics = NamedArray(
 )
 
 
-#Da die verschiedenen Eigenschaften unterschiedliche Wertebereich abdecken, werden sie nun jeweils standardisiert auf den Mittelwert 0 mit einer Standardabweichung von 1
 """
     aa_chemical_characteristics_standardized
 
@@ -409,10 +408,25 @@ const aa_chemical_characteristics_standardized = NamedArray(
     ),
     ("aminoacid", "characteristics"),
 )
-#display(aa_chemical_characteristics_standardized)
 
+# This does not work:
+#function elenaDistance(a::Vector{T}, b::Vector{U}) where {T<:Number,U<:Number}
+function elenaDistance(a::Vector{<:Number}, b::Vector{<:Number})
+    de = sqrt(sum(a .^ 2)) + sqrt(sum(b .^ 2))
+    if de == 0
+        0
+    else
+        sqrt(sum((a .- b) .^ 2)) / de
+    end
+end
 
-#Funktion zum Berechnen des Unterschieds zwischen zwei Aminosäuren anhand von Eigenschaften
+function cosdist(a::Vector{<:Number}, b::Vector{<:Number})
+    if a == zero(a) || b == zero(b)
+        0
+    else
+        1 - sum(a .* b) / (sqrt(sum(a .^ 2)) * sqrt(sum(b .^ 2)))
+    end
+end
 
 """
     amino_acid_difference(
@@ -457,14 +471,13 @@ function amino_acid_difference(
     ],
     amino_acid_characteristic_values::NamedArray=aa_chemical_characteristics_standardized,
 )
-    # TODO GUM 
     if aa_1 == AA_Term || aa_2 == AA_Term
         0
     else
         ac = amino_acid_characteristic_values # short version
-        n = length(characteristics)
-        difference = sum([(ac[aa_1, c] - ac[aa_2, c])^2 for c in characteristics]) / n
-        difference
+        a1 = [ac[aa_1, characteristics]...] # Make vector.
+        a2 = [ac[aa_2, characteristics]...]
+        elenaDistance(a1, a2) # Calculate distance.
     end
 end
 
@@ -551,10 +564,13 @@ function AminoacidDiffMatrix(
         end
     end
 
-    #aa_diff_matrix
     AminoacidDiffMatrix(characteristics, amino_acid_characteristic_values, aa_diff_matrix)
 end
 
+"""
+Zero element (neutral element for addition) of AminoacidDiffMatrix:
+all pairwise differences are 0.
+"""
 const ZERO = AminoacidDiffMatrix(
     [],
     NamedArray([]),
@@ -564,6 +580,20 @@ const ZERO = AminoacidDiffMatrix(
         ("minuend", "subtrahend")
     )
 )
+
+const BLOSUM62 = begin
+    calc(aa1, aa2) = aa1 == aa2 ? 0 : (3 - BLOSUM62[aa1, aa2]) / 8
+    M = [calc(aa1, aa2) for aa1 ∈ standard_amino_acids, aa2 ∈ standard_amino_acids]
+    AminoacidDiffMatrix(
+        [],
+        NamedArray([]),
+        NamedArray(
+            M,
+            (standard_amino_acids, standard_amino_acids),
+            ("minuend", "subtrahend")
+        )
+    )
+end
 
 
 #TODO Prüfen ob das in anderes Skript/Datei gehört

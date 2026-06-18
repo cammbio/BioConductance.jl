@@ -1,0 +1,51 @@
+---
+title: Overview on amino acid difference matrices
+author: Markus Gumbel
+execute:
+  echo: false
+  warning: false  
+---
+
+```{julia}
+using GCATConductance, GCATConductance.GeneticCodes, GCATConductance.Analysis
+using GCATConductance.AminoAcids, GCATConductance.PointMutations
+using BioSequences, Plots
+```
+
+```{julia}
+function heatplot(z, title)
+    x = string.(names(z)[1])
+    y = string.(names(z)[2])
+    return heatmap(x, y, z; xticks=((1:length(x)) .- 0.5, x), yticks=((1:length(y)) .- 0.5, y),
+        title,
+        aspect_ratio=:equal,
+        size=(500, 500),
+        seriescolor=cgrad([:white, :lightblue, :black], [0, 0.5, 1]))
+end
+```
+
+# All properties
+
+```{julia}
+aa_diff_matrix = AminoacidDiffMatrix([
+        "polar",
+        "hydropathy",
+        "molecularvolume",
+        "isoelectric",
+    ]; standardized_values=true)
+
+heatplot(aa_diff_matrix.diff_matrix, "All biochemical properties")
+```
+
+# Polarity
+
+```{julia}
+aa_diff_matrix = AminoacidDiffMatrix(["polar"]; standardized_values=true)
+heatplot(aa_diff_matrix.diff_matrix, "Polarity")
+```
+
+# BLOSUM62
+
+```{julia}
+heatplot(AminoAcids.BLOSUM62.diff_matrix, "BLOSUM62")
+```

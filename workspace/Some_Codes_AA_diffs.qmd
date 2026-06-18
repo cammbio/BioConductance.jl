@@ -1,0 +1,49 @@
+---
+title: "Demo: some codes"
+author: Markus Gumbel
+execute:
+  echo: false
+  warning: false  
+---
+
+```{julia}
+using GCATConductance, GCATConductance.GeneticCodes, GCATConductance.Analysis
+using GCATConductance.AminoAcids, GCATConductance.PointMutations
+using BioSequences, Plots
+```
+
+This notebook shows some examples for conductance calculations when amino acid differences are used.
+
+```{julia}
+# Code with Alanine, Valine and stop signal.
+example_code = begin
+    gc = EmptyGeneticCode()
+    replace!(gc, (ANYBASE, ANYBASE, ANYBASE), AA_A)
+    replace!(gc, (ANYBASE, [RNA_A, RNA_G], ANYBASE), AA_G)
+    replace!(gc, ([RNA_U, RNA_C], [RNA_A, RNA_G], ANYBASE), AA_Term)
+    gc
+end
+```
+
+# All amino acid properties
+
+```{julia}
+weights = OneWeights(GeneticCodes.sgc)
+aa_diff_matrix = AminoacidDiffMatrix([
+        "polar",
+        "hydropathy",
+        "molecularvolume",
+        "isoelectric",
+    ]; standardized_values=true)
+
+Analysis.summary(example_code, weights, aa_diff_matrix)
+```
+
+# BLOSUM example
+
+```{julia}
+weights = OneWeights(GeneticCodes.sgc)
+aa_diff_matrix = AminoAcids.BLOSUM62
+
+Analysis.summary(example_code, weights, aa_diff_matrix)
+```
