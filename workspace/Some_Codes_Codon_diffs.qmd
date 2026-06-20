@@ -1,0 +1,34 @@
+---
+title: "Demo: some codes"
+author: Markus Gumbel
+execute:
+  echo: false
+  warning: false  
+---
+
+```{julia}
+using GCATConductance, GCATConductance.GeneticCodes, GCATConductance.Analysis
+using GCATConductance.AminoAcids, GCATConductance.PointMutations
+using BioSequences, Plots
+```
+
+This notebook shows some examples for conductance calculations when codon differences are used.
+
+# Confirmation MDPI paper
+
+```{julia}
+# Settings:
+weights=opt_evolalg_weights
+aa_diff_matrix = AminoAcids.ZERO
+aas = [stripped_alphabet(AminoAcid)...]
+
+algorithm = Metaheuristics.ECA
+iterations = 1000000
+
+opt_gc = Optimizer.optimize(aas; weights, aa_diff_matrix, iterations,
+    algorithm, N_init=200, K=5, η_max=2.5)
+```
+
+```{julia}
+Analysis.summary(opt_gc, weights, aa_diff_matrix)
+```
