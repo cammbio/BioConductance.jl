@@ -35,13 +35,13 @@ function optimize(
     aas::Vector{AminoAcid};
     ref_gc=EmptyGeneticCode(),
     iterations::Int=1000,
-    algorithm=ECA, # ECA, DE, PSO
+    algorithm::Type=ECA, # ECA, DE, PSO or GCEvolAlgorithm
     weights::Weights=OneWeights(EmptyGeneticCode()),
     aa_diff_matrix=AminoAcids.ZERO,
     kwargs...)
 
     if algorithm == GeneticAlgorithms.GCEvolAlgorithm # own implementation
-        opt_gc, nearest_sgc, gc_evolution, deg = full_genetic_code_evolution(
+        opt_gc, _nearest_sgc, _gc_evolution, deg = full_genetic_code_evolution(
             [aas];
             start_gc=deepcopy(ref_gc),
             save_codes=false,
@@ -96,7 +96,7 @@ function optimizeMetaheuristics(
     aas::Vector{AminoAcid};
     ref_gc=EmptyGeneticCode(),
     iterations::Int=10000,
-    algorithm=ECA, # ECA, DE, PSO
+    algorithm::Type{<:Metaheuristics.AbstractParameters}=ECA,
     weights::Weights=OneWeights(EmptyGeneticCode()),
     aa_diff_matrix=AminoAcids.ZERO,
     kwargs...
@@ -105,7 +105,7 @@ function optimizeMetaheuristics(
     aas = [AA_Term, aas...] # somehow needed... ?!
 
     function TmpGeneticCode(x::Vector, aas::Vector{AminoAcid})
-        idx = @.Int(floor(x)) # Get indices.
+        idx = trunc.(Int, x) # Get indices.
         BioCodes.GeneticCode(ref_l, ref_Σ, aas[idx])
     end
 
@@ -115,16 +115,19 @@ function optimizeMetaheuristics(
     m = length(ref_gc)
     pmg = PointMutationGroundGraph(ref_gc; weights)
 
+    gx_feasible = [-1]
+    hx = [0.0]
+
     function f(x::Vector)
         gc = TmpGeneticCode(x, aas)
 
         pm = MutationGraphs.OverwrittenPointMutationGraph(gc.label_order, pmg, aa_diff_matrix)
         ρ = partition_conductance(pm)
 
-        # inequality constraints:
-        dist = [length(findall(a -> a == aa, gc.label_order)) for aa ∈ aas]
-        gx = all(d -> d > 0, dist) ? [-1] : [+1]
-        hx = [0.0] # equality constraints
+        # inequality constraints: number of missing amino acids as graded violation signal;
+        # lets Deb's feasibility rules rank infeasible solutions by proximity to feasibility.
+        missing = count(aa -> !any(==(aa), gc.label_order), aas)
+        gx = missing == 0 ? gx_feasible : [missing]
 
         return ρ, gx, hx # Order is important.
     end
