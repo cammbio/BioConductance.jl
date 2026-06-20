@@ -216,18 +216,22 @@ function OverwrittenPointMutationGraph(
 )
     if length(label_order) ≠ length(point_mutation_ground_graph.gc)
         l1 = length(label_order)
-        l2 = length(length(point_mutation_ground_graph.gc))
+        l2 = length(point_mutation_ground_graph.gc)
         throw("Cannot overwrite labels as the arrays have different lengths: $(l1) ≠ $(l2)")
     end
 
-    # TODO GUM why not use edges(point_mutation_ground_graph) to get edges?
-    edges = findall(x -> x > 0, point_mutation_ground_graph.adjm)
-    adjm = deepcopy(point_mutation_ground_graph.adjm) # adjacency_matrix(point_mutation_ground_graph) 
-    #adjm = zeros(size(point_mutation_ground_graph.adjm)) # maybe faster?
-    for e ∈ edges
-        diff = aa_diff_matrix.diff_matrix[label_order[e[1]], label_order[e[2]]]
-        adjm[e] = f(adjm[e], diff)
+    g = point_mutation_ground_graph.graph
+    n = nv(g)
+    raw = zeros(n, n)  # fresh matrix avoids deepcopy of the ground graph's adjm
+    for e in Graphs.edges(g)  # iterate actual edges only, avoids findall over full matrix
+        i, j, w = src(e), dst(e), weight(e)
+        d = aa_diff_matrix.diff_matrix[label_order[i], label_order[j]]
+        new_w = f(w, d)
+        raw[i, j] = new_w
+        raw[j, i] = new_w  # graph is undirected
     end
+    tuple_names = names(point_mutation_ground_graph.adjm, 1)  # reuse codon names from ground graph
+    adjm = NamedArray(raw, (tuple_names, tuple_names))
     point_mutation_graph = SimpleWeightedGraph(adjm)
     PointMutationGraph(
         point_mutation_graph,
