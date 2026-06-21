@@ -1,10 +1,10 @@
 module Optimizer
 
-export optimize
+export optimize, optimizeSA
 
 using ..GeneticCodes, ..Conductance, ..AminoAcids, ..PointMutations, ..MutationGraphs,
     ..GeneticAlgorithms
-using Metaheuristics, BioSymbols, BioCodes
+using Metaheuristics, Optim, BioSymbols, BioCodes
 
 """
     optimize(aas; ref_gc, iterations, algorithm, weights, aa_diff_matrix, kwargs...)
@@ -51,6 +51,15 @@ function optimize(
             kwargs...
         )
         return opt_gc
+    elseif algorithm == Optim.SimulatedAnnealing
+        return optimizeSA(
+            aas;
+            ref_gc,
+            iterations,
+            weights,
+            aa_diff_matrix,
+            algorithm,
+            kwargs...)[2] # only code (no training data)
     else # Metaheuristics
         return optimizeMetaheuristics(
             aas;
@@ -143,6 +152,94 @@ function optimizeMetaheuristics(
     opt_gc = TmpGeneticCode(res.best_sol.x, aas)
 
     return res, opt_gc
+end
+
+"""
+    optimizeSA(aas; ref_gc, iterations, weights, aa_diff_matrix, temperature, kwargs...)
+
+Find a genetic code that minimizes the partition conductance using simulated annealing
+(via Optim.jl). Unlike `optimizeMetaheuristics`, the search operates directly on discrete
+codon-to-amino-acid index assignments, avoiding a continuous relaxation.
+
+Each SA step either reassigns a randomly chosen codon to a new amino acid, or — if that
+would remove an amino acid entirely — swaps two codons to preserve feasibility. Every
+amino acid in `aas` is therefore guaranteed to appear at least once throughout the search.
+
+# Arguments
+- `aas::Vector{AminoAcid}`: Amino acids that must each be assigned to at least one codon.
+
+# Keyword Arguments
+- `ref_gc`: Reference genetic code defining alphabet and tuple length. Defaults to
+  `EmptyGeneticCode()`.
+- `iterations::Int=10000`: Maximum number of SA steps.
+- `weights::Weights=OneWeights(EmptyGeneticCode())`: Edge weights for the point-mutation
+  graph.
+- `aa_diff_matrix=AminoAcids.ZERO`: Pairwise amino acid difference matrix used to weight
+  mutation costs.
+- `temperature=Optim.log_temperature`: Temperature schedule `T(t)` controlling acceptance
+  of worse solutions. Defaults to `1/log(t)`.
+
+# Returns
+A tuple `(result, opt_gc)` where `result` is the raw `Optim.OptimizationResults` and
+`opt_gc` is the optimized `GeneticCode`.
+"""
+function optimizeSA(
+    aas::Vector{AminoAcid};
+    ref_gc=EmptyGeneticCode(),
+    iterations::Int=10000,
+    weights::Weights=OneWeights(EmptyGeneticCode()),
+    aa_diff_matrix=AminoAcids.ZERO,
+    temperature=Optim.log_temperature,
+    kwargs...
+)
+    aas = [AA_Term, aas...] # somehow needed... ?!
+
+    ref_l = BioCodes.tuple_length(ref_gc)
+    ref_Σ = BioCodes.alphabet(ref_gc)
+    n = length(aas)
+    m = length(ref_gc)
+    pmg = PointMutationGroundGraph(ref_gc; weights)
+
+    # Round-robin initial assignment guarantees every amino acid appears at least once.
+    # Float64 state is required: Optim infers the objective-value type T from eltype(x0),
+    # so Vector{Int} would cause InexactError when storing Float64 conductance into T=Int64.
+    x0 = Float64[mod1(i, n) for i in 1:m]
+
+    function f(x::Vector{Float64})
+        idx = round.(Int, x)
+        gc = BioCodes.GeneticCode(ref_l, ref_Σ, aas[idx])
+        pm = MutationGraphs.OverwrittenPointMutationGraph(gc.label_order, pmg, aa_diff_matrix)
+        partition_conductance(pm)
+    end
+
+    # Neighbor: reassign a random codon; fall back to a swap if the reassignment would
+    # remove the last occurrence of an amino acid (which would break feasibility).
+    function neighbor!(x_current::Vector{Float64}, x_proposal::Vector{Float64})
+        copyto!(x_proposal, x_current) # Copy current to proposal.
+        i = rand(1:m) # Select a codon.
+        old_aa = round(Int, x_proposal[i]) # old amino acid of this codon
+        new_aa = rand(1:n) # new amino acid
+        if new_aa != old_aa && count(j -> round(Int, j) == old_aa, x_proposal) ≤ 1
+            # old_aa is the last amino acid or even gone. No replacement.
+            # Just swap two amino acids:
+            j = rand(1:m)
+            x_proposal[i], x_proposal[j] = x_proposal[j], x_proposal[i]
+        else
+            # Reassign an amino acid to codon:
+            x_proposal[i] = Float64(new_aa)
+        end
+    end
+
+    result = Optim.optimize(
+        f, x0,
+        Optim.SimulatedAnnealing(neighbor=neighbor!, temperature=temperature),
+        Optim.Options(;iterations)
+    )
+
+    opt_x = round.(Int, Optim.minimizer(result))
+    opt_gc = BioCodes.GeneticCode(ref_l, ref_Σ, aas[opt_x])
+    print(result)
+    return result, opt_gc
 end
 
 end # module
