@@ -131,7 +131,9 @@ function optimizeMetaheuristics(
         gc = TmpGeneticCode(x, aas)
 
         pm = MutationGraphs.OverwrittenPointMutationGraph(gc.label_order, pmg, aa_diff_matrix)
-        ρ = partition_conductance(pm)
+        # ρ = partition_conductance(pm) # is the actual value.
+        # Noise is added to prevent Metaheuristics to early stop.
+        ρ = partition_conductance(pm) + 1e-8 * rand()
 
         # inequality constraints: number of missing amino acids as graded violation signal;
         # lets Deb's feasibility rules rank infeasible solutions by proximity to feasibility.
@@ -143,14 +145,16 @@ function optimizeMetaheuristics(
 
     bounds = boxconstraints(lb=ones(m), ub=(n + 0.999999) * ones(m))
 
-    information = Information(f_optimum=0.0)
-    options = Options(f_calls_limit=iterations, f_tol=1e-5)
+    information = Information()
+    # f_tol=-1.0 disables convergence stopping (abs(Δf) < -1 is always false).
+    options = Options(; iterations, f_tol=-1.0, parallel_evaluation = false, verbose = true)
     alg = algorithm(; information, options, kwargs...)
     #algorithm = DE(information=information, options=options)
 
     res = Metaheuristics.optimize(f, bounds, alg)
     opt_gc = TmpGeneticCode(res.best_sol.x, aas)
 
+    print(res)
     return res, opt_gc
 end
 
@@ -164,6 +168,8 @@ codon-to-amino-acid index assignments, avoiding a continuous relaxation.
 Each SA step either reassigns a randomly chosen codon to a new amino acid, or — if that
 would remove an amino acid entirely — swaps two codons to preserve feasibility. Every
 amino acid in `aas` is therefore guaranteed to appear at least once throughout the search.
+
+Note: Does not work with Int64 as Optimizer.jl only supports Float.
 
 # Arguments
 - `aas::Vector{AminoAcid}`: Amino acids that must each be assigned to at least one codon.
