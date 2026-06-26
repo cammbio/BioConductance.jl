@@ -1,6 +1,6 @@
 module Optimizer
 
-export optimize, optimizeSA
+export optimize, optimizeSA, optimizeGA
 
 using ..GeneticCodes, ..Conductance, ..AminoAcids, ..PointMutations, ..MutationGraphs,
     ..GeneticAlgorithms
@@ -59,6 +59,14 @@ function optimize(
             weights,
             aa_diff_matrix,
             algorithm,
+            kwargs...)[2] # only code (no training data)
+    elseif algorithm == GA
+        return optimizeGA(
+            aas;
+            ref_gc,
+            iterations,
+            weights,
+            aa_diff_matrix,
             kwargs...)[2] # only code (no training data)
     else # Metaheuristics
         return optimizeMetaheuristics(
@@ -154,6 +162,90 @@ function optimizeMetaheuristics(
     res = Metaheuristics.optimize(f, bounds, alg)
     opt_gc = TmpGeneticCode(res.best_sol.x, aas)
 
+    print(res)
+    return res, opt_gc
+end
+
+"""
+    optimizeGA(aas; ref_gc, iterations, weights, aa_diff_matrix, N, kwargs...)
+
+Find a genetic code that minimizes the partition conductance using the Metaheuristics.jl
+`GA` algorithm. The search space is a continuous box over codon-to-amino-acid index
+assignments, truncated to integers at evaluation time. A feasibility constraint enforces
+that every amino acid in `aas` appears at least once.
+
+Unlike `optimizeMetaheuristics`, `GA` does not suffer from premature stopping due to
+population variance collapse, so no objective noise is needed.
+
+# Arguments
+- `aas::Vector{AminoAcid}`: Amino acids that must each be assigned to at least one codon.
+
+# Keyword Arguments
+- `ref_gc`: Reference genetic code defining alphabet and tuple length. Defaults to
+  `EmptyGeneticCode()`.
+- `iterations::Int=500`: Number of GA generations.
+- `weights::Weights=OneWeights(EmptyGeneticCode())`: Edge weights for the point-mutation
+  graph.
+- `aa_diff_matrix=AminoAcids.ZERO`: Pairwise amino acid difference matrix used to weight
+  mutation costs.
+- `N::Int=100`: Population size.
+- `kwargs...`: Additional keyword arguments forwarded to the `GA` constructor.
+
+# Returns
+A tuple `(result, opt_gc)` where `result` is the raw `Metaheuristics.OptimizationResult`
+and `opt_gc` is the optimized `GeneticCode`.
+"""
+function optimizeGA(
+    aas::Vector{AminoAcid};
+    ref_gc=EmptyGeneticCode(),
+    iterations::Int=500,
+    weights::Weights=OneWeights(EmptyGeneticCode()),
+    aa_diff_matrix=AminoAcids.ZERO,
+    N::Int=100,
+    kwargs...
+)
+    aas = [AA_Term, aas...]
+
+    ref_l = BioCodes.tuple_length(ref_gc)
+    ref_Σ = BioCodes.alphabet(ref_gc)
+    n = length(aas)
+    m = length(ref_gc)
+    pmg = PointMutationGroundGraph(ref_gc; weights)
+
+    gx_feasible = [-1]
+    hx = [0.0]
+
+    function TmpGeneticCode(x::Vector, aas::Vector{AminoAcid})
+        idx = trunc.(Int, x)
+        BioCodes.GeneticCode(ref_l, ref_Σ, aas[idx])
+    end
+
+    function f(x::Vector)
+        gc = TmpGeneticCode(x, aas)
+        pm = MutationGraphs.OverwrittenPointMutationGraph(gc.label_order, pmg, aa_diff_matrix)
+        ρ = partition_conductance(pm)
+        missing = count(aa -> !any(==(aa), gc.label_order), aas)
+        gx = missing == 0 ? gx_feasible : [missing]
+        return ρ, gx, hx
+    end
+
+    bounds = boxconstraints(lb=ones(m), ub=(n + 0.999999) * ones(m))
+
+    information = Information()
+    options = Options(; iterations, f_tol=1E-8, parallel_evaluation=false, verbose=true)
+
+    alg = GA(;
+        N,
+        crossover=SBX(; bounds),
+        mutation=PolynomialMutation(; bounds),
+        environmental_selection=GenerationalReplacement(),
+        information,
+        options,
+        kwargs...
+    )
+
+    res = Metaheuristics.optimize(f, bounds, alg)
+    opt_gc = TmpGeneticCode(res.best_sol.x, aas)
     print(res)
     return res, opt_gc
 end
