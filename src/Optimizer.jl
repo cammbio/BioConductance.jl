@@ -60,7 +60,7 @@ function optimize(
             aa_diff_matrix,
             algorithm,
             kwargs...)[2] # only code (no training data)
-    elseif algorithm == GA
+    elseif algorithm == Metaheuristics.GA
         return optimizeGA(
             aas;
             ref_gc,
@@ -220,6 +220,7 @@ function optimizeGA(
         BioCodes.GeneticCode(ref_l, ref_Σ, aas[idx])
     end
 
+    # TODO redundant
     function f(x::Vector)
         gc = TmpGeneticCode(x, aas)
         pm = MutationGraphs.OverwrittenPointMutationGraph(gc.label_order, pmg, aa_diff_matrix)
