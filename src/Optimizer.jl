@@ -4,7 +4,7 @@ export optimize, optimizeSA, optimizeGA
 
 using ..GeneticCodes, ..Conductance, ..AminoAcids, ..PointMutations, ..MutationGraphs,
     ..GeneticAlgorithms
-using Metaheuristics, Optim, BioSymbols, BioCodes
+using Metaheuristics, Optim, BioSymbols, BioCodes, ProgressMeter
 
 """
     optimize(aas; ref_gc, iterations, algorithm, weights, aa_diff_matrix, kwargs...)
@@ -60,14 +60,6 @@ function optimize(
             aa_diff_matrix,
             algorithm,
             kwargs...)[2] # only code (no training data)
-    elseif algorithm == Metaheuristics.GA
-        return optimizeGA(
-            aas;
-            ref_gc,
-            iterations,
-            weights,
-            aa_diff_matrix,
-            kwargs...)[2] # only code (no training data)
     else # Metaheuristics
         return optimizeMetaheuristics(
             aas;
@@ -91,6 +83,9 @@ The search space is a continuous box over codon-to-amino-acid index assignments,
 to integers at evaluation time. A feasibility constraint enforces that every amino acid in
 `aas` appears at least once in the resulting code.
 
+`GA` does not suffer from premature stopping due to
+population variance collapse, so no objective noise is needed.
+
 # Arguments
 - `aas::Vector{AminoAcid}`: Amino acids that must each be assigned to at least one codon.
 
@@ -98,7 +93,8 @@ to integers at evaluation time. A feasibility constraint enforces that every ami
 - `ref_gc`: Reference genetic code defining alphabet and tuple length. Defaults to
   `EmptyGeneticCode()`.
 - `iterations::Int=10000`: Maximum number of objective function evaluations.
-- `algorithm=ECA`: Metaheuristics algorithm constructor (e.g. `ECA`, `DE`, `PSO`).
+- `population::Int=200`: Population size (only GA).
+- `algorithm=GA`: Metaheuristics algorithm constructor (e.g. `GA`, `ECA`, `DE`, `PSO`).
 - `weights::Weights=OneWeights(EmptyGeneticCode())`: Edge weights for the point-mutation
   graph.
 - `aa_diff_matrix=AminoAcids.ZERO`: Pairwise amino acid difference matrix used to weight
@@ -113,7 +109,8 @@ function optimizeMetaheuristics(
     aas::Vector{AminoAcid};
     ref_gc=EmptyGeneticCode(),
     iterations::Int=10000,
-    algorithm::Type{<:Metaheuristics.AbstractParameters}=ECA,
+    population::Int=200,
+    algorithm::Type{<:Metaheuristics.AbstractParameters}=Metaheuristics.GA,
     weights::Weights=OneWeights(EmptyGeneticCode()),
     aa_diff_matrix=AminoAcids.ZERO,
     kwargs...
@@ -139,9 +136,9 @@ function optimizeMetaheuristics(
         gc = TmpGeneticCode(x, aas)
 
         pm = MutationGraphs.OverwrittenPointMutationGraph(gc.label_order, pmg, aa_diff_matrix)
-        # ρ = partition_conductance(pm) # is the actual value.
+        ρ = partition_conductance(pm) # is the actual value.
         # Noise is added to prevent Metaheuristics to early stop.
-        ρ = partition_conductance(pm) + 1e-8 * rand()
+        # ρ = partition_conductance(pm) + 1e-8 * rand()
 
         # inequality constraints: number of missing amino acids as graded violation signal;
         # lets Deb's feasibility rules rank infeasible solutions by proximity to feasibility.
@@ -151,105 +148,45 @@ function optimizeMetaheuristics(
         return ρ, gx, hx # Order is important.
     end
 
-    bounds = boxconstraints(lb=ones(m), ub=(n + 0.999999) * ones(m))
+    bounds = if algorithm == Metaheuristics.GA
+        boxconstraints(lb=ones(Int, m), ub=n * ones(Int, m))
+    else
+        boxconstraints(lb=ones(m), ub=(n + 0.999999) * ones(m))
+    end
 
     information = Information()
     # f_tol=-1.0 disables convergence stopping (abs(Δf) < -1 is always false).
-    options = Options(; iterations, f_tol=-1.0, parallel_evaluation = false, verbose = true)
-    alg = algorithm(; information, options, kwargs...)
-    #algorithm = DE(information=information, options=options)
+    options = Options(; iterations, f_tol=1E-10, parallel_evaluation=false, verbose=false)
 
-    res = Metaheuristics.optimize(f, bounds, alg)
-    opt_gc = TmpGeneticCode(res.best_sol.x, aas)
-
-    print(res)
-    return res, opt_gc
-end
-
-"""
-    optimizeGA(aas; ref_gc, iterations, weights, aa_diff_matrix, N, kwargs...)
-
-Find a genetic code that minimizes the partition conductance using the Metaheuristics.jl
-`GA` algorithm. The search space is a continuous box over codon-to-amino-acid index
-assignments, truncated to integers at evaluation time. A feasibility constraint enforces
-that every amino acid in `aas` appears at least once.
-
-Unlike `optimizeMetaheuristics`, `GA` does not suffer from premature stopping due to
-population variance collapse, so no objective noise is needed.
-
-# Arguments
-- `aas::Vector{AminoAcid}`: Amino acids that must each be assigned to at least one codon.
-
-# Keyword Arguments
-- `ref_gc`: Reference genetic code defining alphabet and tuple length. Defaults to
-  `EmptyGeneticCode()`.
-- `iterations::Int=500`: Number of GA generations.
-- `weights::Weights=OneWeights(EmptyGeneticCode())`: Edge weights for the point-mutation
-  graph.
-- `aa_diff_matrix=AminoAcids.ZERO`: Pairwise amino acid difference matrix used to weight
-  mutation costs.
-- `N::Int=100`: Population size.
-- `kwargs...`: Additional keyword arguments forwarded to the `GA` constructor.
-
-# Returns
-A tuple `(result, opt_gc)` where `result` is the raw `Metaheuristics.OptimizationResult`
-and `opt_gc` is the optimized `GeneticCode`.
-"""
-function optimizeGA(
-    aas::Vector{AminoAcid};
-    ref_gc=EmptyGeneticCode(),
-    iterations::Int=500,
-    weights::Weights=OneWeights(EmptyGeneticCode()),
-    aa_diff_matrix=AminoAcids.ZERO,
-    N::Int=100,
-    kwargs...
-)
-    aas = [AA_Term, aas...]
-
-    ref_l = BioCodes.tuple_length(ref_gc)
-    ref_Σ = BioCodes.alphabet(ref_gc)
-    n = length(aas)
-    m = length(ref_gc)
-    pmg = PointMutationGroundGraph(ref_gc; weights)
-
-    gx_feasible = [-1]
-    hx = [0.0]
-
-    function TmpGeneticCode(x::Vector, aas::Vector{AminoAcid})
-        idx = trunc.(Int, x)
-        BioCodes.GeneticCode(ref_l, ref_Σ, aas[idx])
+    # Detailed settings for algorithm:
+    alg = if algorithm == Metaheuristics.GA
+        # GA requires some more parameters:
+        GA(;
+            N=population,
+            crossover=SBX(; bounds),
+            mutation=PolynomialMutation(; bounds),
+            environmental_selection=GenerationalReplacement(),
+            information,
+            options,
+            kwargs...
+        )
+    else
+        algorithm(; information, options, kwargs...)
     end
 
-    # TODO redundant
-    function f(x::Vector)
-        gc = TmpGeneticCode(x, aas)
-        pm = MutationGraphs.OverwrittenPointMutationGraph(gc.label_order, pmg, aa_diff_matrix)
-        ρ = partition_conductance(pm)
-        missing = count(aa -> !any(==(aa), gc.label_order), aas)
-        gx = missing == 0 ? gx_feasible : [missing]
-        return ρ, gx, hx
-    end
-
-    bounds = boxconstraints(lb=ones(m), ub=(n + 0.999999) * ones(m))
-
-    information = Information()
-    options = Options(; iterations, f_tol=1E-8, parallel_evaluation=false, verbose=true)
-
-    alg = GA(;
-        N,
-        crossover=SBX(; bounds),
-        mutation=PolynomialMutation(; bounds),
-        environmental_selection=GenerationalReplacement(),
-        information,
-        options,
-        kwargs...
+    progress = Progress(iterations; desc="Optimizing: ", showspeed=true)
+    res = Metaheuristics.optimize(f, bounds, alg;
+        logger = status -> next!(progress;
+            showvalues = [(:iteration, status.iteration),
+                          (:best, round(status.best_sol.f; digits=4))])
     )
-
-    res = Metaheuristics.optimize(f, bounds, alg)
+    finish!(progress)
     opt_gc = TmpGeneticCode(res.best_sol.x, aas)
+
     print(res)
     return res, opt_gc
 end
+
 
 """
     optimizeSA(aas; ref_gc, iterations, weights, aa_diff_matrix, temperature, kwargs...)
@@ -332,7 +269,7 @@ function optimizeSA(
     result = Optim.optimize(
         f, x0,
         Optim.SimulatedAnnealing(neighbor=neighbor!, temperature=temperature),
-        Optim.Options(;iterations)
+        Optim.Options(; iterations)
     )
 
     opt_x = round.(Int, Optim.minimizer(result))

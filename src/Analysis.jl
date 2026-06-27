@@ -5,7 +5,7 @@ export summary
 using ..GeneticCodes, ..Conductance, ..AminoAcids, ..PointMutations, ..MutationGraphs
 
 function summary(gc::GeneticCode, weights::Weights, aa_diff_matrix::AminoacidDiffMatrix)
-    isos = weights == OneWeights ? isomorph_sgc_accordance(gc) : []
+    isos = weights.label == "ones" ? isomorph_sgc_accordance(gc) : []
 
     pmg = PointMutationGroundGraph(gc; weights)
     pm = PointMutationGraph(pmg, aa_diff_matrix)
