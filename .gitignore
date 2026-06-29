@@ -7,9 +7,11 @@ nohup.out
 codon_table.png
 *.ipynb
 *.pdf
+*-tmp.*
 docs/build/
 workspace/build/
 workspace/.gitignore
-*tmp.jl
 latest.jser
 metric.png
+.claude
+CLAUDE.md

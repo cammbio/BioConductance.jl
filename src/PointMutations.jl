@@ -4,6 +4,8 @@ using BioSequences
 using BioSymbols
 using NamedArrays
 using BioCodes
+using LinearAlgebra
+
 export is_point_mutation,
     point_mutation_weight,
     distance_of_codons,
@@ -12,7 +14,8 @@ export is_point_mutation,
     normalized_weights,
     opt_evolalg_weights,
     Weights,
-    OneWeights
+    OneWeights,
+    issymmetric
 
 """
     is_point_mutation(rna_seq_1::LongRNA{4}, rna_seq_2::LongRNA{4}) -> (Bool, Int, RNA, RNA)
@@ -56,12 +59,23 @@ struct Weights
     label::String
 end
 
+function issymmetric(w::Weights)
+    _, _, d = size(w.weights.array)
+    for p ∈ d
+        if !LinearAlgebra.issymmetric(w.weights.array[:,:,p])
+            return false
+        end
+    end
+    return true
+end
+
 function OneWeights(gc::GeneticCode)
     Σ = alphabet(gc)
     l = tuple_length(gc)
     w = [c1 == c2 ? 0 : 1 for c1 in Σ, c2 in Σ, k in 1:l]
     Weights(NamedArray(w, (Σ, Σ, 1:l)), "ones")
 end
+
 
 """
     normalized_weights

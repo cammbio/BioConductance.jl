@@ -9,12 +9,14 @@ using Statistics
 
 #Performance-Optimierung?
 """
-    set_conductance(g::SimpleWeightedGraph{Int64,Float64}, partition, set_symbol) -> Float64
+    set_conductance(g::AbstractSimpleWeightedGraph, partition, set_symbol) -> Float64
 
 Calculates the conductance of a subset of nodes within a weighted graph, given a partition and a set symbol.
+Works for both undirected (`SimpleWeightedGraph`) and directed (`SimpleWeightedDiGraph`) graphs.
+For directed graphs, edge weights in `g[v, :]` represent outgoing flow from the set.
 
 # Arguments
-- `g::SimpleWeightedGraph{Int64,Float64}`: The weighted graph.
+- `g::AbstractSimpleWeightedGraph`: The weighted graph.
 - `partition`: An array specifying the partition assignment for each node.
 - `set_symbol`: The symbol or value identifying the subset of interest within the partition.
 
@@ -28,7 +30,7 @@ Calculates the conductance of a subset of nodes within a weighted graph, given a
 # See also
 [`set_robustness`](@ref), [`partition_conductance`](@ref)
 """
-function set_conductance(g::SimpleWeightedGraph{Int64,Float64}, partition, set_symbol)
+function set_conductance(g::AbstractSimpleWeightedGraph, partition, set_symbol)
     v = findall(x -> x == set_symbol, partition)
     #println("Index: ", v)
     sum_of_all_edges_in_set = sum(SimpleWeightedGraphs.adjacency_matrix(g)[v, :])
@@ -40,12 +42,12 @@ function set_conductance(g::SimpleWeightedGraph{Int64,Float64}, partition, set_s
 end
 
 """
-    set_robustness(g::SimpleWeightedGraph{Int64,Float64}, partition, set_symbol) -> Float64
+    set_robustness(g::AbstractSimpleWeightedGraph, partition, set_symbol) -> Float64
 
 Computes the robustness of a subset within a weighted graph, defined as 1 minus the conductance of that set.
 
 # Arguments
-- `g::SimpleWeightedGraph{Int64,Float64}`: The weighted graph.
+- `g::AbstractSimpleWeightedGraph`: The weighted graph.
 - `partition`: An array specifying the partition assignment for each node.
 - `set_symbol`: The symbol or value identifying the subset within the partition.
 
@@ -59,17 +61,17 @@ Computes the robustness of a subset within a weighted graph, defined as 1 minus 
 # See also
 [`set_conductance`](@ref), [`partition_robustness`](@ref)
 """
-function set_robustness(g::SimpleWeightedGraph{Int64,Float64}, partition, set_symbol)
+function set_robustness(g::AbstractSimpleWeightedGraph, partition, set_symbol)
     1 - set_conductance(g, partition, set_symbol)
 end
 
 """
-    partition_conductance(g::SimpleWeightedGraph{Int64,Float64}, partition) -> Float64
+    partition_conductance(g::AbstractSimpleWeightedGraph, partition) -> Float64
 
 Calculates the mean conductance across all unique sets in a partition of the graph.
 
 # Arguments
-- `g::SimpleWeightedGraph{Int64,Float64}`: The weighted graph.
+- `g::AbstractSimpleWeightedGraph`: The weighted graph.
 - `partition`: An array specifying the partition assignment for each node.
 
 # Returns
@@ -82,7 +84,7 @@ Calculates the mean conductance across all unique sets in a partition of the gra
 # See also
 [`set_conductance`](@ref), [`partition_robustness`](@ref)
 """
-function partition_conductance(g::SimpleWeightedGraph{Int64,Float64}, partition)
+function partition_conductance(g::AbstractSimpleWeightedGraph, partition)
     mean([set_conductance(g, partition, symbol) for symbol in unique(partition)])
 end
 
@@ -91,12 +93,12 @@ function partition_conductance(pmg::PointMutationGraph)
 end
 
 """
-    partition_robustness(g::SimpleWeightedGraph{Int64,Float64}, partition) -> Float64
+    partition_robustness(g::AbstractSimpleWeightedGraph, partition) -> Float64
 
 Calculates the mean robustness across all unique sets in a partition of the graph.
 
 # Arguments
-- `g::SimpleWeightedGraph{Int64,Float64}`: The weighted graph.
+- `g::AbstractSimpleWeightedGraph`: The weighted graph.
 - `partition`: An array specifying the partition assignment for each node.
 
 # Returns
@@ -109,7 +111,7 @@ Calculates the mean robustness across all unique sets in a partition of the grap
 # See also
 [`set_robustness`](@ref), [`partition_conductance`](@ref)
 """
-function partition_robustness(g::SimpleWeightedGraph{Int64,Float64}, partition)
+function partition_robustness(g::AbstractSimpleWeightedGraph, partition)
     mean([set_robustness(g, partition, symbol) for symbol in unique(partition)])
 end
 

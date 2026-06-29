@@ -21,15 +21,16 @@ end
     $(TYPEDEF)
 
 A struct representing the ground graph for codon point mutations, including the weighted adjacency matrix and associated parameters.
+Parametric on `G<:AbstractSimpleWeightedGraph` so that both undirected (`SimpleWeightedGraph`) and directed (`SimpleWeightedDiGraph`) graphs are supported.
 
 # Notes
 - Used as the basis for constructing mutation graphs during genetic code analysis and optimization.
 """
-struct PointMutationGroundGraph
+struct PointMutationGroundGraph{G<:AbstractSimpleWeightedGraph}
     "The underlying code"
     gc::GeneticCode
     "The graph object representing point mutations between tuples."
-    graph::SimpleWeightedGraph
+    graph::G
     "The adjacency matrix of mutation weights between tuples."
     adjm::NamedArray
     "The table of mutation weights used for edge construction."
@@ -77,9 +78,12 @@ function PointMutationGroundGraph(
         end
     end
 
-    # TODO unweighted:
-    point_mutation_ground_graph = SimpleWeightedGraph(point_mutation_ground_graph_adjm)
-    # point_mutation_ground_graph = SimpleWeightedDiGraph(point_mutation_ground_graph_adjm)
+    directed = !issymmetric(weights)
+    point_mutation_ground_graph = if directed
+        SimpleWeightedDiGraph(point_mutation_ground_graph_adjm)
+    else
+        SimpleWeightedGraph(point_mutation_ground_graph_adjm)
+    end
 
     PointMutationGroundGraph(
         gc,
@@ -89,27 +93,30 @@ function PointMutationGroundGraph(
     )
 end
 
+
 """
-    PointMutationGraph
+    PointMutationGraph{G,H}
 
 A struct representing the full mutation graph for codons, with amino acid assignments and mutation weights.
+Parametric on `G<:AbstractSimpleWeightedGraph` (this graph's type) and `H<:AbstractSimpleWeightedGraph` (the ground graph's type),
+enabling fully type-stable dispatch for both undirected and directed variants.
 
 # Fields
-- `graph::SimpleWeightedGraph`: The graph object representing mutations between codons.
+- `graph::G`: The graph object representing mutations between codons.
 - `adjm::Any`: The adjacency matrix of mutation weights.
 - `label_order::NamedArray`: The mapping from codons to amino acids.
-- `point_mutation_ground_graph::PointMutationGroundGraph`: The underlying ground graph for point mutations.
+- `point_mutation_ground_graph::PointMutationGroundGraph{H}`: The underlying ground graph for point mutations.
 - `aa_diff_matrix::AminoacidDiffMatrix`: The matrix of amino acid differences used to weight mutation edges.
 
 # Notes
 - Used for weighted mutation analysis and robustness calculations in genetic code studies.
 - It´s recommended to use the `PointMutationGraph` function to create instances of this struct.
 """
-struct PointMutationGraph
-    graph::SimpleWeightedGraph
+struct PointMutationGraph{G<:AbstractSimpleWeightedGraph, H<:AbstractSimpleWeightedGraph}
+    graph::G
     adjm::Any
     label_order::NamedArray # deprecated
-    point_mutation_ground_graph::PointMutationGroundGraph
+    point_mutation_ground_graph::PointMutationGroundGraph{H}
     aa_diff_matrix::AminoacidDiffMatrix
 end
 
@@ -212,10 +219,10 @@ The function `f` specifies the computation of the amino acid differences.
 """
 function OverwrittenPointMutationGraph(
     label_order::NamedVector,
-    point_mutation_ground_graph::PointMutationGroundGraph,
+    point_mutation_ground_graph::PointMutationGroundGraph{G},
     aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
     f::Function
-)
+) where {G<:AbstractSimpleWeightedGraph}
     if length(label_order) ≠ length(point_mutation_ground_graph.gc)
         l1 = length(label_order)
         l2 = length(point_mutation_ground_graph.gc)
@@ -225,16 +232,19 @@ function OverwrittenPointMutationGraph(
     g = point_mutation_ground_graph.graph
     n = nv(g)
     raw = zeros(n, n)  # fresh matrix avoids deepcopy of the ground graph's adjm
+    undirected = !Graphs.is_directed(g)
     for e in Graphs.edges(g)  # iterate actual edges only, avoids findall over full matrix
         i, j, w = src(e), dst(e), weight(e)
         d = aa_diff_matrix.diff_matrix[label_order[i], label_order[j]]
         new_w = f(w, d)
         raw[i, j] = new_w
-        raw[j, i] = new_w  # graph is undirected
+        if undirected
+            raw[j, i] = new_w
+        end
     end
     tuple_names = names(point_mutation_ground_graph.adjm, 1)  # reuse codon names from ground graph
     adjm = NamedArray(raw, (tuple_names, tuple_names))
-    point_mutation_graph = SimpleWeightedGraph(adjm)
+    point_mutation_graph = G(adjm)  # propagate the graph kind (undirected or directed)
     PointMutationGraph(
         point_mutation_graph,
         adjm,

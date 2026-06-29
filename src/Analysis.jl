@@ -11,9 +11,10 @@ function summary(gc::GeneticCode, weights::Weights, aa_diff_matrix::AminoacidDif
     pm = PointMutationGraph(pmg, aa_diff_matrix)
     Φ = partition_conductance(pm)
     ρ = partition_robustness(pm)
+    directed = issymmetric(weights) ? "undirected" : "directed"
 
     println("Summary:")
-    println(" Base weights: ", weights.label)
+    println(" Base weights: ", weights.label, "; ", directed)
     println(" aa diff: ", join(aa_diff_matrix.chemical_characteristics, ", "), "; standardized: ?")
     println(" Set conductance Φ(gc) = ", round(Φ, digits=3), "; Set robustness (fitness) ρ(gc) = ", round(ρ, digits=3))
     println(" Distance to SGC       d(gc, SGC): ", sgc_accordance(gc))
