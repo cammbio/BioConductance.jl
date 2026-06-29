@@ -5,10 +5,10 @@ using BioSymbols
 using NamedArrays
 using BioCodes
 export is_point_mutation,
-    get_point_mutation_weight,
-    get_distance_of_codons,
-    get_distance_of_amino_acids,
-    get_codons_of_amino_acid,
+    point_mutation_weight,
+    distance_of_codons,
+    distance_of_amino_acids,
+    codons_of_amino_acid,
     normalized_weights,
     opt_evolalg_weights,
     Weights,
@@ -78,13 +78,13 @@ A `NamedArray` of normalized mutation weights between RNA bases at each codon po
 """
 normalized_weights = Weights(
     NamedArray(
-    [
-        0 0.6 0.6 0.6; 0.6 0 0.6 0.6; 0.6 0.6 0 0.6; 0.6 0.6 0.6 0;;;
-        0 0.6 0.6 0.6; 0.6 0 0.6 0.6; 0.6 0.6 0 0.6; 0.6 0.6 0.6 0;;;
-        0 1.3 2.6 1.3; 1.3 0 1.3 2.6; 2.6 1.3 0 1.3; 1.3 2.6 1.3 0
-    ],
-    ([RNA_A, RNA_C, RNA_G, RNA_U], [RNA_A, RNA_C, RNA_G, RNA_U], [1, 2, 3]),
-    ("from", "to", "position")
+        [
+            0 0.6 0.6 0.6; 0.6 0 0.6 0.6; 0.6 0.6 0 0.6; 0.6 0.6 0.6 0;;;
+            0 0.6 0.6 0.6; 0.6 0 0.6 0.6; 0.6 0.6 0 0.6; 0.6 0.6 0.6 0;;;
+            0 1.3 2.6 1.3; 1.3 0 1.3 2.6; 2.6 1.3 0 1.3; 1.3 2.6 1.3 0
+        ],
+        ([RNA_A, RNA_C, RNA_G, RNA_U], [RNA_A, RNA_C, RNA_G, RNA_U], [1, 2, 3]),
+        ("from", "to", "position")
     ),
     "normalized"
 )
@@ -104,21 +104,46 @@ A `NamedArray` containing optimized mutation weights between RNA bases for use i
 """
 opt_evolalg_weights = Weights(
     NamedArray(
-    [
-        0 0.003 0.005 0.002; 0.003 0 0.003 0.006; 0.005 0.003 0 0.003; 0.002 0.006 0.003 0;;;
-        0 0.003 0.005 0.002; 0.003 0 0.004 0.002; 0.005 0.004 0 0.003; 0.002 0.002 0.003 0;;;
-        0 0.021 1.977 0.018; 0.021 0 0.012 15.925; 1.977 0.012 0 0.007; 0.018 15.925 0.007 0
-    ],
-    ([RNA_A, RNA_C, RNA_G, RNA_U], [RNA_A, RNA_C, RNA_G, RNA_U], [1, 2, 3]),
-    ("from", "to", "position")
+        [
+            0 0.003 0.005 0.002; 0.003 0 0.003 0.006; 0.005 0.003 0 0.003; 0.002 0.006 0.003 0;;;
+            0 0.003 0.005 0.002; 0.003 0 0.004 0.002; 0.005 0.004 0 0.003; 0.002 0.002 0.003 0;;;
+            0 0.021 1.977 0.018; 0.021 0 0.012 15.925; 1.977 0.012 0 0.007; 0.018 15.925 0.007 0
+        ],
+        ([RNA_A, RNA_C, RNA_G, RNA_U], [RNA_A, RNA_C, RNA_G, RNA_U], [1, 2, 3]),
+        ("from", "to", "position")
     ),
     "optimized"
 )
 
-#TODO for all following functions
-# Change all parameter to position-arguments
+alphamissense_weights = Weights(
+    NamedArray(
+        cat(
+    # slice k=1
+    [0.0  0.92  0.14  0.127;
+     0.113  0.0  0.11  0.101;
+     0.117  0.123  0.0  0.1;
+     0.132  0.161  0.109  0.0
+    ],
+    # slice k=2
+    [0.0  0.882  0.879  0.864;
+     0.121  0.0  0.148  0.114;
+     0.158  0.144  0.0  0.102;
+     0.18  0.139  0.136  0.0
+    ],
+    # slice k=3
+    [0.0  0.094  0.154  0.156;
+     0.848  0.0  0.168  0.171;
+     0.151  0.151  0.0  0.093;
+     0.18  0.18  0.843  0.0
+    ]; dims=3),
+        ([RNA_U, RNA_C, RNA_A, RNA_G], [RNA_U, RNA_C, RNA_A, RNA_G], [1, 2, 3]),
+        ("from", "to", "position")
+    ),
+    "alphamissense"
+)
+
 """
-    get_point_mutation_weight(; from::RNA, to::RNA, position::Int, weights::Weights) -> Float64
+    point_mutation_weight(; from::RNA, to::RNA, position::Int, weights::Weights) -> Float64
 
 Returns the mutation weight for a point mutation from one RNA base to another at a specified codon position.
 
@@ -134,17 +159,12 @@ Returns the mutation weight for a point mutation from one RNA base to another at
 # Notes
 - Typically used in mutation graph construction and distance calculations.
 """
-function get_point_mutation_weight(;
-    from::RNA,
-    to::RNA,
-    position::Int,
-    weights::Weights
-)
+function point_mutation_weight(from::RNA, to::RNA, position::Int, weights::Weights)
     weights.weights[from, to, position]
 end
 
 """
-    get_codons_of_amino_acid(; amino_acid::AminoAcid, label_order::NamedArray = sgc.label_order) -> Vector{String}
+    codons_of_amino_acid(; amino_acid::AminoAcid, label_order::NamedArray = sgc.label_order) -> Vector{String}
 
 Returns all codons (by string name) encoding a given amino acid in a genetic code.
 
@@ -158,16 +178,16 @@ Returns all codons (by string name) encoding a given amino acid in a genetic cod
 # Notes
 - Useful for analyzing codon usage and degeneracy in genetic codes.
 """
-function get_codons_of_amino_acid(;
+function codons_of_amino_acid(;
     amino_acid::AminoAcid,
     label_order::NamedArray=sgc.label_order,
 )
-    names(label_order, 1)[label_order.==amino_acid]
+    names(label_order, 1)[label_order .== amino_acid]
 
 end
 
 """
-    get_distance_of_codons(; codon_1::LongRNA{4}, codon_2::LongRNA{4}, weights::Weights = opt_evolalg_weights) -> Float64
+    distance_of_codons(; codon_1::LongRNA{4}, codon_2::LongRNA{4}, weights::Weights = opt_evolalg_weights) -> Float64
 
 Calculates the total mutation distance between two codons, summing the weights of all nucleotide differences across positions.
 
@@ -182,7 +202,7 @@ Calculates the total mutation distance between two codons, summing the weights o
 # Notes
 - Each position is compared independently; the weight for each nucleotide substitution is looked up in the weight table.
 """
-function get_distance_of_codons(;
+function distance_of_codons(;
     codon_1::LongRNA{4},
     codon_2::LongRNA{4},
     weights::Weights=opt_evolalg_weights,
@@ -192,19 +212,15 @@ function get_distance_of_codons(;
     codon_distance = 0
     for position in eachindex(codon_1)
         codon_distance =
-            codon_distance + get_point_mutation_weight(
-                from=codon_1[position],
-                to=codon_2[position],
-                position=position,
-                weights=weights,
-            )
+            codon_distance +
+            point_mutation_weight(codon_1[position], codon_2[position], position, weights)
     end
     codon_distance
 
 end
 
 """
-    get_distance_of_amino_acids(
+    distance_of_amino_acids(
         ; aa_1::AminoAcid,
         aa_2::AminoAcid,
         weights::Weights = opt_evolalg_weights,
@@ -230,7 +246,7 @@ Computes the distance between two amino acids as the minimum (or other aggregate
 - Useful for quantifying the mutational separation or similarity between amino acids in a genetic code.
 - Can be customized to use other aggregation functions (e.g., `mean`, `maximum`).
 """
-function get_distance_of_amino_acids(;
+function distance_of_amino_acids(;
     aa_1::AminoAcid,
     aa_2::AminoAcid,
     weights::Weights=opt_evolalg_weights,
@@ -239,20 +255,20 @@ function get_distance_of_amino_acids(;
     diff_between_same_aa_0=true,
 )
 
-    aa_1_codons = get_codons_of_amino_acid(amino_acid=aa_1, label_order=label_order)
-    aa_2_codons = get_codons_of_amino_acid(amino_acid=aa_2, label_order=label_order)
+    aa_1_codons = codons_of_amino_acid(amino_acid=aa_1, label_order=label_order)
+    aa_2_codons = codons_of_amino_acid(amino_acid=aa_2, label_order=label_order)
 
     distances = Float64[]
 
     for i in aa_1_codons
         for j in aa_2_codons
-            #println("Distance between ",i, " and ", j," is: ", get_distance_of_codons(codon_1 = i, codon_2 = j, weights = weights))
+            #println("Distance between ",i, " and ", j," is: ", distance_of_codons(codon_1 = i, codon_2 = j, weights = weights))
             if aa_1 == aa_2 && diff_between_same_aa_0
                 push!(distances, 0)
             else
                 push!(
                     distances,
-                    get_distance_of_codons(
+                    distance_of_codons(
                         codon_1=i,
                         codon_2=j,
                         weights=weights,

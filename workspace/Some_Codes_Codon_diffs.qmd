@@ -9,7 +9,8 @@ execute:
 ```{julia}
 using GCATConductance, GCATConductance.GeneticCodes, GCATConductance.Analysis
 using GCATConductance.AminoAcids, GCATConductance.PointMutations
-using BioSequences, Plots
+using GCATConductance.Optimizer
+using BioSequences, BioCodes, Plots, Metaheuristics
 ```
 
 This notebook shows some examples for conductance calculations when codon differences are used.
@@ -17,16 +18,17 @@ This notebook shows some examples for conductance calculations when codon differ
 # Confirmation MDPI paper
 
 ```{julia}
+#| output: false
 # Settings:
 weights=opt_evolalg_weights
 aa_diff_matrix = AminoAcids.ZERO
 aas = [stripped_alphabet(AminoAcid)...]
 
-algorithm = Metaheuristics.ECA
-iterations = 1000000
+iterations = 400
+population = 250
+algorithm = Metaheuristics.GA
 
-opt_gc = Optimizer.optimize(aas; weights, aa_diff_matrix, iterations,
-    algorithm, N_init=200, K=5, η_max=2.5)
+opt_gc = GCATConductance.Optimizer.optimize(aas; weights, aa_diff_matrix, iterations, population, algorithm, verbose=false)
 ```
 
 ```{julia}

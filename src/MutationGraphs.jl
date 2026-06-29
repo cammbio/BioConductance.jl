@@ -67,17 +67,19 @@ function PointMutationGroundGraph(
             point_mutation, mutation_position, from, to =
                 PointMutations.is_point_mutation(t1, t2)
             if point_mutation
-                point_mutation_ground_graph_adjm[i, j] = get_point_mutation_weight(
-                    from=from,
-                    to=to,
-                    position=mutation_position,
-                    weights=weights,
+                point_mutation_ground_graph_adjm[i, j] = point_mutation_weight(
+                    from,
+                    to,
+                    mutation_position,
+                    weights
                 )
             end
         end
     end
 
+    # TODO unweighted:
     point_mutation_ground_graph = SimpleWeightedGraph(point_mutation_ground_graph_adjm)
+    # point_mutation_ground_graph = SimpleWeightedDiGraph(point_mutation_ground_graph_adjm)
 
     PointMutationGroundGraph(
         gc,

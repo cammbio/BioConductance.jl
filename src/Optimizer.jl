@@ -38,6 +38,7 @@ function optimize(
     algorithm::Type=ECA, # ECA, DE, PSO or GCEvolAlgorithm
     weights::Weights=OneWeights(EmptyGeneticCode()),
     aa_diff_matrix=AminoAcids.ZERO,
+    verbose=true,
     kwargs...)
 
     if algorithm == GeneticAlgorithms.GCEvolAlgorithm # own implementation
@@ -68,6 +69,7 @@ function optimize(
             weights,
             aa_diff_matrix,
             algorithm,
+            verbose,
             kwargs...)[2] # only code (no training data)
     end
 end
@@ -113,6 +115,7 @@ function optimizeMetaheuristics(
     algorithm::Type{<:Metaheuristics.AbstractParameters}=Metaheuristics.GA,
     weights::Weights=OneWeights(EmptyGeneticCode()),
     aa_diff_matrix=AminoAcids.ZERO,
+    verbose=false,
     kwargs...
 )
 
@@ -174,13 +177,19 @@ function optimizeMetaheuristics(
         algorithm(; information, options, kwargs...)
     end
 
-    progress = Progress(iterations; desc="Optimizing: ", showspeed=true)
-    res = Metaheuristics.optimize(f, bounds, alg;
-        logger = status -> next!(progress;
-            showvalues = [(:iteration, status.iteration),
-                          (:best, round(status.best_sol.f; digits=4))])
-    )
-    finish!(progress)
+    res = if verbose
+        progress = Progress(iterations; desc="Optimizing: ", showspeed=true)
+        hidden_res = Metaheuristics.optimize(f, bounds, alg;
+            logger=status -> next!(progress;
+                showvalues=[(:iteration, status.iteration),
+                    (:best, round(status.best_sol.f; digits=4))])
+        )
+        finish!(progress)
+        hidden_res
+    else
+        Metaheuristics.optimize(f, bounds, alg)
+    end
+
     opt_gc = TmpGeneticCode(res.best_sol.x, aas)
 
     print(res)

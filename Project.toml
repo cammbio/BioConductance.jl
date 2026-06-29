@@ -1,6 +1,6 @@
 name = "GCATConductance"
 uuid = "f8a407f2-4715-45f9-8afa-d5dfcddd7826"
-version = "0.2.0"
+version = "0.3.0"
 authors = ["Jean-Luc Busch <jlb.wo@web.de>", "Markus Gumbel <m.gumbel@th-mannheim.de>"]
 
 [workspace]
