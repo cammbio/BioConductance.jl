@@ -2,9 +2,11 @@ module Analysis
 
 export summary
 
-using ..GeneticCodes, ..Conductance, ..AminoAcids, ..PointMutations, ..MutationGraphs
+using ..GeneticCodes, ..Conductance, ..AminoAcids, 
+    ..PointMutations, ..MutationGraphs, ..Optimizer
 
-function summary(gc::GeneticCode, weights::Weights, aa_diff_matrix::AminoacidDiffMatrix)
+function summary(gc::GeneticCode, weights::Weights, aa_diff_matrix::AminoacidDiffMatrix;
+    optimize=false)
     isos = weights.label == "ones" ? isomorph_sgc_accordance(gc) : []
 
     pmg = PointMutationGroundGraph(gc; weights)
@@ -21,22 +23,31 @@ function summary(gc::GeneticCode, weights::Weights, aa_diff_matrix::AminoacidDif
     # println(" Degeneration to SGC deg(gc, SGC): ", degeneration_accordance(gc))
     println(" Number of isomorph genetic codes: ", length(isos))
 
-    println("Genetic code (solution):")
+    println(" Solution:")
     display(gc)
 
-    for iso in isos
-        id, _ = iso
-        tr = reverse(isomorph_info[id])
-        tgc = transform(gc, tr)
-        tpmg = PointMutationGroundGraph(tgc; weights)
-        tpm = PointMutationGraph(tpmg, aa_diff_matrix)
-        Φt = partition_conductance(tpm)
-        ρt = partition_robustness(tpm)
-        println("Summary transformed:")
-        println(" Set conductance Φ(gc) = ", round(Φt, digits=3), "; Set robustness (fitness) ρ(gc) = ", round(ρt, digits=3))
-        println(" equal: ", ρt == ρ)
-        println(" Transformed genetic code (", tr, "):")
-        display(tgc)
+    if optimize
+        for iso in isos
+            id, _ = iso
+            tr = reverse(isomorph_info[id])
+            tgc = transform(gc, tr)
+            tpmg = PointMutationGroundGraph(tgc; weights)
+            tpm = PointMutationGraph(tpmg, aa_diff_matrix)
+            Φt = partition_conductance(tpm)
+            ρt = partition_robustness(tpm)
+            println("Summary transformed:")
+            println(" Set conductance Φ(gc) = ", round(Φt, digits=3), "; Set robustness (fitness) ρ(gc) = ", round(ρt, digits=3))
+            println(" equal: ", ρt == ρ)
+            println(" Transformed genetic code (", tr, "):")
+            display(tgc)
+        end
+    end
+
+    if aa_diff_matrix == AminoAcids.ZERO && optimize
+        re_gc = optimizeLabelAssignment(gc)[2]
+        println(" Best permuted amino acids:")
+        println(" Distance to SGC       d(gc, SGC): ", sgc_accordance(re_gc))
+        println(re_gc)
     end
 end
 

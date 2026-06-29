@@ -1,6 +1,6 @@
 module Optimizer
 
-export optimize, optimizeSA, optimizeGA
+export optimize, optimizeSA, optimizeGA, optimizeLabelAssignment
 
 using ..GeneticCodes, ..Conductance, ..AminoAcids, ..PointMutations, ..MutationGraphs,
     ..GeneticAlgorithms
@@ -285,6 +285,82 @@ function optimizeSA(
     opt_gc = BioCodes.GeneticCode(ref_l, ref_Σ, aas[opt_x])
     print(result)
     return result, opt_gc
+end
+
+
+"""
+    optimizeLabelAssignment(gc; fitness, iterations, population, kwargs...)
+
+Find a relabelling of the amino acid assignments in `gc` that minimises `fitness`.
+The codon structure (topology and point-mutation weights) is kept fixed; only which
+amino acid is assigned to which group of codons changes.  Every amino acid present in
+`gc` appears the same number of times in the returned code.
+
+The search space is all `k!` permutations of the `k` distinct amino acids in `gc`,
+represented directly as integer permutation vectors.  A GA with `OrderCrossover` and
+`SlightMutation` (both permutation-preserving) is used via `PermutationSpace(k)`.
+
+# Arguments
+- `gc::GeneticCode`: Genetic code whose amino acid labels will be permuted.
+
+# Keyword Arguments
+- `fitness::Function`: Scalar-returning objective to minimise. Receives a `GeneticCode`
+  and must return a `Number`. Defaults to `sgc_accordance`, which counts codon
+  mismatches against the standard genetic code.
+- `iterations::Int=1000`: Maximum number of objective function evaluations.
+- `population::Int=100`: GA population size.
+- `kwargs...`: Forwarded to the `GA` constructor.
+
+# Returns
+A tuple `(result, opt_gc)` where `result` is the raw `Metaheuristics.OptimizationResult`
+and `opt_gc` is the optimised `GeneticCode`.
+If `fitness(gc) == 0` before the search starts, returns `(nothing, gc)` immediately.
+"""
+function optimizeLabelAssignment(
+    gc::GeneticCode;
+    fitness::Function=sgc_accordance,
+    iterations::Int=1000,
+    population::Int=100,
+    kwargs...
+)
+    ref_l = BioCodes.tuple_length(gc)
+    ref_Σ = BioCodes.alphabet(gc)
+
+    iszero(fitness(gc)) && return nothing, gc
+
+    distinct_aas = unique(gc.label_order.array)
+    k = length(distinct_aas)
+    aa_to_idx = Dict(aa => i for (i, aa) in enumerate(distinct_aas))
+    base_indices = [aa_to_idx[aa] for aa in gc.label_order.array]
+
+    # π is a valid permutation of 1:k delivered directly by PermutationSpace.
+    function decode(π::Vector{Int})
+        new_aas = [distinct_aas[π[base_indices[c]]] for c in eachindex(base_indices)]
+        BioCodes.GeneticCode(ref_l, ref_Σ, new_aas)
+    end
+
+    function f(π::Vector{Int})
+        return Float64(fitness(decode(π))), [-1.0], [0.0]
+    end
+
+    space = PermutationSpace(k)
+    information = Information()
+    options = Options(; iterations, f_tol=1e-10, verbose=false)
+
+    alg = GA(;
+        N=population,
+        crossover=OrderCrossover(),
+        mutation=SlightMutation(),
+        environmental_selection=GenerationalReplacement(),
+        information,
+        options,
+        kwargs...
+    )
+
+    res = Metaheuristics.optimize(f, space, alg)
+    opt_gc = decode(res.best_sol.x)
+    print(res)
+    return res, opt_gc
 end
 
 end # module
