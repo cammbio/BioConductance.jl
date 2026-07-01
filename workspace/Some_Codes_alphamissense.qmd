@@ -1,0 +1,89 @@
+---
+title: "Alpha-missense conductance"
+author: Markus Gumbel
+execute:
+  echo: true
+  warning: false        
+format:
+  pdf:
+    toc: true
+---
+
+```{julia}
+using GCATConductance, GCATConductance.GeneticCodes, GCATConductance.Analysis
+using GCATConductance.AminoAcids, GCATConductance.PointMutations
+using GCATConductance.Optimizer, GCATConductance.MutationGraphs
+using GCATConductance.Conductance
+using BioSequences, BioCodes, Plots, Metaheuristics, Serialization, Plots
+```
+
+This notebook shows some examples for conductance calculations when alpha-missense values are used.
+
+```{julia}
+#| output: false
+weights = PointMutations.alphamissense_weights
+aa_diff_matrix = AminoAcids.ZERO # Properties of amino acids are ignored.
+```
+
+```{julia}
+display(weights.weights)
+```
+
+# Standard Genetic Code
+
+This is the conductance according to our alpha-missense data.
+
+```{julia}
+sgc = StandardGeneticCode(alphabet=RNAAlphabet)
+pmg = PointMutationGroundGraph(sgc; weights)
+pm = PointMutationGraph(pmg, aa_diff_matrix)
+Φ = partition_conductance(pm)
+ρ = partition_robustness(pm)
+
+println("Set conductance Φ(gc) = ", round(Φ, digits=3))
+println("Set robustness (fitness) ρ(gc) = ", round(ρ, digits=3))
+```
+
+# Optimization
+
+A genetic code table is searched which minimizes the conductance. The first genetic code table shows a solution where amino acids were assigned by the optimization process. The optimizer does not know which amino acid should be encoded by a specific codon - it assign just "labels". Thus, compared to the standard genetic code there might be differences. In the next step amino acids are permuted to circumvent this drawback. The second genetic code table shows the same genetic code but amino acids were permuted such that the distance to the standard genetic is minimal. This again is an optimization task.
+
+```{julia}
+#| output: false
+# Settings:
+aas = [stripped_alphabet(AminoAcid)...]
+
+iterations = 500
+population = 250
+algorithm = Metaheuristics.GA
+
+cache = "alphamissense.ser"
+opt_gc = if isfile(cache)
+    deserialize(cache)
+else
+    gc = GCATConductance.Optimizer.optimize(
+        aas; weights, aa_diff_matrix,
+        iterations, population, algorithm, verbose=false
+    )
+    serialize(cache, gc)
+    gc
+end
+```
+
+```{julia}
+pmg = PointMutationGroundGraph(opt_gc; weights)
+pm = PointMutationGraph(pmg, aa_diff_matrix)
+Φ = partition_conductance(pm)
+ρ = partition_robustness(pm)
+println("Set conductance Φ(gc) = ", round(Φ, digits=3))
+println("Set robustness (fitness) ρ(gc) = ", round(ρ, digits=3))
+println("Distance to SGC       d(gc, SGC): ", sgc_accordance(opt_gc))
+plot(opt_gc)
+```
+
+```{julia}
+re_gc = optimizeLabelAssignment(opt_gc)[2]
+println("Best permuted amino acids:")
+println("Distance to SGC       d(gc, SGC): ", sgc_accordance(re_gc))
+plot(re_gc)
+```

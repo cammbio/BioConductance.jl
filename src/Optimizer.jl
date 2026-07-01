@@ -192,7 +192,7 @@ function optimizeMetaheuristics(
 
     opt_gc = TmpGeneticCode(res.best_sol.x, aas)
 
-    print(res)
+    # print(res)
     return res, opt_gc
 end
 
@@ -359,7 +359,7 @@ function optimizeLabelAssignment(
 
     res = Metaheuristics.optimize(f, space, alg)
     opt_gc = decode(res.best_sol.x)
-    print(res)
+    # print(res)
     return res, opt_gc
 end
 
