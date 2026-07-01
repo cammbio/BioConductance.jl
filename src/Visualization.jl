@@ -3,12 +3,38 @@ export top_visualisations, comparison_scatter_plot, course_of_evolution_line_plo
     amino_acid_colors, amino_acid_color_dict
 using Plots
 import Plots.plot
-using BioSymbols
-using BioSequences
+using SimpleWeightedGraphs
+using Graphs
+using Plots
+using NamedArrays
+using GraphPlot
+using GraphRecipes
+using BioSymbols, BioSequences, BioCodes
 using DataFrames
 using Statistics
 using ..AminoAcids
 using ..GeneticCodes
+using ..MutationGraphs
+
+function plot(pm::PointMutationGraph)
+
+    function _bg_rgb(label)
+        r, g, b = BioCodes.amino_acid_colors[label]
+        RGB(r / 255, g / 255, b / 255)
+    end
+
+    GraphRecipes.graphplot(pm.graph,
+        method=:sfdp, # :circular, :sfdp,
+        names=[join([a, ": ", b]) for (a, b) in zip(names(pm.label_order)[1], pm.label_order)],
+        markercolor=[_bg_rgb(aa) for aa in pm.label_order],
+        edgelabel=pm.adjm,
+        nodeshape=:circle,
+        nodesize=0.15,
+        # title="c=$pc, ws: $sw, w: $w ($edge_weight_calculation)",
+        axisbuffer=1,
+        # size=(400, 400),   # width, height in px
+    )
+end
 
 """
     amino_acid_colors
@@ -106,7 +132,7 @@ function top_visualisations(
         gc = row[:genetic_code]
         p = plot(
             gc;
-            title=string(titletext, ", Place $i: ", row[col])            
+            title=string(titletext, ", Place $i: ", row[col])
         )
         if !display_in_jupyternotebook
             push!(plots, p)

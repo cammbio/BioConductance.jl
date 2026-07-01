@@ -7,12 +7,13 @@ execute:
 ---
 
 ```{julia}
-#| output: false
 using GCATConductance,
     GCATConductance.MutationGraphs,
     GCATConductance.Conductance,
     GCATConductance.GeneticCodes,
-    GCATConductance.AminoAcids
+    GCATConductance.AminoAcids,
+    GCATConductance.PointMutations,
+    GCATConductance.Gcvis
 
 using SimpleWeightedGraphs
 using Graphs
@@ -21,8 +22,48 @@ using NamedArrays
 using GraphPlot
 using GraphRecipes
 using NamedArrays
-using BioSequences
+using BioSequences, BioCodes
+```
 
+```{julia}
+gc=GeneticCode(2, [RNA_A, RNA_U])
+gc[rna"AA"]=AA_A
+gc[rna"AU"]=AA_G
+gc[rna"UA"]=AA_G
+gc[rna"UU"]=AA_V
+pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
+pm = PointMutationGraph(pmg, AminoAcids.ZERO)
+Φ = partition_conductance(pm)
+println(Φ)
+plot(pm)
+```
+
+```{julia}
+gc=GeneticCode(2, [RNA_A, RNA_U, RNA_C])
+gc[rna"AA"]=AA_A
+gc[rna"AU"]=AA_G
+gc[rna"UA"]=AA_G
+gc[rna"UU"]=AA_V
+pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
+pm = PointMutationGraph(pmg, AminoAcids.ZERO)
+Φ = partition_conductance(pm)
+println(Φ)
+plot(pm)
+```
+
+```{julia}
+gc=StandardGeneticCode(alphabet=RNAAlphabet)
+pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
+pm = PointMutationGraph(pmg, AminoAcids.ZERO)
+Φ = partition_conductance(pm)
+```
+
+```{julia}
+plot(pm)
+```
+
+```{julia}
+#| output: false
 function gc_conductance_example_graph(
     label_order,
     aa_diff_matrix=NamedArray([0 1 2; 1 0 3; 2 3 0], (["gelb", "grün", "rot"], ["gelb", "grün", "rot"])),

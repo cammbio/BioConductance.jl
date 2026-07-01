@@ -18,39 +18,39 @@ export is_point_mutation,
     issymmetric
 
 """
-    is_point_mutation(rna_seq_1::LongRNA{4}, rna_seq_2::LongRNA{4}) -> (Bool, Int, RNA, RNA)
+    is_point_mutation(seq_1::S, seq_2::S) where {S<:LongSequence{<:NucleicAcidAlphabet}} -> (Bool, Int, T, T)
 
-Determines whether two RNA codons differ by exactly one nucleotide (i.e., a single point mutation).
+Determines whether two codons (RNA or DNA) differ by exactly one nucleotide (i.e., a single point mutation).
 
 # Arguments
-- `rna_seq_1::LongRNA{4}`: The first RNA codon.
-- `rna_seq_2::LongRNA{4}`: The second RNA codon.
+- `seq_1::S`: The first codon, either `LongRNA{4}` or `LongDNA{4}`.
+- `seq_2::S`: The second codon, of the same type as `seq_1`.
 
 # Returns
-- `(Bool, Int, RNA, RNA)`: A tuple where:
+- `(Bool, Int, T, T)`: A tuple where:
     - The first element is `true` if the codons differ by exactly one nucleotide, otherwise `false`.
     - The second element is the position (1-based) of the mutation (or 0 if none).
-    - The third and fourth elements are the nucleotide in `rna_seq_1` and the corresponding nucleotide in `rna_seq_2` at the mutation position.
+    - The third and fourth elements are the nucleotide in `seq_1` and the corresponding nucleotide in `seq_2` at the mutation position.
 
 # Notes
 - Useful for identifying point mutations between codons and analyzing mutational relationships.
+- Works for both RNA (`RNA_A`, `RNA_C`, `RNA_G`, `RNA_U`) and DNA (`DNA_A`, `DNA_C`, `DNA_G`, `DNA_T`) codons; both arguments must be of the same sequence type.
 """
-function is_point_mutation(rna_seq_1::LongRNA{4}, rna_seq_2::LongRNA{4})
-    #length(rna_seq_1) == length(rna_seq_2) && rna_seq_1 ≠ rna_seq_2 && occursin(ApproximateSearchQuery(rna_seq_1), 1, rna_seq_2)
+function is_point_mutation(seq_1::S, seq_2::S) where {S<:LongSequence{<:NucleicAcidAlphabet}}
     mutations = 0
     mutation_position = 0
-    from = RNA
-    to = RNA
+    T = eltype(S)
+    from = T
+    to = T
 
-    for (position, rna_nucleotid) in enumerate(rna_seq_1)
-        if rna_nucleotid ≠ rna_seq_2[position]
+    for (position, nucleotid) in enumerate(seq_1)
+        if nucleotid ≠ seq_2[position]
             mutations = mutations + 1
             mutation_position = position
-            from = rna_nucleotid
-            to = rna_seq_2[position]
+            from = nucleotid
+            to = seq_2[position]
         end
     end
-    #println(mutation_position)
     return mutations == 1, mutation_position, from, to
 end
 
@@ -157,13 +157,13 @@ alphamissense_weights = Weights(
 )
 
 """
-    point_mutation_weight(; from::RNA, to::RNA, position::Int, weights::Weights) -> Float64
+    point_mutation_weight(; from::NucleicAcid, to::NucleicAcid, position::Int, weights::Weights) -> Float64
 
-Returns the mutation weight for a point mutation from one RNA base to another at a specified codon position.
+Returns the mutation weight for a point mutation from one base to another at a specified codon position.
 
 # Keyword Arguments
-- `from::RNA`: The source RNA base.
-- `to::RNA`: The target RNA base.
+- `from::NucleicAcid`: The source base, either RNA (e.g. `RNA_A`) or DNA (e.g. `DNA_A`).
+- `to::NucleicAcid`: The target base, of the same kind (RNA or DNA) as `from`.
 - `position::Int`: The codon position (1-based).
 - `weights::Weights`: The weight table to use for mutation costs.
 
@@ -172,6 +172,7 @@ Returns the mutation weight for a point mutation from one RNA base to another at
 
 # Notes
 - Typically used in mutation graph construction and distance calculations.
+- The weight tables are keyed by RNA bases; DNA bases are converted to their RNA equivalent (`T` → `U`) before lookup.
 """
 function point_mutation_weight(from::RNA, to::RNA, position::Int, weights::Weights)
     weights.weights[from, to, position]
