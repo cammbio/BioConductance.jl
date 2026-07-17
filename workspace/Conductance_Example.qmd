@@ -23,14 +23,17 @@ using GraphPlot
 using GraphRecipes
 using NamedArrays
 using BioSequences, BioCodes
+using DataFrames
 ```
 
+# Some example graphs
+
 ```{julia}
-gc=GeneticCode(2, [RNA_A, RNA_U])
-gc[rna"AA"]=AA_A
-gc[rna"AU"]=AA_G
-gc[rna"UA"]=AA_G
-gc[rna"UU"]=AA_V
+gc = GeneticCode(2, [RNA_A, RNA_U])
+gc[rna"AA"] = AA_A
+gc[rna"AU"] = AA_G
+gc[rna"UA"] = AA_G
+gc[rna"UU"] = AA_V
 pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
 pm = PointMutationGraph(pmg, AminoAcids.ZERO)
 Φ = partition_conductance(pm)
@@ -39,16 +42,19 @@ plot(pm)
 ```
 
 ```{julia}
-gc=GeneticCode(2, [RNA_A, RNA_U, RNA_C])
-gc[rna"AA"]=AA_A
-gc[rna"AU"]=AA_G
-gc[rna"UA"]=AA_G
-gc[rna"UU"]=AA_V
+
+```
+```{julia}
+gc = GeneticCode(2, [RNA_A, RNA_U, RNA_C])
+gc[rna"AA"] = AA_A
+gc[rna"AU"] = AA_G
+gc[rna"UA"] = AA_G
+gc[rna"UU"] = AA_V
 pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
 pm = PointMutationGraph(pmg, AminoAcids.ZERO)
 Φ = partition_conductance(pm)
 println(Φ)
-plot(pm)
+plot(pm; layout=:circular)
 ```
 
 ```{julia}
@@ -56,11 +62,79 @@ gc=StandardGeneticCode(alphabet=RNAAlphabet)
 pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
 pm = PointMutationGraph(pmg, AminoAcids.ZERO)
 Φ = partition_conductance(pm)
+println(Φ)
+plot(pm; title="SGC", layout=:circular, size=(2500, 2500))
+```
+
+# Edge-function
+
+Our approach uses a point mutation base graph where its edge weights $e>0$ are fixed and a dynamical part where the edge values $d\geq 0$ can change dependent on the label (amino acids) assignment of their nodes. This section elaborates how a combined edge could be calculated. We define a function $f$ which takes the base weight $e$ and the dynamical part $d$ as input und computes the combined weight $c$.
+
+Proposal 1:
+$$f(e, w)=e\cdot(d+1)$$
+
+Proposal 2:
+$$f(e, w)=\frac{e}{d+1}$$
+
+```{julia}
+aa_diff_matrix = AminoacidDiffMatrix(
+    [],
+    NamedArray([]),
+    NamedArray([0 1 6 0; 1 0 12 0; 6 12 0 0; 12 6 0 0], 
+    ([AA_A, AA_G, AA_V, AA_Term], [AA_A, AA_G, AA_V, AA_Term]))
+)    
+display(aa_diff_matrix.diff_matrix)
+
+aa = [AA_A, AA_G, AA_V]
+v = repeat([aa], 9)
+u = reshape(collect(Iterators.product(v...)), 1, :)[1, :] #  make vector
+all_aa = [[a...] for a in u]
+f_aa = filter(v -> length(intersect(v, aa))== length(aa), all_aa)
+
+df = DataFrame()
+for p in f_aa
+    gc = GeneticCode(2, [RNA_A, RNA_U, RNA_C], p)
+    pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
+    pm = PointMutationGraph(pmg, aa_diff_matrix; ef=MutationGraphs.mult)
+    Φ = partition_conductance(pm)
+    push!(df, (gc = gc, pm = pm, Φ = Φ))
+end
+sort!(df, :Φ)
+display(df)
 ```
 
 ```{julia}
-plot(pm)
+n = 1
+plot(df[n, :pm]; title="Φ=$(round(df[n, :Φ], digits=3))", layout=:circular)
 ```
+
+```{julia}
+n = 10
+plot(df[n, :pm]; title="Φ=$(round(df[n, :Φ], digits=3))", layout=:circular)
+```
+
+```{julia}
+n = 17
+plot(df[n, :pm]; title="Φ=$(round(df[n, :Φ], digits=3))")
+```
+
+```{julia}
+n = nrow(df)
+plot(df[n, :pm]; title="Φ=$(round(df[n, :Φ], digits=3))", layout=:circular)
+```
+
+Lessons learned: I am not sure that mult is the correct function. div appears to be more intuitive.
+The distances of amino acids properties have an impact on the solution.,
+
+## Optimizer
+
+Let the optimizer find the minimum.
+
+```{julia}
+GCATConductance.Optimizer.optimizeMetaheuristics(aa; ref_gc=gc, weights=OneWeights(gc), aa_diff_matrix=aa_diff_matrix, verbose=false, iterations=100)
+```
+
+# TODO
 
 ```{julia}
 #| output: false

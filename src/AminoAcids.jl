@@ -679,4 +679,20 @@ function random_aa_adding_order(; seed::Int=Nothing)
     return aa_adding_order
 end
 
+"""
+    iterate(aa::AminoAcid)
+    iterate(aa::AminoAcid, state)
+
+Makes a single `AminoAcid` behave as a one-element iterable, mirroring
+`Base`'s `iterate` methods for `Number`. This allows a scalar `AminoAcid`
+to be used wherever an iterable is expected, e.g. `for x in aa`,
+`collect(aa)`, or splatting.
+
+# Returns
+- `(aa, nothing)` on the first call.
+- `nothing` on the second call, ending the iteration.
+"""
+Base.iterate(aa::AminoAcid) = (aa, nothing)
+Base.iterate(::AminoAcid, ::Nothing) = nothing
+
 end #module AminoAcids

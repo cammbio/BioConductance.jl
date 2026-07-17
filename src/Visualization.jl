@@ -16,23 +16,49 @@ using ..AminoAcids
 using ..GeneticCodes
 using ..MutationGraphs
 
-function plot(pm::PointMutationGraph)
+"""
+    plot(pm::PointMutationGraph) -> Plots.Plot
+
+Visualizes a point mutation graph as a force-directed node-link diagram.
+
+# Arguments
+- `pm::PointMutationGraph`: The graph to visualize, containing the underlying
+  weighted graph, per-node amino-acid labels (`label_order`), and the
+  adjacency/weight matrix (`adjm`).
+- `title`: An optional title.
+
+# Returns
+- `Plots.Plot`: The generated graph plot.
+
+# Description
+- Each node represents a codon and is labeled with its position and assigned amino acid.
+- Nodes are colored by amino acid using `BioCodes.amino_acid_colors`.
+- Edges are labeled with their mutation weight (from `pm.adjm`).
+- Layout is computed with the `:sfdp` force-directed algorithm.
+- `size` controls the figure dimensions in pixels (width, height).
+
+# See also
+[`PointMutationGraph`](@ref)
+"""
+function plot(pm::PointMutationGraph; title="Conductance graph",
+    layout=:sfdp, size=(800, 800))
 
     function _bg_rgb(label)
         r, g, b = BioCodes.amino_acid_colors[label]
         RGB(r / 255, g / 255, b / 255)
     end
 
-    GraphRecipes.graphplot(pm.graph,
-        method=:sfdp, # :circular, :sfdp,
+    GraphRecipes.graphplot(pm.graph;
+        method=layout, # :circular, :sfdp,
         names=[join([a, ": ", b]) for (a, b) in zip(names(pm.label_order)[1], pm.label_order)],
         markercolor=[_bg_rgb(aa) for aa in pm.label_order],
-        edgelabel=pm.adjm,
+        edgelabel=round.(pm.adjm; digits=3),
         nodeshape=:circle,
-        nodesize=0.15,
-        # title="c=$pc, ws: $sw, w: $w ($edge_weight_calculation)",
+        nodesize=0.1,
+        fontsize=11,
+        title,
         axisbuffer=1,
-        # size=(400, 400),   # width, height in px
+        size=size,   # width, height in px
     )
 end
 
