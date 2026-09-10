@@ -62,7 +62,7 @@ end
 function issymmetric(w::Weights)
     _, _, d = size(w.weights.array)
     for p ∈ d
-        if !LinearAlgebra.issymmetric(w.weights.array[:,:,p])
+        if !LinearAlgebra.issymmetric(w.weights.array[:, :, p])
             return false
         end
     end
@@ -132,24 +132,52 @@ opt_evolalg_weights = Weights(
 alphamissense_weights = Weights(
     NamedArray(
         cat(
-    # slice k=1
-    [0.0  0.92  0.14  0.127;
-     0.113  0.0  0.11  0.101;
-     0.117  0.123  0.0  0.1;
-     0.132  0.161  0.109  0.0
-    ],
-    # slice k=2
-    [0.0  0.882  0.879  0.864;
-     0.121  0.0  0.148  0.114;
-     0.158  0.144  0.0  0.102;
-     0.18  0.139  0.136  0.0
-    ],
-    # slice k=3
-    [0.0  0.094  0.154  0.156;
-     0.848  0.0  0.168  0.171;
-     0.151  0.151  0.0  0.093;
-     0.18  0.18  0.843  0.0
-    ]; dims=3),
+            # slice k=1
+            [0.0 0.015 0.003 0.002;
+                0.002 0.0 0.003 0.003;
+                0.002 0.003 0.0 0.003;
+                0.003 0.005 0.004 0.0
+            ],
+            # slice k=2
+            [0.0 0.023 0.02 0.02;
+                0.003 0.0 0.003 0.003;
+                0.004 0.004 0.0 0.004;
+                0.003 0.003 0.003 0.0
+            ],
+            # slice k=3
+            [0.0 0.0 0.007 0.002;
+                0.0 0.0 0.008 0.01;
+                0.001 0.001 0.0 0.0;
+                0.003 0.003 0.001 0.0
+            ]
+            ; dims=3),
+        ([RNA_U, RNA_C, RNA_A, RNA_G], [RNA_U, RNA_C, RNA_A, RNA_G], [1, 2, 3]),
+        ("from", "to", "position")
+    ),
+    "alphamissense"
+)
+
+alphamissense_weights_o1 = Weights(
+    NamedArray(
+        cat(
+            # slice k=1
+            [0.0 0.92 0.14 0.127;
+                0.113 0.0 0.11 0.101;
+                0.117 0.123 0.0 0.1;
+                0.132 0.161 0.109 0.0
+            ],
+            # slice k=2
+            [0.0 0.882 0.879 0.864;
+                0.121 0.0 0.148 0.114;
+                0.158 0.144 0.0 0.102;
+                0.18 0.139 0.136 0.0
+            ],
+            # slice k=3
+            [0.0 0.094 0.154 0.156;
+                0.848 0.0 0.168 0.171;
+                0.151 0.151 0.0 0.093;
+                0.18 0.18 0.843 0.0
+            ]; dims=3),
         ([RNA_U, RNA_C, RNA_A, RNA_G], [RNA_U, RNA_C, RNA_A, RNA_G], [1, 2, 3]),
         ("from", "to", "position")
     ),

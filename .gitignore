@@ -17,3 +17,6 @@ metric.png
 CLAUDE.md
 workspace/alphamissense.ser
 alphamissense.ser
+workspace/*.ser
+workspace/*.ser.old
+*.ser

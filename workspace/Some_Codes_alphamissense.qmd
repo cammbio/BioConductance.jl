@@ -7,6 +7,8 @@ execute:
 format:
   pdf:
     toc: true
+julia:
+  exeflags: ["--project=."]    
 ---
 
 ```{julia}
@@ -21,7 +23,14 @@ This notebook shows some examples for conductance calculations when alpha-missen
 
 ```{julia}
 #| output: false
-weights = PointMutations.alphamissense_weights
+o_weights = PointMutations.alphamissense_weights
+
+#
+weights = Weights(
+    0.5 .- o_weights.weights,
+    "alphamissense compl."
+)
+
 aa_diff_matrix = AminoAcids.ZERO # Properties of amino acids are ignored.
 ```
 
@@ -57,7 +66,7 @@ iterations = 500
 population = 250
 algorithm = Metaheuristics.GA
 
-cache = "alphamissense.ser"
+cache = "alphamissense-compl.ser"
 opt_gc = if isfile(cache)
     deserialize(cache)
 else
@@ -78,12 +87,20 @@ pm = PointMutationGraph(pmg, aa_diff_matrix)
 println("Set conductance Φ(gc) = ", round(Φ, digits=3))
 println("Set robustness (fitness) ρ(gc) = ", round(ρ, digits=3))
 println("Distance to SGC       d(gc, SGC): ", sgc_accordance(opt_gc))
-plot(opt_gc)
+display(plot(opt_gc))
 ```
 
 ```{julia}
-re_gc = optimizeLabelAssignment(opt_gc)[2]
+#| eval: true
+cache_perm = "alphamissense-comp-perm.ser"
+re_gc = if isfile(cache_perm)
+    deserialize(cache_perm)
+else
+    gc = optimizeLabelAssignment(opt_gc)[2]
+    serialize(cache_perm, gc)
+    gc
+end
 println("Best permuted amino acids:")
 println("Distance to SGC       d(gc, SGC): ", sgc_accordance(re_gc))
-plot(re_gc)
+display(plot(re_gc))
 ```
