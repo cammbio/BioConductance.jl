@@ -1,9 +1,12 @@
 ---
-title: Testing the conductance in context of the robustness of a genetic code
+title: Reflections on the conductance in context of the robustness of a genetic code
 author: "Jean-Luc Busch, Markus Gumbel"
 execute:
   echo: false
   warning: false  
+format:
+  pdf:
+    toc: true
 ---
 
 ```{julia}
@@ -24,9 +27,50 @@ using GraphRecipes
 using NamedArrays
 using BioSequences, BioCodes
 using DataFrames
+
+function plot_code(gc, pm, Φ)
+    p1 = plot(pm; title="Φ=$(round(Φ, digits=3))",
+        layout=:circular)
+    p2 = plot(gc)
+    l = @layout [a{0.7w} [b{0.3h}; _]]
+    plot(p1, p2, layout=l, size=(1200, 600))
+end
+
+plot_code(df::DataFrame, n) = plot_code(df[n, :gc], df[n, :pm], df[n, :Φ])
+
+# Create two data frames with all assignments of amino acids. 
+# Possible amino acids are passed in by `aa`.
+# `k` defines the number of the tuples.
+function all_combinations(bases, aa, k)
+    v = repeat([aa], k)
+    u = reshape(collect(Iterators.product(v...)), 1, :)[1, :] #  make vector
+    all_aa = [[a...] for a in u]
+    f_aa = filter(v -> length(intersect(v, aa)) == length(aa), all_aa)
+
+    df_mult = DataFrame()
+    df_div = DataFrame()
+
+    for p in f_aa
+        gc = GeneticCode(2, bases, p)
+        pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
+        
+        pm = PointMutationGraph(pmg, aa_diff_matrix; ef=MutationGraphs.mult)
+        Φ = partition_conductance(pm)
+        push!(df_mult, (gc=gc, pm=pm, Φ=Φ))
+
+        pm = PointMutationGraph(pmg, aa_diff_matrix; ef=MutationGraphs.div)
+        Φ = partition_conductance(pm)
+        push!(df_div, (gc=gc, pm=pm, Φ=Φ))
+    end
+    sort!(df_mult, :Φ)
+    sort!(df_div, :Φ)
+    return df_mult, df_div
+end
 ```
 
 # Some example graphs
+
+## Example 1
 
 ```{julia}
 gc = GeneticCode(2, [RNA_A, RNA_U])
@@ -38,12 +82,11 @@ pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
 pm = PointMutationGraph(pmg, AminoAcids.ZERO)
 Φ = partition_conductance(pm)
 println(Φ)
-plot(pm)
+plot_code(gc, pm, Φ)
 ```
 
-```{julia}
+## Example 2
 
-```
 ```{julia}
 gc = GeneticCode(2, [RNA_A, RNA_U, RNA_C])
 gc[rna"AA"] = AA_A
@@ -54,383 +97,232 @@ pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
 pm = PointMutationGraph(pmg, AminoAcids.ZERO)
 Φ = partition_conductance(pm)
 println(Φ)
-plot(pm; layout=:circular)
+plot_code(gc, pm, Φ)
 ```
 
+## Example 3 (SGC)
+
 ```{julia}
-gc=StandardGeneticCode(alphabet=RNAAlphabet)
+gc = StandardGeneticCode(alphabet=RNAAlphabet)
 pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
 pm = PointMutationGraph(pmg, AminoAcids.ZERO)
 Φ = partition_conductance(pm)
 println(Φ)
-plot(pm; title="SGC", layout=:circular, size=(2500, 2500))
+# plot(pm; title="SGC", layout=:circular, size=(2500, 2500))
+plot_code(gc, pm, Φ)
 ```
+
 
 # Edge-function
 
-Our approach uses a point mutation base graph where its edge weights $e>0$ are fixed and a dynamical part where the edge values $d\geq 0$ can change dependent on the label (amino acids) assignment of their nodes. This section elaborates how a combined edge could be calculated. We define a function $f$ which takes the base weight $e$ and the dynamical part $d$ as input und computes the combined weight $c$.
+Our approach uses a point mutation base graph where its edge weights $e>0$ are fixed. These weights are altered by a dynamical part where the edge values $d\geq 0$ can change dependent on the label (amino acids) assignment of their nodes. This section elaborates how a combined edge weight could be calculated. We define a function $f$ which takes the base weight $e$ and the dynamical part $d$ as input und computes the combined weight $c$.
 
 Proposal 1:
-$$f(e, w)=e\cdot(d+1)$$
+$$f(e, d)=e\cdot(d+1)$$
 
 Proposal 2:
-$$f(e, w)=\frac{e}{d+1}$$
+$$f(e, d)=\frac{e}{d+1}$$
+
+## Analysis of conductance for 4 tuples and 3 amino acids
+
+To demonstrate this, we define an artificial amino acid difference matrix for three amino acids and a stop signal.
 
 ```{julia}
 aa_diff_matrix = AminoacidDiffMatrix(
     [],
     NamedArray([]),
-    NamedArray([0 1 6 0; 1 0 12 0; 6 12 0 0; 12 6 0 0], 
-    ([AA_A, AA_G, AA_V, AA_Term], [AA_A, AA_G, AA_V, AA_Term]))
-)    
+    NamedArray([0 2 4; 2 0 1; 4 1 0],
+        ([AA_A, AA_G, AA_V], [AA_A, AA_G, AA_V]))
+)
 display(aa_diff_matrix.diff_matrix)
-
-aa = [AA_A, AA_G, AA_V]
-v = repeat([aa], 9)
-u = reshape(collect(Iterators.product(v...)), 1, :)[1, :] #  make vector
-all_aa = [[a...] for a in u]
-f_aa = filter(v -> length(intersect(v, aa))== length(aa), all_aa)
-
-df = DataFrame()
-for p in f_aa
-    gc = GeneticCode(2, [RNA_A, RNA_U, RNA_C], p)
-    pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
-    pm = PointMutationGraph(pmg, aa_diff_matrix; ef=MutationGraphs.mult)
-    Φ = partition_conductance(pm)
-    push!(df, (gc = gc, pm = pm, Φ = Φ))
-end
-sort!(df, :Φ)
-display(df)
 ```
 
-```{julia}
-n = 1
-plot(df[n, :pm]; title="Φ=$(round(df[n, :Φ], digits=3))", layout=:circular)
-```
-
-```{julia}
-n = 10
-plot(df[n, :pm]; title="Φ=$(round(df[n, :Φ], digits=3))", layout=:circular)
-```
-
-```{julia}
-n = 17
-plot(df[n, :pm]; title="Φ=$(round(df[n, :Φ], digits=3))")
-```
-
-```{julia}
-n = nrow(df)
-plot(df[n, :pm]; title="Φ=$(round(df[n, :Φ], digits=3))", layout=:circular)
-```
-
-Lessons learned: I am not sure that mult is the correct function. div appears to be more intuitive.
-The distances of amino acids properties have an impact on the solution.,
-
-## Optimizer
-
-Let the optimizer find the minimum.
-
-```{julia}
-GCATConductance.Optimizer.optimizeMetaheuristics(aa; ref_gc=gc, weights=OneWeights(gc), aa_diff_matrix=aa_diff_matrix, verbose=false, iterations=100)
-```
-
-# TODO
+We also use an artificial code with the three Bases A and U and tuples of length 2. So in total we get 4 tuples. Now every possible amino acid assignment is tested for every code.
 
 ```{julia}
 #| output: false
-function gc_conductance_example_graph(
-    label_order,
-    aa_diff_matrix=NamedArray([0 1 2; 1 0 3; 2 3 0], (["gelb", "grün", "rot"], ["gelb", "grün", "rot"])),
-    edge_weight_calculation="mult")
-
-    example_graph_aa_color_dict = Dict("gelb" => :yellow, "grün" => :green, "rot" => :red)
-
-    example_graph_label_order = label_order
-
-    example_graph_aa_diff_matrix = aa_diff_matrix
-    example_pm_adjm = NamedArray(
-        [
-            0 1 1 0;
-            1 0 0 1;
-            1 0 0 1;
-            0 1 1 0
-        ],
-        (["AA", "AB", "BA", "BB"], ["AA", "AB", "BA", "BB"])
-    )
-
-    example_pm_graph = SimpleWeightedGraph(example_pm_adjm)
-
-    example_graph_adjm = zeros(4, 4)
-    example_graph_adjm_s = zeros(4, 4)
-
-    for (index, aa) in enumerate(example_graph_label_order)
-        #println(index, aa)
-
-        for n in neighbors(example_pm_graph, Graphs.vertices(example_pm_graph)[index])
-
-            if edge_weight_calculation == "mult"
-                example_graph_adjm[index, n] = round(example_graph_aa_diff_matrix[aa, example_graph_label_order[n]] + 1, digits=2)
-            elseif edge_weight_calculation == "div"
-                example_graph_adjm[index, n] = round(1 / (example_graph_aa_diff_matrix[aa, example_graph_label_order[n]] + 1), digits=2)
-            end
-            example_graph_adjm_s[index, n] =
-                round(example_graph_aa_diff_matrix[aa, example_graph_label_order[n]], digits=2)
-        end
-    end
-
-    #example_graph_adjm
-    # println(example_graph_adjm)
-    example_graph = SimpleWeightedGraph(example_graph_adjm)
-
-    #example_graph_label_order
-    #set_conductance(example_graph, example_graph_label_order, "X")
-
-    pc = round(partition_conductance(example_graph, example_graph_label_order), digits=3)
-    sw = round(sum(adjacency_matrix(example_graph) / 2), digits=3)
-    w = round(sum(example_graph_adjm_s / 2), digits=2)
-
-    GraphRecipes.graphplot(example_graph,
-        method=:sfdp,
-        names=[" AA ", " AB ", " BA ", " BB "],
-        markercolor=[example_graph_aa_color_dict[aa] for aa in example_graph_label_order],
-        edgelabel=adjacency_matrix(example_graph),
-        nodeshape=:circle,
-        title="c=$pc, ws: $sw, w: $w ($edge_weight_calculation)",
-        axisbuffer=1
-    )
-
-end
+df_mult, df_div = all_combinations([RNA_A, RNA_U], [AA_A, AA_G, AA_V], 4)
 ```
 
-We have for tuples AA, AB, BA, and BB which are nodes of a graph $G$ were each point mutation has an weighted ede. Also, there are three labels rot, grün, gelb where the following matrix represents the _differences_ between the labels.
+There are 36 combinations. 
+
+### Multiplication
+
+The following figure shows the histogram of the conductance.
 
 ```{julia}
-example_graph_aa_diff_matrix = NamedArray(
-    [0 2 4;
-        2 0 1;
-        4 1 0],
-    (["gelb", "grün", "rot"], ["gelb", "grün", "rot"])
+s = 0.8
+Δx = 0.01
+histogram(df_mult.Φ,
+    bins=s:Δx:1+Δx, xlims=(s-0.1, 1.1), xticks=s:(4*Δx):1,
+    legend=nothing, title="Distribution of set conductance",
+    xlabel="conductance Φ", ylabel="number of codes")
+```
+
+#### Optimal assignments
+
+The following three figures show the point mutation graphs which have the optimal conductance.
+
+```{julia}
+plot_code(df_mult, 1)
+```
+
+#### Average assignments
+
+```{julia}
+plot_code(df_mult, 17)
+```
+
+#### Worst assignments
+
+The next figure shows a graph with a conductance of 1.
+
+```{julia}
+plot_code(df_div, nrow(df_mult))
+```
+
+### Division
+
+The following figure shows the histogram of the conductance.
+
+```{julia}
+s = 0.7
+Δx = 0.01
+histogram(df_div.Φ,
+    bins=s:Δx:1+Δx, xlims=(s-0.1, 1.1), xticks=s:(10*Δx):1,
+    legend=nothing, title="Distribution of set conductance",
+    xlabel="conductance Φ", ylabel="number of codes")
+```
+
+
+#### Optimal assignments
+
+The following three figures show the point mutation graphs which have the optimal conductance.
+
+```{julia}
+plot_code(df_div, 1)
+```
+
+#### Average assignments
+
+```{julia}
+plot_code(df_div, 17)
+```
+
+#### Worst assignments
+
+The next figure shows a graph with a conductance of 1.
+
+```{julia}
+plot_code(df_div, nrow(df_div))
+```
+
+
+## Analysis of conductance for 9 tuples and 3 amino acids
+
+To demonstrate this, we define an artificial amino acid difference matrix for three amino acids and a stop signal.
+
+```{julia}
+aa_diff_matrix = AminoacidDiffMatrix(
+    [],
+    NamedArray([]),
+    NamedArray([0 1 6 0; 1 0 12 0; 6 12 0 0; 12 6 0 0],
+        ([AA_A, AA_G, AA_V, AA_Term], [AA_A, AA_G, AA_V, AA_Term]))
 )
+display(aa_diff_matrix.diff_matrix)
 ```
 
-So, gelb is more simimilar to grün (2) than to rot (3).
-
-Now we compute the conductance for graph $G$ where the weights are calculated in two different ways: div and mult.
-
-# Two labels
-
-The following scenario uses two labels (gelb and grün). The best average set conductance is achieved when every label has two nodes. The calculation method does not matter.
+We also use an artificial code with the three Bases A, U and C and tuples of length 2. So in total we get 9 tuples. Now every possible amino acid assignment is tested for every code.
 
 ```{julia}
-label_order = ["grün", "grün", "grün", "gelb"]
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "div")
+#| output: false
+df_mult, df_div = all_combinations([RNA_A, RNA_U, RNA_C], [AA_A, AA_G, AA_V], 9)
 ```
 
+There are 18150 combinations. 
+
+
+### Multiplication
+
+The following figure shows the histogram of the conductance.
+
 ```{julia}
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
+s = 0.8
+Δx = 0.01
+histogram(df_mult.Φ,
+    bins=s:Δx:1+Δx, xlims=(s-0.1, 1.1), xticks=s:(4*Δx):1,
+    legend=nothing, title="Distribution of set conductance",
+    xlabel="conductance Φ", ylabel="number of codes")
 ```
 
+
+#### Optimal assignments
+
+The following three figures show the point mutation graphs which have the optimal conductance.
+
 ```{julia}
-label_order = ["grün", "grün", "gelb", "gelb"]
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "div")
+plot_code(df_mult, 1)
 ```
 
-```{julia}
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
-```
+#### Average assignments
 
 ```{julia}
-label_order = ["grün", "gelb", "gelb", "gelb"]
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "div")
-```
-
-```{julia}
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
-```
-
-# Three labels
-
-Labels are changed.
-
-```{julia}
-label_order = ["gelb", "rot", "grün", "grün"]
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "div")
+plot_code(df_mult, 10)
 ```
 
 ```{julia}
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
+plot_code(df_mult, 17)
+```
+
+#### Worst assignments
+
+The next figure shows a graph with a conductance of 1.
+
+```{julia}
+plot_code(df_mult, nrow(df_mult))
+```
+
+### Division
+
+#### Multiplication
+
+The following figure shows the histogram of the conductance.
+
+```{julia}
+s = 0.0
+Δx = 0.01
+histogram(df_div.Φ,
+    bins=s:Δx:1+Δx, xlims=(s-0.1, 1.1), xticks=s:(10*Δx):1,
+    legend=nothing, title="Distribution of set conductance",
+    xlabel="conductance Φ", ylabel="number of codes")
+```
+
+#### Optimal assignments
+
+The following three figures show the point mutation graphs which have the optimal conductance.
+
+```{julia}
+plot_code(df_div, 1)
 ```
 
 ```{julia}
-label_order = ["gelb", "grün", "rot", "rot"]
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "div")
+plot_code(df_div, 10)
 ```
+
+#### Average assignments
 
 ```{julia}
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
+plot_code(df_div, 100)
 ```
+
+#### Worst assignments
+
+The next figure shows a graph with a conductance of 1.
 
 ```{julia}
-label_order = ["grün", "rot", "gelb", "gelb"]
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "div")
+plot_code(df_div, nrow(df_div))
 ```
 
-```{julia}
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
-```
+# Conclusions
 
-The assignment of the labels is changed.
-
-```{julia}
-label_order = ["gelb", "gelb", "grün", "grün"]
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "div")
-```
-
-```{julia}
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
-```
-
-And again.
-
-```{julia}
-label_order = ["gelb", "gelb", "rot", "rot"]
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "div")
-```
-```{julia}
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
-```
-
-# Method mult
-
-```{julia}
-label_order = ["gelb", "gelb", "grün", "grün"]
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
-```
-
-```{julia}
-label_order = ["gelb", "gelb", "rot", "rot"]
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
-```
-
-```{julia}
-label_order = ["gelb", "grün", "grün", "rot"]
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
-```
-
-```{julia}
-label_order = ["gelb", "rot", "rot", "grün"]
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
-```
-
-```{julia}
-label_order = ["gelb", "grün", "gelb", "grün"]
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
-```
-
-```{julia}
-label_order = ["gelb", "grün", "grün", "rot"]
-gc_conductance_example_graph(label_order, example_graph_aa_diff_matrix, "mult")
-```
-
-
-
-## Optimal 
-
-### 1
-
-```{julia}
-gc = EmptyGeneticCode()
-gc[rna"GCU"] = AA_A # correct assignment
-display(gc)
-```
-
-```{julia}
-pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
-chemical_characteristics = [
-    "polar",
-    "hydropathy",
-    "molecularvolume",
-    "isoelectric",
-]
-diffMatrix = AminoacidDiffMatrix(chemical_characteristics; standardized_values=true)
-#diffMatrix = AminoAcids.ZERO
-pm = PointMutationGraph(pmg, diffMatrix)
-Φ = partition_conductance(pm)
-ρ = partition_robustness(pm)
-print(Φ)
-```
-
-### 2
-
-```{julia}
-l = 2
-Σ = [RNA_U, RNA_C, RNA_A]
-aa = [AA_L, AA_K] # amino acids to add at a time
-n = length(Σ)^l
-v = repeat([[0:length(aa)...]], n)
-ts = reshape(collect(Iterators.product(v...)), 1, :)[1, :] #  make vector
-
-Φs = []
-gc_min::Union{Nothing,GeneticCode} = nothing
-gc_max::Union{Nothing,GeneticCode} = nothing
-Φmin = 1.0
-Φmax = 0.0
-
-for b in ts
-    #println("---")
-    gc = GeneticCode(l, Σ)
-    index = [b...]
-    if length(unique(index)) == (length(aa) + 1) # valid configuration
-        replace!(gc, [aa..., AA_Term], [b...]) # NTuple to vector
-        #display(gc)
-        pmg = PointMutationGroundGraph(gc; weights=OneWeights(gc))
-        chemical_characteristics = [
-            "polar",
-            "hydropathy",
-            "molecularvolume",
-            "isoelectric",
-        ]
-        diffMatrix = AminoacidDiffMatrix(chemical_characteristics; standardized_values=true)
-        #diffMatrix = AminoAcids.ZERO
-        pm = PointMutationGraph(pmg, diffMatrix, MutationGraphs.add)
-        Φ = partition_conductance(pm)
-        ρ = partition_robustness(pm)
-        #println(round(Φ, digits=3))
-        push!(Φs, Φ)
-
-        if Φ < Φmin
-            gc_min = gc
-            Φmin = Φ
-        end
-        if Φ > Φmax
-            gc_max = gc
-            Φmax = Φ
-        end
-    end
-end
-
-println("min Φ = ", round(Φmin, digits=3))
-display(gc_min)
-
-println("\nmax Φ = ", round(Φmax, digits=3))
-display(gc_max)
-```
-
-
-```{julia}
-histogram(Φs)
-```
-
-# Optimize
-
-
-```{julia}
-using GCATConductance.GeneticAlgorithms
-
-evol_gc, nearest_sgc, gc_evolution, deg = full_genetic_code_evolution(
-    [[AA_A]];
-    start_gc=GeneticCode(2, [RNA_A, RNA_U]),
-    save_codes=false
-)
-evol_gc
-```
+Lessons learned: I am not sure that "mult" is the correct function. "div" appears to be more intuitive. The distances of amino acids properties have an impact on the solution.
