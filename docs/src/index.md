@@ -1,10 +1,10 @@
-# GCATConductance.jl
+# BioConductance.jl
 
-Welcome to the documentation for the `GCATConductance.jl` package!
+Welcome to the documentation for the `BioConductance.jl` package!
 
 ## Overview
 
 ```@autodocs
-Modules = [GCATConductance]
+Modules = [BioConductance]
 Order   = [:const, :type, :function]
 ```

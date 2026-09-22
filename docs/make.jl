@@ -1,38 +1,38 @@
 using Documenter
-using GCATConductance,
-    GCATConductance,
-    GCATConductance.AminoAcids,
-    GCATConductance.PointMutations,
-    GCATConductance.GeneticCodes,
-    GCATConductance.MutationGraphs,
-    GCATConductance.Conductance,
-    GCATConductance.GeneticAlgorithms,
-    GCATConductance.Gcvis
+using BioConductance,
+    BioConductance,
+    BioConductance.AminoAcids,
+    BioConductance.PointMutations,
+    BioConductance.GeneticCodes,
+    BioConductance.MutationGraphs,
+    BioConductance.Conductance,
+    BioConductance.GeneticAlgorithms,
+    BioConductance.Gcvis
 
-# DocMeta.setdocmeta!(GCATConductance, :DocTestSetup, :(using GCATConductance); recursive=true)
+# DocMeta.setdocmeta!(BioConductance, :DocTestSetup, :(using BioConductance); recursive=true)
 
 makedocs(
-    sitename="GCATConductance.jl",
+    sitename="BioConductance.jl",
     authors="Jean-Luc Busch, Markus Gumbel",
     modules=[
-        GCATConductance,
-        GCATConductance.AminoAcids,
-        GCATConductance.PointMutations,
-        GCATConductance.GeneticCodes,
-        GCATConductance.MutationGraphs,
-        GCATConductance.Conductance,
-        GCATConductance.GeneticAlgorithms,
-        GCATConductance.Gcvis
+        BioConductance,
+        BioConductance.AminoAcids,
+        BioConductance.PointMutations,
+        BioConductance.GeneticCodes,
+        BioConductance.MutationGraphs,
+        BioConductance.Conductance,
+        BioConductance.GeneticAlgorithms,
+        BioConductance.Gcvis
     ],
     format=Documenter.HTML(),
     pages=[
         "Overview" => "index.md",
-        "GCATConductance.AminoAcids" => "aminoacids.md",
-        "GCATConductance.GeneticCodes" => "genetic_codes.md",
-        "GCATConductance.Conductance" => "conductance.md",
-        "GCATConductance.Gcvis" => "gcvis.md",
-        "GCATConductance.GeneticAlgorithms" => "genetic_algorithm.md",
-        "GCATConductance.PointMutations" => "pointMutation.md",
-        "GCATConductance.MutationGraphs" => "mutation_graphs.md",
+        "BioConductance.AminoAcids" => "aminoacids.md",
+        "BioConductance.GeneticCodes" => "genetic_codes.md",
+        "BioConductance.Conductance" => "conductance.md",
+        "BioConductance.Gcvis" => "gcvis.md",
+        "BioConductance.GeneticAlgorithms" => "genetic_algorithm.md",
+        "BioConductance.PointMutations" => "pointMutation.md",
+        "BioConductance.MutationGraphs" => "mutation_graphs.md",
     ]
 )

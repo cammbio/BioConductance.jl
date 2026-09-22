@@ -1,6 +1,6 @@
-using GCATConductance, GCATConductance.AminoAcids, GCATConductance.GeneticAlgorithms
-using GCATConductance.PointMutations, GCATConductance.Gcvis, GCATConductance.GeneticCodes
-using GCATConductance.MutationGraphs, GCATConductance.Conductance
+using BioConductance, BioConductance.AminoAcids, BioConductance.GeneticAlgorithms
+using BioConductance.PointMutations, BioConductance.Gcvis, BioConductance.GeneticCodes
+using BioConductance.MutationGraphs, BioConductance.Conductance
 using Serialization, Plots, BioSymbols
 
 # Settings
@@ -20,7 +20,7 @@ opt_gc, nearest_sgc, gc_evolution, deg =
         [[AA_A, AA_G, AA_V]];
         #trifonov_order[1:2],
         #trifonov_order,
-        #GCATConductance.AminoAcids.random_aa_adding_order(seed = 1234)[1:2],
+        #BioConductance.AminoAcids.random_aa_adding_order(seed = 1234)[1:2],
         populationSize=500,
         iterations=100,
         savepath="gnce_results15/",

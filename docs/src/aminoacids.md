@@ -4,6 +4,6 @@ Submodule for handling amino acids in the context of GCAT conductance calculatio
 It includes functions for generating random amino acid adding orders and calculating amino acid difference matrices and constants.
 
 ```@autodocs
-Modules = [GCATConductance.AminoAcids]
+Modules = [BioConductance.AminoAcids]
 Order   = [:constant, :type, :function]
 ```

@@ -594,7 +594,7 @@ n_errors = sgc_accordance(my_gc)
 ```
 
 # See also
-`BioCodes.GeneticCode`, [`GCATConductance.GeneticCodes.sgc`](@ref)
+`BioCodes.GeneticCode`, [`BioConductance.GeneticCodes.sgc`](@ref)
 """
 function sgc_accordance(gc::GeneticCode; sgc::GeneticCode=sgc)
     used_aa = unique(gc.label_order)

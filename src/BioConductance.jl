@@ -1,4 +1,4 @@
-module GCATConductance
+module BioConductance
 
 include("AminoAcids.jl")
 include("PointMutations.jl")

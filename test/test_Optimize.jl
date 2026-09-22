@@ -1,9 +1,9 @@
-using GCATConductance,
-    GCATConductance.MutationGraphs,
-    GCATConductance.Conductance,
-    GCATConductance.GeneticCodes,
-    GCATConductance.AminoAcids,
-    GCATConductance.GeneticAlgorithms,
+using BioConductance,
+    BioConductance.MutationGraphs,
+    BioConductance.Conductance,
+    BioConductance.GeneticCodes,
+    BioConductance.AminoAcids,
+    BioConductance.GeneticAlgorithms,
     BioCodes,
     BioSequences
 using Test

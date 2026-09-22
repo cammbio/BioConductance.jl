@@ -90,7 +90,7 @@ A dictionary mapping each standard amino acid and the stop codon to a distinct c
 
 # Contents
 - Keys: Amino acid objects from [`standard_amino_acids`](@ref)
-- Values: Corresponding colors from [`GCATConductance.AminoAcids.amino_acid_colors`](@ref)
+- Values: Corresponding colors from [`BioConductance.AminoAcids.amino_acid_colors`](@ref)
 
 # Returns
 - `Dict{AminoAcid, Color}`: A dictionary assigning a unique color to each amino acid and the stop codon.
@@ -100,7 +100,7 @@ A dictionary mapping each standard amino acid and the stop codon to a distinct c
 - The mapping order corresponds to the order in [`standard_amino_acids`](@ref).
 
 # See also
-[`standard_amino_acids`](@ref), [`GCATConductance.AminoAcids.amino_acid_colors`](@ref)
+[`standard_amino_acids`](@ref), [`BioConductance.AminoAcids.amino_acid_colors`](@ref)
 """
 amino_acid_color_dict = Dict(standard_amino_acids .=> amino_acid_colors)
 

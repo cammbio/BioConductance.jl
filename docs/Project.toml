@@ -1,3 +1,6 @@
 [deps]
+BioConductance = "f8a407f2-4715-45f9-8bfa-d5dfcdad7826"
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
-GCATConductance = "f8a407f2-4715-45f9-8afa-d5dfcddd7826"
+
+[sources]
+BioConductance = {path = ".."}

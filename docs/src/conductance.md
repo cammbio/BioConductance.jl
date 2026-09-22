@@ -1,7 +1,7 @@
 # Conductance Documentation
 
 ```@autodocs
-Modules = [GCATConductance.Conductance]
+Modules = [BioConductance.Conductance]
 Order   = [:constant, :type, :function]
 ```
 

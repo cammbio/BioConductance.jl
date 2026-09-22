@@ -12,10 +12,10 @@ julia:
 ---
 
 ```{julia}
-using GCATConductance, GCATConductance.GeneticCodes, GCATConductance.Analysis
-using GCATConductance.AminoAcids, GCATConductance.PointMutations
-using GCATConductance.Optimizer, GCATConductance.MutationGraphs
-using GCATConductance.Conductance
+using BioConductance, BioConductance.GeneticCodes, BioConductance.Analysis
+using BioConductance.AminoAcids, BioConductance.PointMutations
+using BioConductance.Optimizer, BioConductance.MutationGraphs
+using BioConductance.Conductance
 using BioSequences, BioCodes, Plots, Metaheuristics, Serialization, Plots
 ```
 
@@ -70,7 +70,7 @@ cache = "alphamissense-compl.ser"
 opt_gc = if isfile(cache)
     deserialize(cache)
 else
-    gc = GCATConductance.Optimizer.optimize(
+    gc = BioConductance.Optimizer.optimize(
         aas; weights, aa_diff_matrix,
         iterations, population, algorithm, verbose=false
     )

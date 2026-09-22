@@ -1,11 +1,11 @@
-using GCATConductance, GCATConductance.GeneticCodes
+using BioConductance, BioConductance.GeneticCodes
 using Test, BioSequences
 
 @testset "Genetic Code" begin
 
     @testset "Default genetic code" begin
         gc1 = StandardGeneticCode(alphabet=RNAAlphabet)
-        gc2 = GCATConductance.GeneticCodes.sgc
+        gc2 = BioConductance.GeneticCodes.sgc
         @test gc1 == gc2
     end
 

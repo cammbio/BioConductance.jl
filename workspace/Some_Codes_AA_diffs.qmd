@@ -7,8 +7,8 @@ execute:
 ---
 
 ```{julia}
-using GCATConductance, GCATConductance.GeneticCodes, GCATConductance.Analysis
-using GCATConductance.AminoAcids, GCATConductance.PointMutations
+using BioConductance, BioConductance.GeneticCodes, BioConductance.Analysis
+using BioConductance.AminoAcids, BioConductance.PointMutations
 using BioSequences, Plots
 ```
 

@@ -1,8 +1,8 @@
 # Gcvis Documentation
 
-In this module, you will find functions to visualize genetic codes und their properties, which are calculated by GCATConductance.
+In this module, you will find functions to visualize genetic codes und their properties, which are calculated by BioConductance.
 
 ```@autodocs
-Modules = [GCATConductance.Gcvis]
+Modules = [BioConductance.Gcvis]
 Order   = [:constant, :type, :function]
 ```

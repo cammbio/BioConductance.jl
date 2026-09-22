@@ -7,9 +7,9 @@ execute:
 ---
 
 ```{julia}
-using GCATConductance, GCATConductance.GeneticCodes, GCATConductance.Analysis
-using GCATConductance.AminoAcids, GCATConductance.PointMutations
-using GCATConductance.Optimizer
+using BioConductance, BioConductance.GeneticCodes, BioConductance.Analysis
+using BioConductance.AminoAcids, BioConductance.PointMutations
+using BioConductance.Optimizer
 using BioSequences, BioCodes, Plots, Metaheuristics
 ```
 
@@ -28,7 +28,7 @@ iterations = 400
 population = 250
 algorithm = Metaheuristics.GA
 
-opt_gc = GCATConductance.Optimizer.optimize(aas; weights, aa_diff_matrix, iterations, population, algorithm, verbose=false)
+opt_gc = BioConductance.Optimizer.optimize(aas; weights, aa_diff_matrix, iterations, population, algorithm, verbose=false)
 ```
 
 ```{julia}

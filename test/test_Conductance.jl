@@ -1,5 +1,5 @@
-using GCATConductance, GCATConductance.GeneticCodes, GCATConductance.AminoAcids
-using GCATConductance.Conductance, GCATConductance.MutationGraphs, GCATConductance.PointMutations
+using BioConductance, BioConductance.GeneticCodes, BioConductance.AminoAcids
+using BioConductance.Conductance, BioConductance.MutationGraphs, BioConductance.PointMutations
 using Test, BioSequences, NamedArrays
 
 @testset "Conductance" begin
