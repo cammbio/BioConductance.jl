@@ -1,5 +1,5 @@
 ---
-title: Reflections on the conductance in context of the robustness of a genetic code
+title: Thoughts on the conductance in context of the robustness of a genetic code
 author: "Jean-Luc Busch, Markus Gumbel"
 execute:
   echo: false
@@ -41,7 +41,7 @@ plot_code(df::DataFrame, n) = plot_code(df[n, :gc], df[n, :pm], df[n, :Φ])
 # Create two data frames with all assignments of amino acids. 
 # Possible amino acids are passed in by `aa`.
 # `k` defines the number of the tuples.
-function all_combinations(bases, aa, k)
+function all_combinations(bases, aa, k, aa_diff_matrix)
     v = repeat([aa], k)
     u = reshape(collect(Iterators.product(v...)), 1, :)[1, :] #  make vector
     all_aa = [[a...] for a in u]
@@ -53,7 +53,7 @@ function all_combinations(bases, aa, k)
     for p in f_aa
         gc = GeneticCode(2, bases, p)
         pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
-        
+
         pm = PointMutationGraph(pmg, aa_diff_matrix; ef=MutationGraphs.mult)
         Φ = partition_conductance(pm)
         push!(df_mult, (gc=gc, pm=pm, Φ=Φ))
@@ -112,39 +112,62 @@ println(Φ)
 plot_code(gc, pm, Φ)
 ```
 
+# Equivalent genetic codes
+
+Let the base point mutation matrix $B$ a matrix where each point mutation transition edge gets a value of 1 and all other transitions a value of 0.
+
+If the function $f$ is used along with a base mutation matrix $B$, then there are several equivalent minima which will be searched and found during optimization. These can be:
+
+ * All permutations of the bases
+ * All permutations of the base positions (e.g. 1, 2, 3)
+
+If $n_b$ represents the number of bases and $n_p$ represents the number of positions, then we get $n_b! \cdot n_p!$ combinations and thus equivalent genetic codes.
+
+Or maybe even more?! There was a discussion with Jean-Luc but I have no notes.
+
 
 # Edge-function
 
-Our approach uses a point mutation base graph where its edge weights $e>0$ are fixed. These weights are altered by a dynamical part where the edge values $d\geq 0$ can change dependent on the label (amino acids) assignment of their nodes. This section elaborates how a combined edge weight could be calculated. We define a function $f$ which takes the base weight $e$ and the dynamical part $d$ as input und computes the combined weight $c$.
+Our approach uses a point mutation base graph where its edge weights $e>0$ are fixed. These weights are altered by a dynamical part where the edge values $d\geq 0$ can change dependent on the label (amino acids) assignment of their nodes. This section elaborates how a combined edge weight could be calculated. We define a function $f$ which takes the base weight $e$ and the dynamical part $d$ as input und computes a combined weight.
 
-Proposal 1:
+The following proposals are defined for a point mutation case only, i.e. $e>0$. If a transition is not a point mutation at all, the edge value is always set to 0.
+
+Proposal 1 (multiplication):
 $$f(e, d)=e\cdot(d+1)$$
 
-Proposal 2:
+Proposal 2 (division):
 $$f(e, d)=\frac{e}{d+1}$$
 
-## Analysis of conductance for 4 tuples and 3 amino acids
+Proposal 3 (weighted average):
+$$f(e, d, r)=re + (1-r)(d+1)$$ 
+with $0<r<1$ as a parameter. Note: The values for $e$ and $d$ have to be normalized here.
 
-To demonstrate this, we define an artificial amino acid difference matrix for three amino acids and a stop signal.
+To demonstrate how the computed genetic looks like for both methods, we define an artificial amino acid difference matrix for three amino acids and a stop signal.
 
 ```{julia}
-aa_diff_matrix = AminoacidDiffMatrix(
+aa_diff_matrix_1 = AminoacidDiffMatrix(
     [],
     NamedArray([]),
     NamedArray([0 2 4; 2 0 1; 4 1 0],
         ([AA_A, AA_G, AA_V], [AA_A, AA_G, AA_V]))
 )
-display(aa_diff_matrix.diff_matrix)
+display(aa_diff_matrix_1.diff_matrix)
 ```
 
-We also use an artificial code with the three Bases A and U and tuples of length 2. So in total we get 4 tuples. Now every possible amino acid assignment is tested for every code.
+A has an average distance to all other amino acids of $8/2=4$, G of $3/2$ and V of $5/2$. We can argue that G is the amino acid which fits best and A is most different.
+
+Then different codes are tested.
+
+## Analysis of conductance for 4 tuples and 3 amino acids
+
+We use an artificial code with the three Bases A and U and tuples of length 2. So in total we get 4 tuples. Now every possible amino acid assignment is tested for every code.
 
 ```{julia}
 #| output: false
-df_mult, df_div = all_combinations([RNA_A, RNA_U], [AA_A, AA_G, AA_V], 4)
+df_mult, df_div = all_combinations([RNA_A, RNA_U], [AA_A, AA_G, AA_V], 4, aa_diff_matrix_1)
 ```
 
-There are 36 combinations. 
+There are 36 combinations. The size of an equivalent class is $2!\cdot 2!=4$. 
 
 ### Multiplication
 
@@ -154,7 +177,7 @@ The following figure shows the histogram of the conductance.
 s = 0.8
 Δx = 0.01
 histogram(df_mult.Φ,
-    bins=s:Δx:1+Δx, xlims=(s-0.1, 1.1), xticks=s:(4*Δx):1,
+    bins=s:Δx:(1+Δx), xlims=(s-0.1, 1.1), xticks=s:(4*Δx):1,
     legend=nothing, title="Distribution of set conductance",
     xlabel="conductance Φ", ylabel="number of codes")
 ```
@@ -167,7 +190,7 @@ The following three figures show the point mutation graphs which have the optima
 plot_code(df_mult, 1)
 ```
 
-#### Average assignments
+#### More assignments
 
 ```{julia}
 plot_code(df_mult, 17)
@@ -189,7 +212,7 @@ The following figure shows the histogram of the conductance.
 s = 0.7
 Δx = 0.01
 histogram(df_div.Φ,
-    bins=s:Δx:1+Δx, xlims=(s-0.1, 1.1), xticks=s:(10*Δx):1,
+    bins=s:Δx:(1+Δx), xlims=(s-0.1, 1.1), xticks=s:(10*Δx):1,
     legend=nothing, title="Distribution of set conductance",
     xlabel="conductance Φ", ylabel="number of codes")
 ```
@@ -203,7 +226,7 @@ The following three figures show the point mutation graphs which have the optima
 plot_code(df_div, 1)
 ```
 
-#### Average assignments
+#### More assignments
 
 ```{julia}
 plot_code(df_div, 17)
@@ -220,26 +243,15 @@ plot_code(df_div, nrow(df_div))
 
 ## Analysis of conductance for 9 tuples and 3 amino acids
 
-To demonstrate this, we define an artificial amino acid difference matrix for three amino acids and a stop signal.
-
-```{julia}
-aa_diff_matrix = AminoacidDiffMatrix(
-    [],
-    NamedArray([]),
-    NamedArray([0 1 6 0; 1 0 12 0; 6 12 0 0; 12 6 0 0],
-        ([AA_A, AA_G, AA_V, AA_Term], [AA_A, AA_G, AA_V, AA_Term]))
-)
-display(aa_diff_matrix.diff_matrix)
-```
-
-We also use an artificial code with the three Bases A, U and C and tuples of length 2. So in total we get 9 tuples. Now every possible amino acid assignment is tested for every code.
+We use an artificial code with the three Bases A, U and C and tuples of length 2. So in total we get 9 tuples. Now every possible amino acid assignment is tested for every code.
 
 ```{julia}
 #| output: false
-df_mult, df_div = all_combinations([RNA_A, RNA_U, RNA_C], [AA_A, AA_G, AA_V], 9)
+df_mult, df_div = all_combinations([RNA_A, RNA_U, RNA_C], [AA_A, AA_G, AA_V], 9,
+    aa_diff_matrix_1)
 ```
 
-There are 18150 combinations. 
+There are 18150. The size of an equivalent class is $3!\cdot 2!=12$.
 
 
 ### Multiplication
@@ -250,7 +262,7 @@ The following figure shows the histogram of the conductance.
 s = 0.8
 Δx = 0.01
 histogram(df_mult.Φ,
-    bins=s:Δx:1+Δx, xlims=(s-0.1, 1.1), xticks=s:(4*Δx):1,
+    bins=s:Δx:(1+Δx), xlims=(s-0.1, 1.1), xticks=s:(4*Δx):1,
     legend=nothing, title="Distribution of set conductance",
     xlabel="conductance Φ", ylabel="number of codes")
 ```
@@ -264,7 +276,7 @@ The following three figures show the point mutation graphs which have the optima
 plot_code(df_mult, 1)
 ```
 
-#### Average assignments
+#### More assignments
 
 ```{julia}
 plot_code(df_mult, 10)
@@ -284,15 +296,13 @@ plot_code(df_mult, nrow(df_mult))
 
 ### Division
 
-#### Multiplication
-
 The following figure shows the histogram of the conductance.
 
 ```{julia}
 s = 0.0
 Δx = 0.01
 histogram(df_div.Φ,
-    bins=s:Δx:1+Δx, xlims=(s-0.1, 1.1), xticks=s:(10*Δx):1,
+    bins=s:Δx:(1+Δx), xlims=(s-0.1, 1.1), xticks=s:(10*Δx):1,
     legend=nothing, title="Distribution of set conductance",
     xlabel="conductance Φ", ylabel="number of codes")
 ```
@@ -309,7 +319,7 @@ plot_code(df_div, 1)
 plot_code(df_div, 10)
 ```
 
-#### Average assignments
+#### More assignments
 
 ```{julia}
 plot_code(df_div, 100)
@@ -323,6 +333,223 @@ The next figure shows a graph with a conductance of 1.
 plot_code(df_div, nrow(df_div))
 ```
 
+# Value for stop signal transition
+
+## Zero
+
+Interpretation: there is no difference between any amino acid and the stop signal. This sound from a biological perspective a bit strange.
+
+```{julia}
+aa_diff_matrix_2a = AminoacidDiffMatrix(
+    [],
+    NamedArray([]),
+    NamedArray([0 2 4 0; 2 0 1 0; 4 1 0 0; 0 0 0 0],
+        ([AA_A, AA_G, AA_V, AA_Term], [AA_A, AA_G, AA_V, AA_Term]))
+)
+display(aa_diff_matrix_2a.diff_matrix)
+```
+
+```{julia}
+#| output: false
+df_mult, df_div = all_combinations([RNA_A, RNA_U, RNA_C], [AA_A, AA_G, AA_V, AA_Term], 9,
+    aa_diff_matrix_2a)
+```
+
+There are 186480 combinations.
+
+### Multiplication
+
+The following figure shows the histogram of the conductance.
+
+```{julia}
+s = 0.8
+Δx = 0.01
+histogram(df_mult.Φ,
+    bins=s:Δx:(1+Δx), xlims=(s-0.1, 1.1), xticks=s:(4*Δx):1,
+    legend=nothing, title="Distribution of set conductance",
+    xlabel="conductance Φ", ylabel="number of codes")
+```
+
+
+#### Optimal assignments
+
+The following three figures show the point mutation graphs which have the optimal conductance.
+
+```{julia}
+plot_code(df_mult, 1)
+```
+
+#### More assignments
+
+```{julia}
+plot_code(df_mult, 10)
+```
+
+```{julia}
+plot_code(df_mult, 17)
+```
+
+#### Worst assignments
+
+The next figure shows a graph with a conductance of 1.
+
+```{julia}
+plot_code(df_mult, nrow(df_mult))
+```
+
+### Division
+
+The following figure shows the histogram of the conductance.
+
+```{julia}
+s = 0.0
+Δx = 0.01
+histogram(df_div.Φ,
+    bins=s:Δx:(1+Δx), xlims=(s-0.1, 1.1), xticks=s:(10*Δx):1,
+    legend=nothing, title="Distribution of set conductance",
+    xlabel="conductance Φ", ylabel="number of codes")
+```
+
+#### Optimal assignments
+
+The following three figures show the point mutation graphs which have the optimal conductance.
+
+```{julia}
+plot_code(df_div, 1)
+```
+
+```{julia}
+plot_code(df_div, 10)
+```
+
+#### More assignments
+
+```{julia}
+plot_code(df_div, 100)
+```
+
+#### Worst assignments
+
+The next figure shows a graph with a conductance of 1.
+
+```{julia}
+plot_code(df_div, nrow(df_div))
+```
+
+## High value
+
+Interpretation: Any non-sense transition has a high difference. Which is, from a biological perspective, clearly true as the protein synthesis would stop unexpectedly. 
+
+
+```{julia}
+h = 100 # high enough?
+aa_diff_matrix_2b = AminoacidDiffMatrix(
+    [],
+    NamedArray([]),
+    NamedArray([0 2 4 h; 2 0 1 h; 4 1 0 h; h h h h],
+        ([AA_A, AA_G, AA_V, AA_Term], [AA_A, AA_G, AA_V, AA_Term]))
+)
+display(aa_diff_matrix_2b.diff_matrix)
+```
+
+```{julia}
+#| output: false
+df_mult, df_div = all_combinations([RNA_A, RNA_U, RNA_C], [AA_A, AA_G, AA_V, AA_Term], 9,
+    aa_diff_matrix_2b)
+```
+
+There are 186480 combinations.
+
+### Multiplication
+
+The following figure shows the histogram of the conductance.
+
+```{julia}
+s = 0.8
+Δx = 0.01
+histogram(df_mult.Φ,
+    bins=s:Δx:(1+Δx), xlims=(s-0.1, 1.1), xticks=s:(4*Δx):1,
+    legend=nothing, title="Distribution of set conductance",
+    xlabel="conductance Φ", ylabel="number of codes")
+```
+
+
+#### Optimal assignments
+
+The following three figures show the point mutation graphs which have the optimal conductance.
+
+```{julia}
+plot_code(df_mult, 1)
+```
+
+#### More assignments
+
+```{julia}
+plot_code(df_mult, 10)
+```
+
+```{julia}
+plot_code(df_mult, 17)
+```
+
+#### Worst assignments
+
+The next figure shows a graph with a conductance of 1.
+
+```{julia}
+plot_code(df_mult, nrow(df_mult))
+```
+
+### Division
+
+The following figure shows the histogram of the conductance.
+
+```{julia}
+s = 0.0
+Δx = 0.01
+histogram(df_div.Φ,
+    bins=s:Δx:(1+Δx), xlims=(s-0.1, 1.1), xticks=s:(10*Δx):1,
+    legend=nothing, title="Distribution of set conductance",
+    xlabel="conductance Φ", ylabel="number of codes")
+```
+
+#### Optimal assignments
+
+The following three figures show the point mutation graphs which have the optimal conductance.
+
+```{julia}
+plot_code(df_div, 1)
+```
+
+```{julia}
+plot_code(df_div, 10)
+```
+
+#### More assignments
+
+```{julia}
+plot_code(df_div, 100)
+```
+
+#### Worst assignments
+
+The next figure shows a graph with a conductance of 1.
+
+```{julia}
+plot_code(df_div, nrow(df_div))
+```
+
+# Alpha-missense
+
+Tbd.
+
+# Weighted set conductance
+
+Right now, we the use the average set conductance as the fitness function.
+
+Should we use a weighted average set conductance instead? The weights could be the ratio of the number of tuples for the class and the number of all tuples.
+
 # Conclusions
 
-Lessons learned: I am not sure that "mult" is the correct function. "div" appears to be more intuitive. The distances of amino acids properties have an impact on the solution.
+Assumption 1: If codons (tuples) are to be grouped into a cluster, then their edge weights should be large.
+Hence, if proposal 2 (division) is the correct way.
