@@ -22,6 +22,7 @@ makedocs(
         BioConductance.MutationGraphs,
         BioConductance.Conductance,
         BioConductance.GeneticAlgorithms,
+        BioConductance.Optimizer,
         BioConductance.Gcvis
     ],
     format=Documenter.HTML(),
@@ -32,6 +33,7 @@ makedocs(
         "BioConductance.Conductance" => "conductance.md",
         "BioConductance.Gcvis" => "gcvis.md",
         "BioConductance.GeneticAlgorithms" => "genetic_algorithm.md",
+        "BioConductance.Optimizer" => "optimizer.md",
         "BioConductance.PointMutations" => "pointMutation.md",
         "BioConductance.MutationGraphs" => "mutation_graphs.md",
     ]
