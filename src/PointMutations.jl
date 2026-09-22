@@ -23,7 +23,7 @@ export is_point_mutation,
 Determines whether two codons (RNA or DNA) differ by exactly one nucleotide (i.e., a single point mutation).
 
 # Arguments
-- `seq_1::S`: The first codon, either `LongRNA{4}` or `LongDNA{4}`.
+- `seq_1::S`: The first codon, any `S<:LongSequence{<:NucleicAcidAlphabet}` (e.g. `LongRNA{4}` or `LongDNA{4}`).
 - `seq_2::S`: The second codon, of the same type as `seq_1`.
 
 # Returns
@@ -230,13 +230,13 @@ function codons_of_amino_acid(;
 end
 
 """
-    distance_of_codons(; codon_1::LongRNA{4}, codon_2::LongRNA{4}, weights::Weights = opt_evolalg_weights) -> Float64
+    distance_of_codons(; codon_1::S, codon_2::S, weights::Weights = opt_evolalg_weights) where {S<:LongSequence{<:NucleicAcidAlphabet}} -> Float64
 
 Calculates the total mutation distance between two codons, summing the weights of all nucleotide differences across positions.
 
 # Keyword Arguments
-- `codon_1::LongRNA{4}`: The first codon.
-- `codon_2::LongRNA{4}`: The second codon.
+- `codon_1::S`: The first codon, any `S<:LongSequence{<:NucleicAcidAlphabet}` (e.g. `LongRNA{4}` or `LongDNA{4}`).
+- `codon_2::S`: The second codon, of the same type as `codon_1`.
 - `weights::Weights = opt_evolalg_weights`: The weight table to use for mutation costs.
 
 # Returns
@@ -246,10 +246,10 @@ Calculates the total mutation distance between two codons, summing the weights o
 - Each position is compared independently; the weight for each nucleotide substitution is looked up in the weight table.
 """
 function distance_of_codons(;
-    codon_1::LongRNA{4},
-    codon_2::LongRNA{4},
+    codon_1::S,
+    codon_2::S,
     weights::Weights=opt_evolalg_weights,
-)
+) where {S<:LongSequence{<:NucleicAcidAlphabet}}
 
     #TODO Exception handling falls Codons verschieden lang
     codon_distance = 0
