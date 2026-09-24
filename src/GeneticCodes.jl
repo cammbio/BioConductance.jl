@@ -69,7 +69,11 @@ A vector containing all possible RNA codons generated from the four RNA bases (A
 """
 rna_codon_list = alltuples(Σ, 3)
 
-"Empty genetic code completely filled with stop-signals (*)."
+"""
+    $(TYPEDSIGNATURES)
+
+Empty genetic code completely filled with stop-signals (*).
+"""
 EmptyGeneticCode() = GeneticCode(3, Σ, fill(AA_Term, 64))
 
 """
@@ -334,7 +338,10 @@ end
 """
     $(TYPEDEF)
 
-A transformation of the genetic where bases and positions can be permutated.    
+A transformation of the genetic code where bases and positions can be permuted.
+
+# Fields
+$(TYPEDFIELDS)
 """
 struct Transformation
     "A is mapped to this nucleotide."
@@ -612,10 +619,7 @@ end
 
 
 """
-    isomorph_sgc_accordance(
-        gc::GeneticCode,
-        isomorph_list::Vector{GeneticCode} = isomorph_sgc_list,
-    ) -> Int
+    $(TYPEDSIGNATURES)
 
 Determines the minimal number of codon assignment mismatches between a given genetic code 
 and all isomorphic versions of the standard genetic code (SGC).
@@ -646,7 +650,7 @@ function isomorph_sgc_accordance(
     gc::GeneticCode;
     isomorph_list::Vector{GeneticCode}=isomorph_sgc_list,
 )
-    a = map((i, sgc)::Tuple -> (i, sgc_accordance(gc; sgc)), enumerate(isomorph_sgc_list))
+    a = map((i, sgc)::Tuple -> (i, sgc_accordance(gc; sgc)), enumerate(isomorph_list))
     m = minimum(map(x -> x[2], a)) # only value, not index    
     midx = findall(x -> x[2] == m, a)
     return a[midx]
@@ -654,7 +658,7 @@ end
 
 
 """
-    degeneration_accordance(gc::GeneticCode, sgc::GeneticCode = sgc)
+    $(TYPEDSIGNATURES)
 
 Compares the codon degeneracy (number of codons per amino acid) between a given genetic code and the standard genetic code (SGC).
 

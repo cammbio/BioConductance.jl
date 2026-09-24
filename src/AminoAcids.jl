@@ -6,6 +6,7 @@ using BioAlignments
 using NamedArrays
 using StatsBase
 using Random
+using DocStringExtensions
 
 export standard_amino_acids,
     amino_acid_names,
@@ -17,8 +18,6 @@ export standard_amino_acids,
     amino_acid_difference
 
 """
-    standard_amino_acids
-
 A vector containing the 20 standard amino acids, followed by the stop codon.
 
 # Contents
@@ -426,12 +425,7 @@ function cosdist(a::Vector{<:Number}, b::Vector{<:Number})
 end
 
 """
-    amino_acid_difference(
-        aa_1::AminoAcid,
-        aa_2::AminoAcid,
-        characteristics::Vector{String} = ["polar", "hydropathy", "molecularvolume", "isoelectric"],
-        amino_acid_characteristic_values::NamedArray = aa_chemical_characteristics_standardized,
-    ) -> Float64
+    $(TYPEDSIGNATURES)
 
 Calculates the total absolute difference between two amino acids based on selected chemical and physical characteristics.
 
@@ -469,7 +463,7 @@ function amino_acid_difference(
     amino_acid_characteristic_values::NamedArray=aa_chemical_characteristics_standardized,
 )
     if aa_1 == AA_Term || aa_2 == AA_Term
-        0
+        0.0
     else
         ac = amino_acid_characteristic_values # short version
         a1 = [ac[aa_1, characteristics]...] # Make vector.
@@ -479,14 +473,12 @@ function amino_acid_difference(
 end
 
 """
-    AminoacidDiffMatrix
+    $(TYPEDEF)
 
 A structure representing a difference matrix for amino acids, based on selected chemical and physical characteristics.
 
 # Fields
-- `chemical_characteristics::Vector{String}`: The names of the characteristics used to compute the differences (e.g., `"polar"`, `"hydropathy"`, etc.).
-- `chemical_values::NamedArray`: The characteristic values for all amino acids, typically standardized (e.g., [`aa_chemical_characteristics_standardized`](@ref)).
-- `diff_matrix::NamedArray`: A matrix containing the pairwise differences between amino acids, computed using the specified characteristics.
+$(TYPEDFIELDS)
 
 # Notes
 - The `diff_matrix` typically stores the sum of absolute differences for each amino acid pair based on the selected characteristics.
@@ -496,17 +488,17 @@ A structure representing a difference matrix for amino acids, based on selected 
 [`amino_acid_difference`](@ref), [`aa_chemical_characteristics_standardized`](@ref)
 """
 struct AminoacidDiffMatrix
+    "The names of the characteristics used to compute the differences (e.g., `\"polar\"`, `\"hydropathy\"`, etc.)."
     chemical_characteristics::Vector{String}
+    "The characteristic values for all amino acids, typically standardized (e.g., [`aa_chemical_characteristics_standardized`](@ref))."
     chemical_values::NamedArray
+    "A matrix containing the pairwise differences between amino acids, computed using the specified characteristics."
     diff_matrix::NamedArray
 end
 
 
 """
-    AminoacidDiffMatrix(
-        characteristics::Vector{String} = ["polar", "hydropathy", "molecularvolume", "isoelectric"];
-        standardized_values::Bool = true,
-    ) -> AminoacidDiffMatrix
+    $(TYPEDSIGNATURES)
 
 Constructs an `AminoacidDiffMatrix` object containing the pairwise difference matrix for all standard amino acids and the stop codon, based on selected chemical and physical characteristics.
 
@@ -643,7 +635,7 @@ const trifonov_order::Vector{Vector{AminoAcid}} = [
 
 
 """
-    random_aa_adding_order(; seed::Int=Nothing)
+    $(TYPEDSIGNATURES)
 
 Returns a random order for the addition of amino acids.  
 Generates a list of 20 vectors, each containing a single standard amino acid (`AminoAcid`), arranged in a shuffled order. If a seed is provided, the shuffle is reproducible.
@@ -680,8 +672,7 @@ function random_aa_adding_order(; seed::Int=Nothing)
 end
 
 """
-    iterate(aa::AminoAcid)
-    iterate(aa::AminoAcid, state)
+    $(TYPEDSIGNATURES)
 
 Makes a single `AminoAcid` behave as a one-element iterable, mirroring
 `Base`'s `iterate` methods for `Number`. This allows a scalar `AminoAcid`
@@ -693,6 +684,13 @@ to be used wherever an iterable is expected, e.g. `for x in aa`,
 - `nothing` on the second call, ending the iteration.
 """
 Base.iterate(aa::AminoAcid) = (aa, nothing)
+
+"""
+    $(TYPEDSIGNATURES)
+
+Second step of iterating a single `AminoAcid`; always returns `nothing`,
+ending the iteration. See the one-argument method above.
+"""
 Base.iterate(::AminoAcid, ::Nothing) = nothing
 
 end #module AminoAcids

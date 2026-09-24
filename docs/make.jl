@@ -25,7 +25,9 @@ makedocs(
         BioConductance.Optimizer,
         BioConductance.Gcvis
     ],
-    format=Documenter.HTML(),
+    # Pretty URLs (aminoacids/ instead of aminoacids.html) only work when served
+    # by a web server; disable them for local builds opened via file://.
+    format=Documenter.HTML(prettyurls=get(ENV, "CI", nothing) == "true"),
     pages=[
         "Overview" => "index.md",
         "BioConductance.AminoAcids" => "aminoacids.md",

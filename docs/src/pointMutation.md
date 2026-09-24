@@ -1,5 +1,5 @@
 # PointMutation Documentation
-This module has functions and structures to work with the subject punctmutations. 
+This module has functions and structures to work with the subject point mutations. 
 
 ```@autodocs
 Modules = [BioConductance.PointMutations]

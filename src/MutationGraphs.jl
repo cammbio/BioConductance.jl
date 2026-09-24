@@ -23,6 +23,9 @@ end
 A struct representing the ground graph for codon point mutations, including the weighted adjacency matrix and associated parameters.
 Parametric on `G<:AbstractSimpleWeightedGraph` so that both undirected (`SimpleWeightedGraph`) and directed (`SimpleWeightedDiGraph`) graphs are supported.
 
+# Fields
+$(TYPEDFIELDS)
+
 # Notes
 - Used as the basis for constructing mutation graphs during genetic code analysis and optimization.
 """
@@ -95,28 +98,29 @@ end
 
 
 """
-    PointMutationGraph{G,H}
+    $(TYPEDEF)
 
 A struct representing the full mutation graph for codons, with amino acid assignments and mutation weights.
 Parametric on `G<:AbstractSimpleWeightedGraph` (this graph's type) and `H<:AbstractSimpleWeightedGraph` (the ground graph's type),
 enabling fully type-stable dispatch for both undirected and directed variants.
 
 # Fields
-- `graph::G`: The graph object representing mutations between codons.
-- `adjm::Any`: The adjacency matrix of mutation weights.
-- `label_order::NamedArray`: The mapping from codons to amino acids.
-- `point_mutation_ground_graph::PointMutationGroundGraph{H}`: The underlying ground graph for point mutations.
-- `aa_diff_matrix::AminoacidDiffMatrix`: The matrix of amino acid differences used to weight mutation edges.
+$(TYPEDFIELDS)
 
 # Notes
 - Used for weighted mutation analysis and robustness calculations in genetic code studies.
 - It´s recommended to use the `PointMutationGraph` function to create instances of this struct.
 """
 struct PointMutationGraph{G<:AbstractSimpleWeightedGraph, H<:AbstractSimpleWeightedGraph}
+    "The graph object representing mutations between codons."
     graph::G
+    "The adjacency matrix of mutation weights."
     adjm::Any
+    "The mapping from codons to amino acids."
     label_order::NamedArray # deprecated
+    "The underlying ground graph for point mutations."
     point_mutation_ground_graph::PointMutationGroundGraph{H}
+    "The matrix of amino acid differences used to weight mutation edges."
     aa_diff_matrix::AminoacidDiffMatrix
 end
 
@@ -167,7 +171,7 @@ The function `f` specifies the computation of the amino acid differences.
 function PointMutationGraph(
     point_mutation_ground_graph::PointMutationGroundGraph,
     aa_diff_matrix::AminoAcids.AminoacidDiffMatrix;
-    ef=MutationGraphs.mult
+    ef=MutationGraphs.div
 )
     label_order = point_mutation_ground_graph.gc.label_order
     OverwrittenPointMutationGraph(label_order, point_mutation_ground_graph, aa_diff_matrix; ef)

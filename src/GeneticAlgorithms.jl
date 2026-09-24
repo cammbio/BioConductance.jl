@@ -27,18 +27,7 @@ const SHOW_PROGRESS = true # Base.isinteractive()
 A mutable struct representing the configuration and state of a genetic code evolutionary optimization algorithm.
 
 # Fields
-- `populationSize::Int`: The number of individuals in the population.
-- `mutationProbability::Float64`: Probability of mutation per individual.
-- `crossoverProbability::Float64`: Probability of crossover between individuals.
-- `selection::Function`: The selection function used during evolution.
-- `crossover::Function`: The crossover function used to combine individuals.
-- `mutation::Function`: The mutation function for generating diversity.
-- `obj_func::Function`: The objective function used for evaluation.
-- `iterations::Int`: Number of iterations (generations) to run the algorithm.
-- `gc::GeneticCode`: The current genetic code being optimized.
-- `aa_new::Vector{AminoAcid}`: Vector of new amino acids introduced during optimization.
-- `aa_diff_matrix::AminoAcids.AminoacidDiffMatrix`: Matrix of amino acid differences used in optimization.
-- `point_mutation_ground_graph::MutationGraphs.PointMutationGroundGraph`: Graph representing possible point mutations for codons.
+$(TYPEDFIELDS)
 
 # Notes
 - Inherits from `Evolutionary.AbstractOptimizer` for compatibility with evolutionary optimization framework.
@@ -49,17 +38,29 @@ A mutable struct representing the configuration and state of a genetic code evol
 `BioCodes.GeneticCode`, [`AminoAcids.AminoacidDiffMatrix`](@ref)
 """
 mutable struct GCEvolAlgorithm #<: Evolutionary.AbstractOptimizer
+    "The number of individuals in the population."
     populationSize::Int
+    "Probability of mutation per individual."
     mutationProbability::Float64
+    "Probability of crossover between individuals."
     crossoverProbability::Float64
+    "The selection function used during evolution."
     selection::Function
+    "The crossover function used to combine individuals."
     crossover::Function
+    "The mutation function for generating diversity."
     mutation::Function
+    "The objective function used for evaluation."
     obj_func::Function
+    "Number of iterations (generations) to run the algorithm."
     iterations::Int
+    "The current genetic code being optimized."
     gc::GeneticCode
+    "Vector of new amino acids introduced during optimization."
     aa_new::Vector{AminoAcid}
+    "Matrix of amino acid differences used in optimization."
     aa_diff_matrix::AminoAcids.AminoacidDiffMatrix
+    "Graph representing possible point mutations for codons."
     point_mutation_ground_graph::MutationGraphs.PointMutationGroundGraph
 end
 
@@ -168,13 +169,7 @@ end
 A mutable struct representing the state of a genetic code evolutionary optimization algorithm at a given iteration.
 
 # Fields
-- `population::Vector{Vector{Int}}`: The current population of individuals, each represented by a vector of integers.
-- `genetic_codes::Vector{GeneticCode}`: The corresponding genetic codes for the current population.
-- `fitness::Vector{Float64}`: Fitness values for each individual in the population.
-- `global_best_code::GeneticCode`: The best genetic code found so far.
-- `global_best_fitness::Float64`: Fitness value of the best genetic code.
-- `global_best_fitness_mean::Float64`: Mean fitness value of the best genetic code across evaluations.
-- `iteration_with_no_progress::Int`: Number of consecutive iterations without improvement in the global best fitness.
+$(TYPEDFIELDS)
 
 # Notes
 - Inherits from `Evolutionary.AbstractOptimizerState` for integration with evolutionary optimization frameworks.
@@ -184,12 +179,19 @@ A mutable struct representing the state of a genetic code evolutionary optimizat
 [`GCEvolAlgorithm`](@ref), `BioCodes.GeneticCode`
 """
 mutable struct GCEvolAlgorithmState #<: Evolutionary.AbstractOptimizerState
+    "The current population of individuals, each represented by a vector of integers."
     population::Vector{Vector{Int}}
+    "The corresponding genetic codes for the current population."
     genetic_codes::Vector{GeneticCodes.GeneticCode}
+    "Fitness values for each individual in the population."
     fitness::Vector{Float64}
+    "The best genetic code found so far."
     global_best_code::GeneticCodes.GeneticCode
+    "Fitness value of the best genetic code."
     global_best_fitness::Float64
+    "Mean fitness value of the best genetic code across evaluations."
     global_best_fitness_mean::Float64
+    "Number of consecutive iterations without improvement in the global best fitness."
     iteration_with_no_progress::Int
 end
 
@@ -706,25 +708,13 @@ end
 
 
 """
-    SimulatedGCwithDeg
+    $(TYPEDEF)
 
 A struct representing the results of a genetic code simulation, including evolutionary step, 
 code state, algorithm, fitness, and codon degeneracy statistics.
 
 # Fields
-- `step_of_evolution::Int`: The step or generation index at which the simulation result was recorded.
-- `aa_adding_order::Vector{Vector{AminoAcid}}`: The order in which amino acids were added during the simulation.
-- `genetic_code::GeneticCode`: The resulting genetic code at this simulation step.
-- `starting_code::GeneticCode`: The starting genetic code used for this simulation.
-- `algo::GCEvolAlgorithm`: The evolutionary algorithm configuration and state used.
-- `fitness::Float64`: The fitness value of the resulting genetic code.
-- `gap_to_sgc::Int`: The gap (number of differences) to the standard genetic code (SGC).
-- `aa_with_same_degeneration::Vector{AminoAcid}`: Amino acids with the same codon degeneracy as in the SGC.
-- `count_aa_with_same_degeneration::Int`: Number of amino acids with unchanged degeneracy.
-- `aa_with_different_degeneration::Vector{AminoAcid}`: Amino acids with a different degeneracy than in the SGC.
-- `count_aa_with_different_degeneration::Int`: Number of amino acids with changed degeneracy.
-- `correct_fields_degeneration::Int`: Number of codon assignments with matching degeneracy to the SGC.
-- `wrong_fields_degeneration::Int`: Number of codon assignments with mismatched degeneracy.
+$(TYPEDFIELDS)
 
 # Notes
 - Used for storing and analyzing detailed results from genetic code evolution simulations, including both code structure and evolutionary metadata.
@@ -733,23 +723,36 @@ code state, algorithm, fitness, and codon degeneracy statistics.
 `BioCodes.GeneticCode`, [`GCEvolAlgorithm`](@ref)
 """
 struct SimulatedGCwithDeg
+    "The step or generation index at which the simulation result was recorded."
     step_of_evolution::Int
+    "The order in which amino acids were added during the simulation."
     aa_adding_order::Vector{Vector{AminoAcid}}
 
+    "The resulting genetic code at this simulation step."
     genetic_code::GeneticCode
+    "The starting genetic code used for this simulation."
     starting_code::GeneticCode
 
+    "The evolutionary algorithm configuration and state used."
     algo::GCEvolAlgorithm
 
+    "The fitness value of the resulting genetic code."
     fitness::Float64
+    "The gap (number of differences) to the standard genetic code (SGC)."
     gap_to_sgc::Int
 
+    "Amino acids with the same codon degeneracy as in the SGC."
     aa_with_same_degeneration::Vector{AminoAcid}
+    "Number of amino acids with unchanged degeneracy."
     count_aa_with_same_degeneration::Int
+    "Amino acids with a different degeneracy than in the SGC."
     aa_with_different_degeneration::Vector{AminoAcid}
+    "Number of amino acids with changed degeneracy."
     count_aa_with_different_degeneration::Int
 
+    "Number of codon assignments with matching degeneracy to the SGC."
     correct_fields_degeneration::Int
+    "Number of codon assignments with mismatched degeneracy."
     wrong_fields_degeneration::Int
 end
 
