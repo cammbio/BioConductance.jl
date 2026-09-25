@@ -677,7 +677,7 @@ function optimize(algo::GCEvolAlgorithm; maxiter_with_no_progress=50)
         ]
         ProgressMeter.next!(pr; showvalues=vals)
     end
-    pr = Progress(algo.iterations, "Optimize"; offset=2 + 2, barglyphs=BarGlyphs("[▁▁ ]"),
+    pr = Progress(algo.iterations; desc="Optimize", offset=2 + 2, barglyphs=BarGlyphs("[▁▁ ]"),
         showspeed=true, dt=0.25, enabled=SHOW_PROGRESS)
     for iter = 1:algo.iterations
         #println(iter)
@@ -997,7 +997,7 @@ function full_genetic_code_evolution(
         ]
         ProgressMeter.next!(pr; showvalues=vals)
     end
-    pr = Progress(length(amino_acid_adding_order), "Total progress";
+    pr = Progress(length(amino_acid_adding_order); desc="Total progress",
         offset=1, barglyphs=BarGlyphs("[▁▁ ]"), dt=0.5, enabled=SHOW_PROGRESS)
     for aa_new in amino_acid_adding_order
         step_of_evolution = step_of_evolution + 1

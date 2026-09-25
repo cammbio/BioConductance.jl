@@ -12,12 +12,13 @@ using GraphRecipes
 using BioSymbols, BioSequences, BioCodes
 using DataFrames
 using Statistics
+using DocStringExtensions
 using ..AminoAcids
 using ..GeneticCodes
 using ..MutationGraphs
 
 """
-    plot(pm::PointMutationGraph) -> Plots.Plot
+    $(TYPEDSIGNATURES)
 
 Visualizes a point mutation graph as a force-directed node-link diagram.
 
@@ -63,8 +64,6 @@ function plot(pm::PointMutationGraph; title="Conductance graph",
 end
 
 """
-    amino_acid_colors
-
 A vector of 21 distinct colors assigned to the 20 standard amino acids and the stop codon.
 
 # Contents
@@ -84,8 +83,6 @@ A vector of 21 distinct colors assigned to the 20 standard amino acids and the s
 const amino_acid_colors = palette(:tab10, 21)
 
 """
-    amino_acid_color_dict
-
 A dictionary mapping each standard amino acid and the stop codon to a distinct color.
 
 # Contents
@@ -106,14 +103,7 @@ amino_acid_color_dict = Dict(standard_amino_acids .=> amino_acid_colors)
 
 
 """
-    top_visualisations(
-        df::DataFrame,
-        col::Symbol = :fitness;
-        top_n::Int = 10,
-        rev::Bool = true,
-        titletext::String = "",
-        display_in_jupyternotebook::Bool = false,
-    ) -> Vector{PlotlyJS.Plot} | Nothing
+    $(TYPEDSIGNATURES)
 
 Generates and returns heatmap visualizations for the top `n` genetic codes in a DataFrame, 
 ranked by a specified column.
@@ -175,14 +165,7 @@ end
 
 
 """
-    comparison_scatter_plot(
-        df::DataFrame,
-        x_col::Symbol,
-        y_col::Symbol;
-        xlabel::String = "",
-        ylabel::String = "",
-        title::String = "",
-    ) -> Plots.Plot
+    $(TYPEDSIGNATURES)
 
 Creates a scatter plot comparing two columns of a DataFrame.
 
@@ -252,14 +235,7 @@ end
 
 
 """
-    course_of_evolution_line_plot(
-        df::DataFrame,
-        x_col::Symbol,
-        y_col::Symbol;
-        xlabel::String = "",
-        ylabel::String = "",
-        title::String = "",
-    ) -> Plots.Plot
+    $(TYPEDSIGNATURES)
 
 Creates a line plot showing the minimum, maximum, and mean of a specified column over the course of evolution, grouped by another column.
 

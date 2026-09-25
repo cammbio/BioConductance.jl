@@ -5,6 +5,7 @@ using BioSymbols
 using NamedArrays
 using BioCodes
 using LinearAlgebra
+using DocStringExtensions
 
 export is_point_mutation,
     point_mutation_weight,
@@ -18,7 +19,7 @@ export is_point_mutation,
     issymmetric
 
 """
-    is_point_mutation(seq_1::S, seq_2::S) where {S<:LongSequence{<:NucleicAcidAlphabet}} -> (Bool, Int, T, T)
+    $(TYPEDSIGNATURES)
 
 Determines whether two codons (RNA or DNA) differ by exactly one nucleotide (i.e., a single point mutation).
 
@@ -77,9 +78,7 @@ function OneWeights(gc::GeneticCode)
 end
 
 
-"""
-    normalized_weights
-
+"""    
 A `NamedArray` of normalized mutation weights between RNA bases at each codon position.
 
 # Structure
@@ -104,8 +103,6 @@ normalized_weights = Weights(
 )
 
 """
-    opt_evolalg_weights
-
 A `NamedArray` containing optimized mutation weights between RNA bases for use in evolutionary algorithms.
 
 # Structure
@@ -185,7 +182,7 @@ alphamissense_weights_o1 = Weights(
 )
 
 """
-    point_mutation_weight(; from::NucleicAcid, to::NucleicAcid, position::Int, weights::Weights) -> Float64
+    $(TYPEDSIGNATURES)
 
 Returns the mutation weight for a point mutation from one base to another at a specified codon position.
 
@@ -207,7 +204,7 @@ function point_mutation_weight(from::RNA, to::RNA, position::Int, weights::Weigh
 end
 
 """
-    codons_of_amino_acid(; amino_acid::AminoAcid, label_order::NamedArray = sgc.label_order) -> Vector{String}
+    $(TYPEDSIGNATURES)
 
 Returns all codons (by string name) encoding a given amino acid in a genetic code.
 
@@ -230,7 +227,7 @@ function codons_of_amino_acid(;
 end
 
 """
-    distance_of_codons(; codon_1::S, codon_2::S, weights::Weights = opt_evolalg_weights) where {S<:LongSequence{<:NucleicAcidAlphabet}} -> Float64
+    $(TYPEDSIGNATURES)
 
 Calculates the total mutation distance between two codons, summing the weights of all nucleotide differences across positions.
 
@@ -263,14 +260,7 @@ function distance_of_codons(;
 end
 
 """
-    distance_of_amino_acids(
-        ; aa_1::AminoAcid,
-        aa_2::AminoAcid,
-        weights::Weights = opt_evolalg_weights,
-        label_order::NamedArray = sgc.label_order,
-        dist_art = minimum,
-        diff_between_same_aa_0 = true,
-    ) -> Float64
+    $(TYPEDSIGNATURES)
 
 Computes the distance between two amino acids as the minimum (or other aggregate) codon-to-codon mutation distance.
 

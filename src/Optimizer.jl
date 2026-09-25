@@ -5,9 +5,10 @@ export optimize, optimizeSA, optimizeGA, optimizeLabelAssignment
 using ..GeneticCodes, ..Conductance, ..AminoAcids, ..PointMutations, ..MutationGraphs,
     ..GeneticAlgorithms
 using Metaheuristics, Optim, BioSymbols, BioCodes, ProgressMeter
+using DocStringExtensions
 
 """
-    optimize(aas; ref_gc, iterations, algorithm, weights, aa_diff_matrix, kwargs...)
+    $(TYPEDSIGNATURES)
 
 Find a genetic code that minimizes the partition conductance for the given amino acid
 assignment by searching over genetic codes that encode exactly the amino acids in `aas`.
@@ -19,25 +20,28 @@ assignment by searching over genetic codes that encode exactly the amino acids i
 # Keyword Arguments
 - `ref_gc`: Reference genetic code defining the codon table structure (alphabet and tuple
   length). Defaults to `EmptyGeneticCode()`.
-- `iterations::Int=1000`: Maximum number of objective function evaluations.
-- `algorithm=ECA`: Optimization algorithm. Use `ECA`, `DE`, or `PSO` from Metaheuristics,
+- `iterations=1000`: Maximum number of objective function evaluations.
+- `algorithm=GA`: Optimization algorithm. Use `GA`, ECA`, `DE`, or `PSO` from Metaheuristics, 
+  `Optim.SimulatedAnnealing` from `Optim`, 
   or `GeneticAlgorithms.GCEvolAlgorithm` for the built-in evolutionary algorithm.
 - `weights::Weights=OneWeights(EmptyGeneticCode())`: Edge weights for the point-mutation
   graph used when computing conductance.
 - `aa_diff_matrix=AminoAcids.ZERO`: Matrix of pairwise amino acid differences used to
   weight mutation costs. Defaults to the zero matrix (all differences equal).
+- `fitness=Conductance.partition_conductance`: fitness function to be used. 
 - `kwargs...`: Additional keyword arguments forwarded to the chosen algorithm.
 
 # Returns
-The optimized `GeneticCode` with minimal partition conductance.
+The optimized `GeneticCode` with minimal partition conductance as specified by `fitness`.
 """
 function optimize(
     aas::Vector{AminoAcid};
     ref_gc=EmptyGeneticCode(),
     iterations::Int=1000,
-    algorithm::Type=ECA, # ECA, DE, PSO or GCEvolAlgorithm
+    algorithm::Type=GA, # GA, ECA, DE, PSO, Optim.SimulatedAnnealing or GCEvolAlgorithm
     weights::Weights=OneWeights(EmptyGeneticCode()),
     aa_diff_matrix=AminoAcids.ZERO,
+    fitness::Function=Conductance.partition_conductance,
     verbose=true,
     kwargs...)
 
@@ -52,16 +56,16 @@ function optimize(
             kwargs...
         )
         return opt_gc
-    elseif algorithm == Optim.SimulatedAnnealing
+    elseif algorithm == Optim.SimulatedAnnealing # Optim package
         return optimizeSA(
             aas;
             ref_gc,
             iterations,
             weights,
             aa_diff_matrix,
-            algorithm,
+            fitness,
             kwargs...)[2] # only code (no training data)
-    else # Metaheuristics
+    else # Metaheuristics package
         return optimizeMetaheuristics(
             aas;
             ref_gc,
@@ -69,6 +73,7 @@ function optimize(
             weights,
             aa_diff_matrix,
             algorithm,
+            fitness,
             verbose,
             kwargs...)[2] # only code (no training data)
     end
@@ -76,7 +81,7 @@ end
 
 
 """
-    optimizeMetaheuristics(aas; ref_gc, iterations, algorithm, weights, aa_diff_matrix, kwargs...)
+    $(TYPEDSIGNATURES)
 
 Low-level optimizer that uses the Metaheuristics.jl framework to minimize partition
 conductance over genetic codes encoding exactly the amino acids in `aas`.
@@ -101,6 +106,7 @@ population variance collapse, so no objective noise is needed.
   graph.
 - `aa_diff_matrix=AminoAcids.ZERO`: Pairwise amino acid difference matrix used to weight
   mutation costs.
+- `fitness=Conductance.partition_conductance`: fitness function to be used.   
 - `kwargs...`: Additional keyword arguments forwarded to the algorithm constructor.
 
 # Returns
@@ -115,6 +121,7 @@ function optimizeMetaheuristics(
     algorithm::Type{<:Metaheuristics.AbstractParameters}=Metaheuristics.GA,
     weights::Weights=OneWeights(EmptyGeneticCode()),
     aa_diff_matrix=AminoAcids.ZERO,
+    fitness::Function=Conductance.partition_conductance,
     verbose=false,
     kwargs...
 )
@@ -139,7 +146,8 @@ function optimizeMetaheuristics(
         gc = TmpGeneticCode(x, aas)
 
         pm = MutationGraphs.OverwrittenPointMutationGraph(gc.label_order, pmg, aa_diff_matrix)
-        ρ = partition_conductance(pm) # is the actual value.
+        ρ = fitness(pm) # is the actual value.
+        # ρ = weighted_partition_conductance(pm) # is the actual value.
         # Noise is added to prevent Metaheuristics to early stop.
         # ρ = partition_conductance(pm) + 1e-8 * rand()
 
@@ -198,7 +206,7 @@ end
 
 
 """
-    optimizeSA(aas; ref_gc, iterations, weights, aa_diff_matrix, temperature, kwargs...)
+    $(TYPEDSIGNATURES)
 
 Find a genetic code that minimizes the partition conductance using simulated annealing
 (via Optim.jl). Unlike `optimizeMetaheuristics`, the search operates directly on discrete
@@ -223,6 +231,7 @@ Note: Does not work with Int64 as Optimizer.jl only supports Float.
   mutation costs.
 - `temperature=Optim.log_temperature`: Temperature schedule `T(t)` controlling acceptance
   of worse solutions. Defaults to `1/log(t)`.
+- `fitness=Conductance.partition_conductance`: fitness function to be used.   
 
 # Returns
 A tuple `(result, opt_gc)` where `result` is the raw `Optim.OptimizationResults` and
@@ -235,6 +244,7 @@ function optimizeSA(
     weights::Weights=OneWeights(EmptyGeneticCode()),
     aa_diff_matrix=AminoAcids.ZERO,
     temperature=Optim.log_temperature,
+    fitness::Function=Conductance.partition_conductance,
     kwargs...
 )
     aas = [AA_Term, aas...] # somehow needed... ?!
@@ -254,7 +264,7 @@ function optimizeSA(
         idx = round.(Int, x)
         gc = BioCodes.GeneticCode(ref_l, ref_Σ, aas[idx])
         pm = MutationGraphs.OverwrittenPointMutationGraph(gc.label_order, pmg, aa_diff_matrix)
-        partition_conductance(pm)
+        fitness(pm)
     end
 
     # Neighbor: reassign a random codon; fall back to a swap if the reassignment would
@@ -289,7 +299,7 @@ end
 
 
 """
-    optimizeLabelAssignment(gc; fitness, iterations, population, kwargs...)
+    $(TYPEDSIGNATURES)
 
 Find a relabelling of the amino acid assignments in `gc` that minimises `fitness`.
 The codon structure (topology and point-mutation weights) is kept fixed; only which

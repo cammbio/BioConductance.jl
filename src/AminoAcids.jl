@@ -463,7 +463,7 @@ function amino_acid_difference(
     amino_acid_characteristic_values::NamedArray=aa_chemical_characteristics_standardized,
 )
     if aa_1 == AA_Term || aa_2 == AA_Term
-        0.0
+        20.0
     else
         ac = amino_acid_characteristic_values # short version
         a1 = [ac[aa_1, characteristics]...] # Make vector.

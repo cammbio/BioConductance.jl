@@ -1,15 +1,16 @@
 module Conductance
 
-export set_conductance, set_robustness, partition_conductance, partition_robustness
+export set_conductance, set_robustness, partition_conductance, partition_robustness,
+    weighted_partition_conductance, weighted_partition_robustness
 
 using ..MutationGraphs
 using BioSequences
 using SimpleWeightedGraphs
 using Statistics
+using DocStringExtensions
 
-#Performance-Optimierung?
 """
-    set_conductance(g::AbstractSimpleWeightedGraph, partition, set_symbol) -> Float64
+    $(TYPEDSIGNATURES)
 
 Calculates the conductance of a subset of nodes within a weighted graph, given a partition and a set symbol.
 Works for both undirected (`SimpleWeightedGraph`) and directed (`SimpleWeightedDiGraph`) graphs.
@@ -42,7 +43,7 @@ function set_conductance(g::AbstractSimpleWeightedGraph, partition, set_symbol)
 end
 
 """
-    set_robustness(g::AbstractSimpleWeightedGraph, partition, set_symbol) -> Float64
+    $(TYPEDSIGNATURES)
 
 Computes the robustness of a subset within a weighted graph, defined as 1 minus the conductance of that set.
 
@@ -66,7 +67,7 @@ function set_robustness(g::AbstractSimpleWeightedGraph, partition, set_symbol)
 end
 
 """
-    partition_conductance(g::AbstractSimpleWeightedGraph, partition) -> Float64
+    $(TYPEDSIGNATURES)
 
 Calculates the mean conductance across all unique sets in a partition of the graph.
 
@@ -93,7 +94,46 @@ function partition_conductance(pmg::PointMutationGraph)
 end
 
 """
-    partition_robustness(g::AbstractSimpleWeightedGraph, partition) -> Float64
+    $(TYPEDSIGNATURES)
+
+Calculates the weighted mean conductance across all unique sets in a partition of the graph,
+where each set is weighted by its size, i.e. the number of nodes (symbols) assigned to it.
+
+For sets ``S_1, \\dots, S_k`` with conductances ``Φ(S_i)`` this is
+``\\sum_i |S_i| \\, Φ(S_i) / \\sum_i |S_i|``.
+
+# Arguments
+- `g`: The weighted graph.
+- `partition`: An array specifying the partition assignment for each node.
+
+# Notes
+- Unlike [`partition_conductance`](@ref), larger sets (e.g. amino acids encoded by many codons)
+  contribute more to the result than small ones.
+- The weights sum to the number of nodes in the partition.
+
+# See also
+[`partition_conductance`](@ref), [`set_conductance`](@ref)
+"""
+function weighted_partition_conductance(g::AbstractSimpleWeightedGraph, partition)
+    symbols = unique(partition)
+    conductances = [set_conductance(g, partition, symbol) for symbol in symbols]
+    sizes = [count(==(symbol), partition) for symbol in symbols]
+    sum(sizes .* conductances) / sum(sizes)
+end
+
+"""
+    $(TYPEDSIGNATURES)
+
+Weighted mean conductance of the partition of `pmg` into amino acids, where each amino acid
+is weighted by the number of codons assigned to it.
+See [`weighted_partition_conductance(::AbstractSimpleWeightedGraph, ::Any)`](@ref).
+"""
+function weighted_partition_conductance(pmg::PointMutationGraph)
+    weighted_partition_conductance(pmg.graph, pmg.label_order)
+end
+
+"""
+    $(TYPEDSIGNATURES)
 
 Calculates the mean robustness across all unique sets in a partition of the graph.
 
@@ -117,6 +157,41 @@ end
 
 function partition_robustness(pmg::PointMutationGraph)
     mean([set_robustness(pmg.graph, pmg.label_order, symbol) for symbol in unique(pmg.label_order)])
+end
+
+"""
+    $(TYPEDSIGNATURES)
+
+Calculates the weighted mean robustness across all unique sets in a partition of the graph,
+where each set is weighted by its size, i.e. the number of nodes (symbols) assigned to it.
+
+# Arguments
+- `g`: The weighted graph.
+- `partition`: An array specifying the partition assignment for each node.
+
+# Notes
+- Since the weights sum to the number of nodes, this equals
+  `1 - weighted_partition_conductance(g, partition)`.
+
+# See also
+[`weighted_partition_conductance`](@ref), [`partition_robustness`](@ref), [`set_robustness`](@ref)
+"""
+function weighted_partition_robustness(g::AbstractSimpleWeightedGraph, partition)
+    symbols = unique(partition)
+    robustnesses = [set_robustness(g, partition, symbol) for symbol in symbols]
+    sizes = [count(==(symbol), partition) for symbol in symbols]
+    sum(sizes .* robustnesses) / sum(sizes)
+end
+
+"""
+    $(TYPEDSIGNATURES)
+
+Weighted mean robustness of the partition of `pmg` into amino acids, where each amino acid
+is weighted by the number of codons assigned to it.
+See [`weighted_partition_robustness(::AbstractSimpleWeightedGraph, ::Any)`](@ref).
+"""
+function weighted_partition_robustness(pmg::PointMutationGraph)
+    weighted_partition_robustness(pmg.graph, pmg.label_order)
 end
 
 end
