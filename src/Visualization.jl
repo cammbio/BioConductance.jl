@@ -127,7 +127,6 @@ ranked by a specified column.
 
 # Notes
 - Assumes each row has a `:genetic_code` field compatible with `plot`.
-- Plots are either returned as a vector or displayed inline, depending on the `display_in_jupyternotebook` flag.
 
 # See also
 [`plot`](@ref)
@@ -160,7 +159,6 @@ function top_visualisations(
     else
         return Nothing
     end
-
 end
 
 
