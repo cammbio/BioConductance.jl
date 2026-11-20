@@ -3,7 +3,6 @@ title: Overview on amino acid difference matrices
 author: Markus Gumbel
 execute:
   echo: false
-  warning: false  
 ---
 
 ```{julia}

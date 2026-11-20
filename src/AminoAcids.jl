@@ -572,10 +572,12 @@ const ZERO = AminoacidDiffMatrix(
 
 const BLOSUM62 = begin
     function calc(aa1, aa2)
-        if aa1 == aa2 || aa1 == AA_Term || aa2 == AA_Term
+        if aa1 == aa2
             0
+        elseif aa1 == AA_Term || aa2 == AA_Term            
+            2
         else
-            (3 - BLOSUM62[aa1, aa2]) / 8
+            (5 - BLOSUM62[aa1, aa2]) / 9
         end
     end
     M = [calc(aa1, aa2) for aa1 ∈ standard_amino_acids, aa2 ∈ standard_amino_acids]
