@@ -27,16 +27,19 @@ using GraphRecipes
 using NamedArrays
 using BioSequences, BioCodes
 using DataFrames
+using Markdown
 
-function plot_code(gc, pm, Φ)
-    p1 = plot(pm; title="Φ=$(round(Φ, digits=3))",
-        layout=:circular)
+function plot_code(gc, pm, Φ; layout=:circular)
+    p1 = plot(pm; title="Φ=$(round(Φ, digits=2))",
+        layout, axisbuffer=0.15, nodesize=0.05)
     p2 = plot(gc)
     l = @layout [a{0.7w} [b{0.3h}; _]]
-    plot(p1, p2, layout=l, size=(1200, 600))
+    # graphplot enforces aspect_ratio=1, so keep the left cell roughly square
+    plot(p1, p2, layout=l, size=(1200, 820))
 end
 
-plot_code(df::DataFrame, n) = plot_code(df[n, :gc], df[n, :pm], df[n, :Φ])
+plot_code(df::DataFrame, n; layout=:circular) = 
+    plot_code(df[n, :gc], df[n, :pm], df[n, :Φ]; layout)
 
 # Create two data frames with all assignments of amino acids. 
 # Possible amino acids are passed in by `aa`.
@@ -50,7 +53,7 @@ function all_combinations(bases, aa, k, aa_diff_matrix)
     df_mult = DataFrame()
     df_div = DataFrame()
 
-    for p in f_aa
+    for p ∈ f_aa
         gc = GeneticCode(2, bases, p)
         pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
 
@@ -65,6 +68,21 @@ function all_combinations(bases, aa, k, aa_diff_matrix)
     sort!(df_mult, :Φ)
     sort!(df_div, :Φ)
     return df_mult, df_div
+end
+
+# Returns a dictionary mapping every label (amino acid) of `pm` to its set conductance.
+function set_conductances(pm::PointMutationGraph)
+    Dict(aa => set_conductance(pm.graph, pm.label_order, aa)
+         for aa in unique(pm.label_order))
+end
+
+# Returns a two-column table (keys | values) of `d`, sorted by key.
+# The result is a `Markdown.MD` object, which Quarto renders as a table.
+# Real values are formatted with `Gcvis.format` using `digits` decimal digits.
+function print_table(d::AbstractDict; header=("Key", "Value"), digits=3)
+    fmt(x) = x isa Real ? Gcvis.format(x; digits) : string(x)
+    rows = [[string(k), fmt(v)] for (k, v) in sort!(collect(d), by=first)]
+    Markdown.MD(Markdown.Table([collect(header), rows...], [:l, :r]))
 end
 ```
 
@@ -81,8 +99,12 @@ gc[rna"UU"] = AA_V
 pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
 pm = PointMutationGraph(pmg, AminoAcids.ZERO)
 Φ = partition_conductance(pm)
-println(Φ)
-plot_code(gc, pm, Φ)
+plot_code(gc, pm, Φ, layout=:sfdp)
+```
+
+```{julia}
+#| output: asis
+print_table(set_conductances(pm); header=("Amino acid", "Φ"))
 ```
 
 ## Example 2
@@ -96,8 +118,12 @@ gc[rna"UU"] = AA_V
 pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
 pm = PointMutationGraph(pmg, AminoAcids.ZERO)
 Φ = partition_conductance(pm)
-println(Φ)
 plot_code(gc, pm, Φ)
+```
+
+```{julia}
+#| output: asis
+print_table(set_conductances(pm); header=("Amino acid", "Φ"))
 ```
 
 ## Example 3 (SGC)
@@ -107,9 +133,12 @@ gc = StandardGeneticCode(alphabet=RNAAlphabet)
 pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
 pm = PointMutationGraph(pmg, AminoAcids.ZERO)
 Φ = partition_conductance(pm)
-println(Φ)
-# plot(pm; title="SGC", layout=:circular, size=(2500, 2500))
 plot_code(gc, pm, Φ)
+```
+
+```{julia}
+#| output: asis
+print_table(set_conductances(pm); header=("Amino acid", "Φ"))
 ```
 
 # Equivalent genetic codes
@@ -187,13 +216,18 @@ histogram(df_mult.Φ,
 The following three figures show the point mutation graphs which have the optimal conductance.
 
 ```{julia}
-plot_code(df_mult, 1)
+plot_code(df_mult, 1, layout=:sfdp)
+```
+
+```{julia}
+#| output: asis
+print_table(set_conductances(df_mult[1, :pm]); header=("Amino acid", "Φ"))
 ```
 
 #### More assignments
 
 ```{julia}
-plot_code(df_mult, 17)
+plot_code(df_mult, 17, layout=:sfdp)
 ```
 
 #### Worst assignments
@@ -201,7 +235,7 @@ plot_code(df_mult, 17)
 The next figure shows a graph with a conductance of 1.
 
 ```{julia}
-plot_code(df_div, nrow(df_mult))
+plot_code(df_mult, nrow(df_mult), layout=:sfdp)
 ```
 
 ### Division
@@ -223,13 +257,23 @@ histogram(df_div.Φ,
 The following three figures show the point mutation graphs which have the optimal conductance.
 
 ```{julia}
-plot_code(df_div, 1)
+plot_code(df_div, 1, layout=:sfdp)
+```
+
+```{julia}
+#| output: asis
+print_table(set_conductances(df_div[1, :pm]); header=("Amino acid", "Φ"))
 ```
 
 #### More assignments
 
 ```{julia}
-plot_code(df_div, 17)
+plot_code(df_div, 17, layout=:sfdp)
+```
+
+```{julia}
+#| output: asis
+print_table(set_conductances(df_div[17, :pm]); header=("Amino acid", "Φ"))
 ```
 
 #### Worst assignments
@@ -237,7 +281,7 @@ plot_code(df_div, 17)
 The next figure shows a graph with a conductance of 1.
 
 ```{julia}
-plot_code(df_div, nrow(df_div))
+plot_code(df_div, nrow(df_div), layout=:sfdp)
 ```
 
 
@@ -376,7 +420,7 @@ histogram(df_mult.Φ,
 The following three figures show the point mutation graphs which have the optimal conductance.
 
 ```{julia}
-plot_code(df_mult, 1)
+plot_code(df_mult, 2)
 ```
 
 #### More assignments
@@ -442,7 +486,7 @@ Interpretation: Any non-sense transition has a high difference. Which is, from a
 
 
 ```{julia}
-h = 100 # high enough?
+h = 5 # high enough?
 aa_diff_matrix_2b = AminoacidDiffMatrix(
     [],
     NamedArray([]),
@@ -476,7 +520,7 @@ histogram(df_mult.Φ,
 
 #### Optimal assignments
 
-The following three figures show the point mutation graphs which have the optimal conductance.
+The following figures show the point mutation graphs which have an optimal conductance.
 
 ```{julia}
 plot_code(df_mult, 1)
@@ -518,11 +562,16 @@ histogram(df_div.Φ,
 The following three figures show the point mutation graphs which have the optimal conductance.
 
 ```{julia}
-plot_code(df_div, 1)
+plot_code(df_div, 12)
 ```
 
 ```{julia}
-plot_code(df_div, 10)
+#| output: asis
+print_table(set_conductances(df_div[12, :pm]); header=("Amino acid", "Φ"))
+```
+
+```{julia}
+plot_code(df_div, 1)
 ```
 
 #### More assignments
@@ -551,5 +600,4 @@ Should we use a weighted average set conductance instead? The weights could be t
 
 # Conclusions
 
-Assumption 1: If codons (tuples) are to be grouped into a cluster, then their edge weights should be large.
-Hence, if proposal 2 (division) is the correct way.
+Assumption 1: If codons (tuples) are to be grouped into a cluster, then their edge weights should be large. Hence, proposal 2 (division) is the correct way.

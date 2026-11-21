@@ -1,6 +1,6 @@
 module Gcvis
 export top_visualisations, comparison_scatter_plot, course_of_evolution_line_plot,
-    amino_acid_colors, amino_acid_color_dict
+    amino_acid_colors, amino_acid_color_dict, format
 using Plots
 import Plots.plot
 using SimpleWeightedGraphs
@@ -13,6 +13,7 @@ using BioSymbols, BioSequences, BioCodes
 using DataFrames
 using Statistics
 using DocStringExtensions
+using Printf
 using ..AminoAcids
 using ..GeneticCodes
 using ..MutationGraphs
@@ -27,6 +28,9 @@ Visualizes a point mutation graph as a force-directed node-link diagram.
   weighted graph, per-node amino-acid labels (`label_order`), and the
   adjacency/weight matrix (`adjm`).
 - `title`: An optional title.
+- `axisbuffer`: Margin around the nodes as a fraction of the layout extent
+  (GraphRecipes' `axis_buffer`). Smaller values zoom into the graph.
+- `kwargs...`: Further keyword arguments passed on to `GraphRecipes.graphplot`.
 
 # Returns
 - `Plots.Plot`: The generated graph plot.
@@ -42,7 +46,7 @@ Visualizes a point mutation graph as a force-directed node-link diagram.
 [`PointMutationGraph`](@ref)
 """
 function plot(pm::PointMutationGraph; title="Conductance graph",
-    layout=:sfdp, size=(800, 800))
+    layout=:sfdp, size=(800, 800), axisbuffer=0.15, kwargs...)
 
     function _bg_rgb(label)
         r, g, b = BioCodes.amino_acid_colors[label]
@@ -53,13 +57,15 @@ function plot(pm::PointMutationGraph; title="Conductance graph",
         method=layout, # :circular, :sfdp,
         names=[join([a, ": ", b]) for (a, b) in zip(names(pm.label_order)[1], pm.label_order)],
         markercolor=[_bg_rgb(aa) for aa in pm.label_order],
-        edgelabel=round.(pm.adjm; digits=3),
+        # edgelabel=round.(pm.adjm; digits=3),
+        edgelabel=format.(pm.adjm; digits=2),
         nodeshape=:circle,
         nodesize=0.1,
         fontsize=11,
         title,
-        axisbuffer=1,
-        size=size,   # width, height in px
+        axisbuffer, # margin around the nodes as a fraction of the layout extent
+        size, # width, height in px
+        kwargs...
     )
 end
 
@@ -310,6 +316,30 @@ function course_of_evolution_line_plot(
     )
     plot!(x_data, y_max, label="Maximum", lw=2)
     plot!(x_data, y_mean, label="Mean", lw=2, linestyle=:dash)
+end
+
+"""
+    $(TYPEDSIGNATURES)
+
+Format `x` as a string. Integer-like values (e.g. `3.0`) are shown without
+decimal digits; otherwise `x` is rounded to at most `n` decimal digits and
+trailing zeros are removed. Scientific notation is never used.
+
+# Examples
+```julia
+format(3.0)        # "3"
+format(3.14159)    # "3.14"
+format(2.999)      # "3"
+format(1e-5, 6)    # "0.00001"
+```
+"""
+function format(x::R; digits::Integer=2) where {R<:Real}
+    digits >= 0 || throw(ArgumentError("digits must be non-negative"))
+    s = @sprintf("%.*f", digits, x)
+    if occursin('.', s)
+        s = rstrip(rstrip(s, '0'), '.')   # "3.140" -> "3.14", "3.00" -> "3"
+    end
+    return s == "-0" ? "0" : String(s)
 end
 
 end # module Gcvis

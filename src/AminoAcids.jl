@@ -17,6 +17,8 @@ export standard_amino_acids,
     random_aa_adding_order,
     amino_acid_difference
 
+const STOP_SIGNAL_DIST = 1.1
+
 """
 A vector containing the 20 standard amino acids, followed by the stop codon.
 
@@ -463,7 +465,7 @@ function amino_acid_difference(
     amino_acid_characteristic_values::NamedArray=aa_chemical_characteristics_standardized,
 )
     if aa_1 == AA_Term || aa_2 == AA_Term
-        20.0
+        STOP_SIGNAL_DIST
     else
         ac = amino_acid_characteristic_values # short version
         a1 = [ac[aa_1, characteristics]...] # Make vector.
@@ -575,7 +577,7 @@ const BLOSUM62 = begin
         if aa1 == aa2
             0
         elseif aa1 == AA_Term || aa2 == AA_Term            
-            2
+            STOP_SIGNAL_DIST
         else
             (5 - BLOSUM62[aa1, aa2]) / 9
         end

@@ -33,13 +33,10 @@ For directed graphs, edge weights in `g[v, :]` represent outgoing flow from the 
 """
 function set_conductance(g::AbstractSimpleWeightedGraph, partition, set_symbol)
     v = findall(x -> x == set_symbol, partition)
-    #println("Index: ", v)
     sum_of_all_edges_in_set = sum(SimpleWeightedGraphs.adjacency_matrix(g)[v, :])
-    #println("Summe von allen Kanten: ", sum_of_all_edges_in_set)
     sum_of_set_edges =
         sum_of_all_edges_in_set - sum(SimpleWeightedGraphs.adjacency_matrix(g)[v, v])
-    #println("Summe der inneren Kanten: ", sum_of_set_edges)
-    conductance = sum_of_set_edges / sum_of_all_edges_in_set
+    sum_of_set_edges / sum_of_all_edges_in_set
 end
 
 """

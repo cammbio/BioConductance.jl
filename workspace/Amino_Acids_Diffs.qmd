@@ -15,23 +15,29 @@ using BioSequences, Plots
 function heatplot(z, title)
     x = string.(names(z)[1])
     y = string.(names(z)[2])
-    return heatmap(x, y, z; xticks=((1:length(x)) .- 0.5, x), yticks=((1:length(y)) .- 0.5, y),
+    min = minimum(z)
+    max = maximum(z)
+    return heatmap(
+        x,
+        y,
+        z;
+        xticks=((1:length(x)) .- 0.5, x),
+        yticks=((1:length(y)) .- 0.5, y),
         title,
         aspect_ratio=:equal,
         size=(500, 500),
-        seriescolor=cgrad([:white, :lightblue, :black], [0, 0.5, 1]))
+        seriescolor=cgrad([:white, :lightblue, :black], [min, (min+max)/2, max]),
+    )
 end
 ```
 
 # All properties
 
 ```{julia}
-aa_diff_matrix = AminoacidDiffMatrix([
-        "polar",
-        "hydropathy",
-        "molecularvolume",
-        "isoelectric",
-    ]; standardized_values=true)
+aa_diff_matrix = AminoacidDiffMatrix(
+    ["polar", "hydropathy", "molecularvolume", "isoelectric"];
+    standardized_values=true,
+)
 
 heatplot(aa_diff_matrix.diff_matrix, "All biochemical properties")
 ```
