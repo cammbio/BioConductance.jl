@@ -24,7 +24,7 @@ using ..MutationGraphs
 Visualizes a point mutation graph as a force-directed node-link diagram.
 
 # Arguments
-- `pm::PointMutationGraph`: The graph to visualize, containing the underlying
+- `pm::DistPointMutationGraph`: The graph to visualize, containing the underlying
   weighted graph, per-node amino-acid labels (`label_order`), and the
   adjacency/weight matrix (`adjm`).
 - `title`: An optional title.
@@ -43,9 +43,9 @@ Visualizes a point mutation graph as a force-directed node-link diagram.
 - `size` controls the figure dimensions in pixels (width, height).
 
 # See also
-[`PointMutationGraph`](@ref)
+[`DistPointMutationGraph`](@ref)
 """
-function plot(pm::PointMutationGraph; title="Conductance graph",
+function plot(pm::AbstractPointMutationGraph; title="Conductance graph",
     layout=:sfdp, size=(800, 800), axisbuffer=0.15, kwargs...)
 
     function _bg_rgb(label)
@@ -53,10 +53,12 @@ function plot(pm::PointMutationGraph; title="Conductance graph",
         RGB(r / 255, g / 255, b / 255)
     end
 
+    labels = partition_labels(pm)
+
     GraphRecipes.graphplot(pm.graph;
         method=layout, # :circular, :sfdp,
-        names=[join([a, ": ", b]) for (a, b) in zip(names(pm.label_order)[1], pm.label_order)],
-        markercolor=[_bg_rgb(aa) for aa in pm.label_order],
+        names=[join([a, ": ", b]) for (a, b) in zip(names(labels)[1], labels)],
+        markercolor=[_bg_rgb(aa) for aa in labels],
         # edgelabel=round.(pm.adjm; digits=3),
         edgelabel=format.(pm.adjm; digits=2),
         nodeshape=:circle,

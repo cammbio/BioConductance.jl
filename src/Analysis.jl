@@ -9,8 +9,8 @@ function summary(gc::GeneticCode, weights::Weights, aa_diff_matrix::AminoacidDif
     optimize=false)
     isos = weights.label == "ones" ? isomorph_sgc_accordance(gc) : []
 
-    pmg = PointMutationGroundGraph(gc; weights)
-    pm = PointMutationGraph(pmg, aa_diff_matrix)
+    pmg = PointMutationGraph(gc; weights)
+    pm = DistPointMutationGraph(pmg, aa_diff_matrix)
     Φ = partition_conductance(pm)
     ρ = partition_robustness(pm)
     directed = issymmetric(weights) ? "undirected" : "directed"
@@ -31,8 +31,8 @@ function summary(gc::GeneticCode, weights::Weights, aa_diff_matrix::AminoacidDif
             id, _ = iso
             tr = reverse(isomorph_info[id])
             tgc = transform(gc, tr)
-            tpmg = PointMutationGroundGraph(tgc; weights)
-            tpm = PointMutationGraph(tpmg, aa_diff_matrix)
+            tpmg = PointMutationGraph(tgc; weights)
+            tpm = DistPointMutationGraph(tpmg, aa_diff_matrix)
             Φt = partition_conductance(tpm)
             ρt = partition_robustness(tpm)
             println("Summary transformed:")

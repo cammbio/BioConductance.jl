@@ -5,8 +5,7 @@ using Test, BioSequences, NamedArrays
 @testset "Conductance" begin
 
     @testset "Default genetic code (Pawel)" begin
-        pmg = PointMutationGroundGraph(GeneticCodes.sgc, weights=OneWeights(GeneticCodes.sgc))
-        pm = PointMutationGraph(pmg, AminoAcids.ZERO)
+        pm = PointMutationGraph(GeneticCodes.sgc, weights=OneWeights(GeneticCodes.sgc))
         Φ = partition_conductance(pm)
         ρ = partition_robustness(pm)
         @test Φ ≈ 0.81 atol = 0.01
@@ -15,17 +14,27 @@ using Test, BioSequences, NamedArrays
 
 
     @testset "Weighted genetic code (our paper)" begin
-        pmg = PointMutationGroundGraph(GeneticCodes.sgc)
-        pm = PointMutationGraph(pmg, AminoAcids.ZERO)
+        pm = PointMutationGraph(GeneticCodes.sgc)
         Φ = partition_conductance(pm)
         ρ = partition_robustness(pm)
         @test Φ ≈ 0.12 atol = 0.01
         @test ρ ≈ 0.88 atol = 0.01
     end
 
+    @testset "PointMutationGraph (without amino acid differences)" begin
+        pmg = PointMutationGraph(GeneticCodes.sgc)
+        # With a zero difference matrix, the reweighting leaves all edges unchanged.
+        pm = DistPointMutationGraph(pmg, AminoAcids.ZERO)
+        @test partition_conductance(pmg) ≈ partition_conductance(pm)
+        @test partition_robustness(pmg) ≈ partition_robustness(pm)
+        @test weighted_partition_conductance(pmg) ≈ weighted_partition_conductance(pm)
+        @test weighted_partition_robustness(pmg) ≈ weighted_partition_robustness(pm)
+        @test partition_conductance(pmg) ≈ 1 - partition_robustness(pmg)
+    end
+
     @testset "Weighted partition conductance" begin
-        pmg = PointMutationGroundGraph(GeneticCodes.sgc)
-        pm = PointMutationGraph(pmg, AminoAcids.ZERO)
+        pmg = PointMutationGraph(GeneticCodes.sgc)
+        pm = DistPointMutationGraph(pmg, AminoAcids.ZERO)
         labels = pm.label_order
         symbols = unique(labels)
         sizes = [count(==(s), labels) for s in symbols]
@@ -42,8 +51,8 @@ using Test, BioSequences, NamedArrays
     end
 
     @testset "Weighted partition robustness" begin
-        pmg = PointMutationGroundGraph(GeneticCodes.sgc)
-        pm = PointMutationGraph(pmg, AminoAcids.ZERO)
+        pmg = PointMutationGraph(GeneticCodes.sgc)
+        pm = DistPointMutationGraph(pmg, AminoAcids.ZERO)
         ρw = weighted_partition_robustness(pm)
         @test ρw ≈ 1 - weighted_partition_conductance(pm)
         @test ρw ≈ weighted_partition_robustness(pm.graph, pm.label_order)

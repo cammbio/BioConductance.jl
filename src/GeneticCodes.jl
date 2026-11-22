@@ -23,7 +23,11 @@ export GeneticCode,
     Transformation,
     transform,
     reverse,
-    ANYBASE
+    ANYBASE,
+    labels
+
+# TODO until part of BioCodes
+labels(gc::GeneticCode) = gc.label_order
 
 """
     Σ

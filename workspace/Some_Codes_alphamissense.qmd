@@ -44,8 +44,8 @@ This is the conductance according to our alpha-missense data.
 
 ```{julia}
 sgc = StandardGeneticCode(alphabet=RNAAlphabet)
-pmg = PointMutationGroundGraph(sgc; weights)
-pm = PointMutationGraph(pmg, aa_diff_matrix)
+pmg = PointMutationGraph(sgc; weights)
+pm = DistPointMutationGraph(pmg, aa_diff_matrix)
 Φ = partition_conductance(pm)
 ρ = partition_robustness(pm)
 
@@ -80,8 +80,8 @@ end
 ```
 
 ```{julia}
-pmg = PointMutationGroundGraph(opt_gc; weights)
-pm = PointMutationGraph(pmg, aa_diff_matrix)
+pmg = PointMutationGraph(opt_gc; weights)
+pm = DistPointMutationGraph(pmg, aa_diff_matrix)
 Φ = partition_conductance(pm)
 ρ = partition_robustness(pm)
 println("Set conductance Φ(gc) = ", round(Φ, digits=3))

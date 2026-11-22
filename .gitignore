@@ -20,3 +20,4 @@ alphamissense.ser
 workspace/*.ser
 workspace/*.ser.old
 *.ser
+*.jser

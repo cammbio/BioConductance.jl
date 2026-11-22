@@ -61,7 +61,7 @@ mutable struct GCEvolAlgorithm #<: Evolutionary.AbstractOptimizer
     "Matrix of amino acid differences used in optimization."
     aa_diff_matrix::AminoAcids.AminoacidDiffMatrix
     "Graph representing possible point mutations for codons."
-    point_mutation_ground_graph::MutationGraphs.PointMutationGroundGraph
+    point_mutation_graph::MutationGraphs.PointMutationGraph
 end
 
 "Constructor with defaults."
@@ -78,7 +78,7 @@ GCEvolAlgorithm(;
     aa_new=[AA_G],
     # TODO GUM Do these two function exist?
     aa_diff_matrix=get_aa_diff_matrix(),
-    point_mutation_ground_graph=get_point_mutation_ground_graph()[1],
+    point_mutation_graph=get_point_mutation_graph()[1],
 ) = GCEvolAlgorithm(
     populationSize,
     mutationProbability,
@@ -91,7 +91,7 @@ GCEvolAlgorithm(;
     gc,
     aa_new,
     aa_diff_matrix,
-    point_mutation_ground_graph,
+    point_mutation_graph,
 )
 
 
@@ -120,7 +120,7 @@ Note: Should work for all `GeneticCodes`.
 - `GCEvolAlgorithm`: A configured evolutionary algorithm object ready for optimization.
 
 # Description
-- Initializes the amino acid difference matrix and mutation ground graph according to the specified settings.
+- Initializes the amino acid difference matrix and point mutation graph according to the specified settings.
 - Assembles and returns a `GCEvolAlgorithm` struct containing all relevant configuration and data.
 
 # Notes
@@ -144,7 +144,7 @@ function GCEvolAlgorithm(
     weights::Weights=opt_evolalg_weights,
     aa_diff_matrix::AminoacidDiffMatrix
 )
-    point_mutation_ground_graph = PointMutationGroundGraph(start_gc; weights)
+    point_mutation_graph = PointMutationGraph(start_gc; weights)
 
     GCEvolAlgorithm(
         populationSize,
@@ -158,7 +158,7 @@ function GCEvolAlgorithm(
         start_gc,
         aa_new,
         aa_diff_matrix,
-        point_mutation_ground_graph,
+        point_mutation_graph,
     )
 end
 
@@ -231,7 +231,7 @@ function initial_state(algo::GCEvolAlgorithm)
     population, genetic_codes = initial_population(algo)
 
     fitness =
-        algo.obj_func(genetic_codes, algo.point_mutation_ground_graph, algo.aa_diff_matrix)
+        algo.obj_func(genetic_codes, algo.point_mutation_graph, algo.aa_diff_matrix)
 
     global_best_code = genetic_codes[argmax(fitness)]
     global_best_fitness = maximum(fitness)
@@ -549,7 +549,7 @@ function update_state!(algo::GCEvolAlgorithm, state::GCEvolAlgorithmState)
     #fitness_old = state.fitness 
     state.fitness = algo.obj_func(
         state.genetic_codes,
-        algo.point_mutation_ground_graph,
+        algo.point_mutation_graph,
         algo.aa_diff_matrix,
     )
     #println(state.fitness == fitness_old)
@@ -589,7 +589,7 @@ Evaluates the fitness of a population of genetic codes for use in the evolutiona
 
 # Arguments
 - `genetic_codes::Vector{GeneticCode}`: The population of genetic codes to evaluate.
-- `point_mutation_ground_graph::PointMutationGroundGraph`: The underlying mutation graph for codon point mutations.
+- `point_mutation_graph::PointMutationGraph`: The underlying mutation graph for codon point mutations.
 - `aa_diff_matrix::AminoAcids.AminoacidDiffMatrix`: Matrix of amino acid differences used to weight mutation edges.
 
 # Returns
@@ -608,12 +608,12 @@ Evaluates the fitness of a population of genetic codes for use in the evolutiona
 """
 function gc_evol_alg_fitness_func(
     genetic_codes::Vector{GeneticCode},
-    pmg::PointMutationGroundGraph,
+    pmg::PointMutationGraph,
     aa_diff_matrix::AminoAcids.AminoacidDiffMatrix;
 )
     fitness::Vector{Float64} = []
     for individual in genetic_codes
-        new_gc_pm_graph = MutationGraphs.OverwrittenPointMutationGraph(
+        new_gc_pm_graph = MutationGraphs.OverwrittenDistPointMutationGraph(
             individual.label_order,
             pmg,
             aa_diff_matrix

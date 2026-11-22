@@ -137,7 +137,7 @@ function optimizeMetaheuristics(
     ref_Σ = BioCodes.alphabet(ref_gc)
     n = length(aas)
     m = length(ref_gc)
-    pmg = PointMutationGroundGraph(ref_gc; weights)
+    pmg = PointMutationGraph(ref_gc; weights)
 
     gx_feasible = [-1]
     hx = [0.0]
@@ -145,7 +145,7 @@ function optimizeMetaheuristics(
     function f(x::Vector)
         gc = TmpGeneticCode(x, aas)
 
-        pm = MutationGraphs.OverwrittenPointMutationGraph(gc.label_order, pmg, aa_diff_matrix)
+        pm = MutationGraphs.OverwrittenDistPointMutationGraph(gc.label_order, pmg, aa_diff_matrix)
         ρ = fitness(pm) # is the actual value.
         # ρ = weighted_partition_conductance(pm) # is the actual value.
         # Noise is added to prevent Metaheuristics to early stop.
@@ -253,7 +253,7 @@ function optimizeSA(
     ref_Σ = BioCodes.alphabet(ref_gc)
     n = length(aas)
     m = length(ref_gc)
-    pmg = PointMutationGroundGraph(ref_gc; weights)
+    pmg = PointMutationGraph(ref_gc; weights)
 
     # Round-robin initial assignment guarantees every amino acid appears at least once.
     # Float64 state is required: Optim infers the objective-value type T from eltype(x0),
@@ -263,7 +263,7 @@ function optimizeSA(
     function f(x::Vector{Float64})
         idx = round.(Int, x)
         gc = BioCodes.GeneticCode(ref_l, ref_Σ, aas[idx])
-        pm = MutationGraphs.OverwrittenPointMutationGraph(gc.label_order, pmg, aa_diff_matrix)
+        pm = MutationGraphs.OverwrittenDistPointMutationGraph(gc.label_order, pmg, aa_diff_matrix)
         fitness(pm)
     end
 

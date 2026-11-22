@@ -86,8 +86,16 @@ function partition_conductance(g::AbstractSimpleWeightedGraph, partition)
     mean([set_conductance(g, partition, symbol) for symbol in unique(partition)])
 end
 
-function partition_conductance(pmg::PointMutationGraph)
-    mean([set_conductance(pmg.graph, pmg.label_order, symbol) for symbol in unique(pmg.label_order)])
+"""
+    $(TYPEDSIGNATURES)
+
+Mean conductance of the partition of `pmg` into amino acids.
+For a `PointMutationGraph` only the point mutation weights are used; for a
+`DistPointMutationGraph` the edges are additionally weighted by amino acid differences.
+See [`partition_conductance(::AbstractSimpleWeightedGraph, ::Any)`](@ref).
+"""
+function partition_conductance(pmg::AbstractPointMutationGraph)
+    partition_conductance(pmg.graph, partition_labels(pmg))
 end
 
 """
@@ -125,8 +133,8 @@ Weighted mean conductance of the partition of `pmg` into amino acids, where each
 is weighted by the number of codons assigned to it.
 See [`weighted_partition_conductance(::AbstractSimpleWeightedGraph, ::Any)`](@ref).
 """
-function weighted_partition_conductance(pmg::PointMutationGraph)
-    weighted_partition_conductance(pmg.graph, pmg.label_order)
+function weighted_partition_conductance(pmg::AbstractPointMutationGraph)
+    weighted_partition_conductance(pmg.graph, partition_labels(pmg))
 end
 
 """
@@ -152,8 +160,16 @@ function partition_robustness(g::AbstractSimpleWeightedGraph, partition)
     mean([set_robustness(g, partition, symbol) for symbol in unique(partition)])
 end
 
-function partition_robustness(pmg::PointMutationGraph)
-    mean([set_robustness(pmg.graph, pmg.label_order, symbol) for symbol in unique(pmg.label_order)])
+"""
+    $(TYPEDSIGNATURES)
+
+Mean robustness of the partition of `pmg` into amino acids.
+For a `PointMutationGraph` only the point mutation weights are used; for a
+`DistPointMutationGraph` the edges are additionally weighted by amino acid differences.
+See [`partition_robustness(::AbstractSimpleWeightedGraph, ::Any)`](@ref).
+"""
+function partition_robustness(pmg::AbstractPointMutationGraph)
+    partition_robustness(pmg.graph, partition_labels(pmg))
 end
 
 """
@@ -187,8 +203,8 @@ Weighted mean robustness of the partition of `pmg` into amino acids, where each 
 is weighted by the number of codons assigned to it.
 See [`weighted_partition_robustness(::AbstractSimpleWeightedGraph, ::Any)`](@ref).
 """
-function weighted_partition_robustness(pmg::PointMutationGraph)
-    weighted_partition_robustness(pmg.graph, pmg.label_order)
+function weighted_partition_robustness(pmg::AbstractPointMutationGraph)
+    weighted_partition_robustness(pmg.graph, partition_labels(pmg))
 end
 
 end

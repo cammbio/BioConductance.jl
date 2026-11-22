@@ -55,13 +55,13 @@ function all_combinations(bases, aa, k, aa_diff_matrix)
 
     for p ∈ f_aa
         gc = GeneticCode(2, bases, p)
-        pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
+        pmg = PointMutationGraph(gc, weights=OneWeights(gc))
 
-        pm = PointMutationGraph(pmg, aa_diff_matrix; ef=MutationGraphs.mult)
+        pm = DistPointMutationGraph(pmg, aa_diff_matrix; ef=MutationGraphs.mult)
         Φ = partition_conductance(pm)
         push!(df_mult, (gc=gc, pm=pm, Φ=Φ))
 
-        pm = PointMutationGraph(pmg, aa_diff_matrix; ef=MutationGraphs.div)
+        pm = DistPointMutationGraph(pmg, aa_diff_matrix; ef=MutationGraphs.div)
         Φ = partition_conductance(pm)
         push!(df_div, (gc=gc, pm=pm, Φ=Φ))
     end
@@ -71,9 +71,10 @@ function all_combinations(bases, aa, k, aa_diff_matrix)
 end
 
 # Returns a dictionary mapping every label (amino acid) of `pm` to its set conductance.
-function set_conductances(pm::PointMutationGraph)
-    Dict(aa => set_conductance(pm.graph, pm.label_order, aa)
-         for aa in unique(pm.label_order))
+function set_conductances(pm::AbstractPointMutationGraph)
+    labels = partition_labels(pm)
+    Dict(aa => set_conductance(pm.graph, labels, aa)
+         for aa in unique(labels))
 end
 
 # Returns a two-column table (keys | values) of `d`, sorted by key.
@@ -96,8 +97,7 @@ gc[rna"AA"] = AA_A
 gc[rna"AU"] = AA_G
 gc[rna"UA"] = AA_G
 gc[rna"UU"] = AA_V
-pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
-pm = PointMutationGraph(pmg, AminoAcids.ZERO)
+pm = PointMutationGraph(gc, weights=OneWeights(gc))
 Φ = partition_conductance(pm)
 plot_code(gc, pm, Φ, layout=:sfdp)
 ```
@@ -115,8 +115,7 @@ gc[rna"AA"] = AA_A
 gc[rna"AU"] = AA_G
 gc[rna"UA"] = AA_G
 gc[rna"UU"] = AA_V
-pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
-pm = PointMutationGraph(pmg, AminoAcids.ZERO)
+pm = PointMutationGraph(gc, weights=OneWeights(gc))
 Φ = partition_conductance(pm)
 plot_code(gc, pm, Φ)
 ```
@@ -130,8 +129,7 @@ print_table(set_conductances(pm); header=("Amino acid", "Φ"))
 
 ```{julia}
 gc = StandardGeneticCode(alphabet=RNAAlphabet)
-pmg = PointMutationGroundGraph(gc, weights=OneWeights(gc))
-pm = PointMutationGraph(pmg, AminoAcids.ZERO)
+pm = PointMutationGraph(gc, weights=OneWeights(gc))
 Φ = partition_conductance(pm)
 plot_code(gc, pm, Φ)
 ```
