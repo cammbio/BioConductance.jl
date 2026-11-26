@@ -1,0 +1,40 @@
+```{julia}
+pmg = PointMutationGraph(sgc; weights)
+Φ_sgc = partition_conductance(DistPointMutationGraph(pmg, aa_diff_matrix; ef))
+
+perm = map(1:n_permutations) do _
+    label_order = permuted_label_order(sgc, rng)
+    MutationGraphs.OverwrittenDistPointMutationGraph(label_order, pmg, aa_diff_matrix; ef)
+end;
+```
+
+```{julia}
+Φ_perm = partition_conductance.(perm)
+
+histogram(Φ_perm;
+    bins=40, label="permuted codes",
+    xlabel="conductance Φ", ylabel="number of codes",
+    title="Conductance of $(n_permutations) permuted codes (BLOSUM62)")
+#xlims=(0, 1))
+vline!([Φ_sgc]; label="SGC (Φ=$(Gcvis.format(Φ_sgc; digits=4)))", lw=3, color=:red)
+```
+
+```{julia}
+if show_better
+    better = count(≤(Φ_sgc), Φ_perm)
+    println("Conductance SGC:            ", Gcvis.format(Φ_sgc; digits=4))
+    println("Mean conductance permuted:  ", Gcvis.format(mean(Φ_perm); digits=4),
+        " ± ", Gcvis.format(std(Φ_perm); digits=4))
+    println("Permuted codes with Φ ≤ Φ_SGC: $(better) of $(n_permutations)")
+
+    if better > 0
+        idxs = findall(x -> x ≤ Φ_sgc, Φ_perm)
+        println(idxs)
+        k = minimum([length(idxs), 3])
+        for idx in idxs[1:k]
+            display(plot(GeneticCode(perm[idx])))
+            # display(perm[idx])
+        end
+    end
+end
+```
