@@ -1,6 +1,6 @@
 module Optimizer
 
-export optimize, optimizeSA, optimizeGA, optimizeLabelAssignment
+export optimize, optimizeSA, optimizeMetaheuristics, optimizeLabelAssignment
 
 using ..GeneticCodes, ..Conductance, ..AminoAcids, ..PointMutations, ..MutationGraphs,
     ..GeneticAlgorithms
@@ -20,8 +20,9 @@ assignment by searching over genetic codes that encode exactly the amino acids i
 # Keyword Arguments
 - `ref_gc`: Reference genetic code defining the codon table structure (alphabet and tuple
   length). Defaults to `EmptyGeneticCode()`.
-- `iterations=1000`: Maximum number of objective function evaluations.
-- `algorithm=GA`: Optimization algorithm. Use `GA`, ECA`, `DE`, or `PSO` from Metaheuristics, 
+- `iterations=1000`: Iteration budget. For Metaheuristics algorithms this is the number of
+  generations (≈ `iterations * population` evaluations); for SA it is the number of steps.
+- `algorithm=GA`: Optimization algorithm. Use `GA`, `ECA`, `DE`, or `PSO` from Metaheuristics,
   `Optim.SimulatedAnnealing` from `Optim`, 
   or `GeneticAlgorithms.GCEvolAlgorithm` for the built-in evolutionary algorithm.
 - `weights::Weights=OneWeights(EmptyGeneticCode())`: Edge weights for the point-mutation
@@ -83,30 +84,100 @@ end
 """
     $(TYPEDSIGNATURES)
 
+Repair a codon-to-amino-acid index assignment in place so that every index `1:n` occurs at
+least once. For each missing index, a codon is taken over from an amino acid that occurs
+more than once (chosen uniformly at random among all such codons). Such a donor always
+exists as long as `length(idx) ≥ n`.
+
+Returns `idx`.
+"""
+function repair_assignment!(idx::AbstractVector{<:Integer}, n::Int)
+    length(idx) ≥ n || throw(ArgumentError("cannot place $n labels on $(length(idx)) codons"))
+    counts = zeros(Int, n)
+    for k in idx
+        counts[k] += 1
+    end
+    for aa in 1:n
+        counts[aa] > 0 && continue
+        donors = [c for c in eachindex(idx) if counts[idx[c]] > 1]
+        c = rand(donors)
+        counts[idx[c]] -= 1
+        idx[c] = aa
+        counts[aa] = 1
+    end
+    return idx
+end
+
+"""
+    $(TYPEDSIGNATURES)
+
+Random feasible assignment of `m` codons to the indices `1:n`: uniform random draw followed
+by [`repair_assignment!`](@ref). Count distributions therefore vary between samples
+(unlike a shuffled round-robin assignment).
+"""
+random_feasible_assignment(n::Int, m::Int) = repair_assignment!(rand(1:n, m), n)
+
+"""
+Random-reset mutation for categorical integer encodings: each gene is replaced by a
+uniformly drawn label from `1:n` with probability `p`. Unlike polynomial mutation, the new
+label does not depend on the numeric distance between label indices, which carries no
+meaning for amino acids. Each mutated individual is repaired afterwards (Lamarckian
+repair), so the population stays feasible.
+"""
+struct CategoricalMutation
+    p::Float64
+    n::Int
+end
+
+function Metaheuristics.mutation!(Q::AbstractMatrix{<:Integer}, m::CategoricalMutation)
+    @inbounds for i in axes(Q, 1)
+        for j in axes(Q, 2)
+            rand() < m.p && (Q[i, j] = rand(1:m.n))
+        end
+        repair_assignment!(view(Q, i, :), m.n)
+    end
+    return Q
+end
+
+
+"""
+    $(TYPEDSIGNATURES)
+
 Low-level optimizer that uses the Metaheuristics.jl framework to minimize partition
 conductance over genetic codes encoding exactly the amino acids in `aas`.
 
-The search space is a continuous box over codon-to-amino-acid index assignments, floored
-to integers at evaluation time. A feasibility constraint enforces that every amino acid in
-`aas` appears at least once in the resulting code.
+# Encoding
+- `GA`: integer encoding (one label index per codon) with categorical operators:
+  `UniformCrossover` and random-reset [`CategoricalMutation`](@ref). Offspring are
+  repaired after mutation, so every individual in the population is feasible.
+- `ECA`, `DE`, `PSO`, …: continuous box `[1, n+1)` per codon, floored to label indices.
+  Every index has a cell of width 1. Decoded codes are repaired before evaluation
+  (Baldwinian repair: the stored vector is not changed).
 
-`GA` does not suffer from premature stopping due to
-population variance collapse, so no objective noise is needed.
+In both cases the initial population consists of random feasible assignments, and every
+evaluated code contains each amino acid in `aas` (plus `AA_Term`) at least once. No
+penalty or constraint handling is needed.
 
 # Arguments
 - `aas::Vector{AminoAcid}`: Amino acids that must each be assigned to at least one codon.
+  `AA_Term` is always added (at index 1), so every code has at least one stop codon.
 
 # Keyword Arguments
 - `ref_gc`: Reference genetic code defining alphabet and tuple length. Defaults to
   `EmptyGeneticCode()`.
-- `iterations::Int=10000`: Maximum number of objective function evaluations.
-- `population::Int=200`: Population size (only GA).
+- `iterations::Int=10000`: Number of generations (not evaluations); the GA evaluates
+  `population` codes per generation.
+- `population::Int=200`: Population size `N` (passed to every algorithm).
+- `p_mutation`: Per-codon mutation probability of the GA. Defaults to `1/m` (≈ one codon
+  per offspring), where `m` is the number of codons.
+- `p_crossover=0.5`: Gene swap probability of the GA's uniform crossover.
 - `algorithm=GA`: Metaheuristics algorithm constructor (e.g. `GA`, `ECA`, `DE`, `PSO`).
 - `weights::Weights=OneWeights(EmptyGeneticCode())`: Edge weights for the point-mutation
   graph.
 - `aa_diff_matrix=AminoAcids.ZERO`: Pairwise amino acid difference matrix used to weight
   mutation costs.
-- `fitness=Conductance.partition_conductance`: fitness function to be used.   
+- `fitness=Conductance.partition_conductance`: fitness function to be used.
+- `verbose=false`: Show a progress bar.
 - `kwargs...`: Additional keyword arguments forwarded to the algorithm constructor.
 
 # Returns
@@ -118,6 +189,8 @@ function optimizeMetaheuristics(
     ref_gc=EmptyGeneticCode(),
     iterations::Int=10000,
     population::Int=200,
+    p_mutation::Union{Nothing,Real}=nothing,
+    p_crossover::Real=0.5,
     algorithm::Type{<:Metaheuristics.AbstractParameters}=Metaheuristics.GA,
     weights::Weights=OneWeights(EmptyGeneticCode()),
     aa_diff_matrix=AminoAcids.ZERO,
@@ -125,65 +198,61 @@ function optimizeMetaheuristics(
     verbose=false,
     kwargs...
 )
-
-    aas = [AA_Term, aas...] # somehow needed... ?!
-
-    function TmpGeneticCode(x::Vector, aas::Vector{AminoAcid})
-        idx = trunc.(Int, x) # Get indices.
-        BioCodes.GeneticCode(ref_l, ref_Σ, aas[idx])
-    end
-
+    # AA_Term at index 1 enables (and enforces) stop codons; `unique` avoids a doubled
+    # sampling weight if the caller already included it. A new name is used instead of
+    # reassigning `aas`, which would box the captured variable in the closures below.
+    labels = unique([AA_Term; aas])
     ref_l = BioCodes.tuple_length(ref_gc)
     ref_Σ = BioCodes.alphabet(ref_gc)
-    n = length(aas)
+    n = length(labels)
     m = length(ref_gc)
+    m ≥ n || throw(ArgumentError("$n amino acids (incl. stop) do not fit on $m codons"))
     pmg = PointMutationGraph(ref_gc; weights)
+    is_ga = algorithm == Metaheuristics.GA
 
-    gx_feasible = [-1]
-    hx = [0.0]
+    # Decision vector → feasible label indices. Integer vectors (GA) pass through floor
+    # unchanged; continuous vectors map each cell [k, k+1) to label k.
+    decode(x::AbstractVector) = repair_assignment!(clamp.(floor.(Int, x), 1, n), n)
+    make_gc(idx::AbstractVector{Int}) = BioCodes.GeneticCode(ref_l, ref_Σ, labels[idx])
 
-    function f(x::Vector)
-        gc = TmpGeneticCode(x, aas)
-
+    function f(x::AbstractVector)
+        gc = make_gc(decode(x))
         pm = MutationGraphs.OverwrittenDistPointMutationGraph(gc.label_order, pmg, aa_diff_matrix)
-        ρ = fitness(pm) # is the actual value.
-        # ρ = weighted_partition_conductance(pm) # is the actual value.
-        # Noise is added to prevent Metaheuristics to early stop.
-        # ρ = partition_conductance(pm) + 1e-8 * rand()
-
-        # inequality constraints: number of missing amino acids as graded violation signal;
-        # lets Deb's feasibility rules rank infeasible solutions by proximity to feasibility.
-        missing = count(aa -> !any(==(aa), gc.label_order), aas)
-        gx = missing == 0 ? gx_feasible : [missing]
-
-        return ρ, gx, hx # Order is important.
+        return Float64(fitness(pm))
     end
 
-    bounds = if algorithm == Metaheuristics.GA
-        boxconstraints(lb=ones(Int, m), ub=n * ones(Int, m))
+    bounds = if is_ga
+        boxconstraints(lb=ones(Int, m), ub=fill(n, m))
     else
-        boxconstraints(lb=ones(m), ub=(n + 0.999999) * ones(m))
+        boxconstraints(lb=ones(m), ub=fill(prevfloat(n + 1.0), m))
     end
 
     information = Information()
-    # f_tol=-1.0 disables convergence stopping (abs(Δf) < -1 is always false).
+    # f_tol: stop once the best value changes by less than this (can stop ECA/DE/PSO early
+    # on conductance plateaus; set f_tol=-1.0 via a custom Options to disable it).
     options = Options(; iterations, f_tol=1E-10, parallel_evaluation=false, verbose=false)
 
-    # Detailed settings for algorithm:
-    alg = if algorithm == Metaheuristics.GA
-        # GA requires some more parameters:
+    alg = if is_ga
         GA(;
             N=population,
-            crossover=SBX(; bounds),
-            mutation=PolynomialMutation(; bounds),
+            crossover=UniformCrossover(p=p_crossover),
+            mutation=CategoricalMutation(something(p_mutation, 1 / m), n),
             environmental_selection=GenerationalReplacement(),
             information,
             options,
             kwargs...
         )
     else
-        algorithm(; information, options, kwargs...)
+        algorithm(; N=population, information, options, kwargs...)
     end
+
+    # Feasible initial population (replaces the default RandomInBounds sampling).
+    X0 = if is_ga
+        reduce(vcat, (random_feasible_assignment(n, m)' for _ in 1:population))
+    else
+        reduce(vcat, ((random_feasible_assignment(n, m) .+ 0.999 .* rand(m))' for _ in 1:population))
+    end
+    set_user_solutions!(alg, X0, f)
 
     res = if verbose
         progress = Progress(iterations; desc="Optimizing: ", showspeed=true)
@@ -198,9 +267,7 @@ function optimizeMetaheuristics(
         Metaheuristics.optimize(f, bounds, alg)
     end
 
-    opt_gc = TmpGeneticCode(res.best_sol.x, aas)
-
-    # print(res)
+    opt_gc = make_gc(decode(res.best_sol.x))
     return res, opt_gc
 end
 
@@ -247,11 +314,13 @@ function optimizeSA(
     fitness::Function=Conductance.partition_conductance,
     kwargs...
 )
-    aas = [AA_Term, aas...] # somehow needed... ?!
+    # AA_Term at index 1 enables stop codons; see optimizeMetaheuristics. New name avoids
+    # boxing a reassigned captured variable in the closures below.
+    labels = unique([AA_Term; aas])
 
     ref_l = BioCodes.tuple_length(ref_gc)
     ref_Σ = BioCodes.alphabet(ref_gc)
-    n = length(aas)
+    n = length(labels)
     m = length(ref_gc)
     pmg = PointMutationGraph(ref_gc; weights)
 
@@ -262,7 +331,7 @@ function optimizeSA(
 
     function f(x::Vector{Float64})
         idx = round.(Int, x)
-        gc = BioCodes.GeneticCode(ref_l, ref_Σ, aas[idx])
+        gc = BioCodes.GeneticCode(ref_l, ref_Σ, labels[idx])
         pm = MutationGraphs.OverwrittenDistPointMutationGraph(gc.label_order, pmg, aa_diff_matrix)
         fitness(pm)
     end
@@ -292,7 +361,7 @@ function optimizeSA(
     )
 
     opt_x = round.(Int, Optim.minimizer(result))
-    opt_gc = BioCodes.GeneticCode(ref_l, ref_Σ, aas[opt_x])
+    opt_gc = BioCodes.GeneticCode(ref_l, ref_Σ, labels[opt_x])
     print(result)
     return result, opt_gc
 end
