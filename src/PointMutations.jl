@@ -62,7 +62,7 @@ end
 
 function issymmetric(w::Weights)
     _, _, d = size(w.weights.array)
-    for p ∈ d
+    for p ∈ 1:d # check every position slice, not just the last one
         if !LinearAlgebra.issymmetric(w.weights.array[:, :, p])
             return false
         end
