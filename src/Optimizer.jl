@@ -6,6 +6,7 @@ using ..GeneticCodes, ..Conductance, ..AminoAcids, ..PointMutations,
     ..MutationGraphs, ..GeneticAlgorithms
 using Metaheuristics, Optim, BioSymbols, BioCodes
 using DocStringExtensions, Random, ProgressMeter
+import Graphs, SimpleWeightedGraphs
 
 """
     $(TYPEDSIGNATURES)
@@ -143,6 +144,99 @@ end
 """
     $(TYPEDSIGNATURES)
 
+Build a function `idx -> fitness` that scores a codon-to-label assignment `idx` (label
+index per node of `pmg`, labels taken from `labels`). The result equals
+`fitness(OverwrittenDistPointMutationGraph(label_order, pmg, aa_diff_matrix; ef))`.
+
+For the built-in metrics `partition_conductance`, `weighted_partition_conductance`,
+`partition_robustness` and `weighted_partition_robustness`, the graph is not rebuilt.
+The edge list of `pmg` and a label-indexed copy of the difference matrix are precomputed
+once. Each call then makes one pass over the edges to accumulate the volume and internal
+weight of every label class, and allocates only three length-`n` buffers. This replaces the
+`GeneticCode`, the dense `NamedArray` and the `SimpleWeightedGraph` built per call
+(≈1.4 MiB for the 64-codon code).
+
+Any other `fitness` falls back to building the graph, so custom metrics keep working.
+"""
+function label_evaluator end
+
+"""
+    $(TYPEDSIGNATURES)
+
+`(weighted, robustness)` flags if [`label_evaluator`](@ref) has an allocation-light path
+for `fitness`, otherwise `nothing`.
+"""
+fast_fitness_mode(fitness::Function) =
+    fitness === Conductance.partition_conductance ? (false, false) :
+    fitness === Conductance.weighted_partition_conductance ? (true, false) :
+    fitness === Conductance.partition_robustness ? (false, true) :
+    fitness === Conductance.weighted_partition_robustness ? (true, true) :
+    nothing
+
+function label_evaluator(
+    pmg::PointMutationGraph,
+    labels::Vector{AminoAcid},
+    aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
+    fitness::Function;
+    ef=MutationGraphs.mult
+)
+    mode = fast_fitness_mode(fitness)
+
+    if isnothing(mode) # generic fallback: full graph construction
+        ref_l = BioCodes.tuple_length(pmg.gc)
+        ref_Σ = BioCodes.alphabet(pmg.gc)
+        return function (idx::AbstractVector{<:Integer})
+            gc = BioCodes.GeneticCode(ref_l, ref_Σ, labels[idx])
+            pm = MutationGraphs.OverwrittenDistPointMutationGraph(
+                gc.label_order, pmg, aa_diff_matrix; ef)
+            return Float64(fitness(pm))
+        end
+    end
+
+    weighted, robustness = mode
+    g = pmg.graph
+    undirected = !Graphs.is_directed(g)
+    es = collect(Graphs.edges(g))
+    src = Int[Graphs.src(e) for e in es]
+    dst = Int[Graphs.dst(e) for e in es]
+    w = Float64[SimpleWeightedGraphs.weight(e) for e in es]
+    # Undirected edges appear once but occupy two adjacency entries (i,j) and (j,i):
+    # the weight counts towards both endpoint rows. Self-loops occupy a single entry.
+    mirror = Bool[undirected && s ≠ d for (s, d) in zip(src, dst)]
+    n = length(labels)
+    D = [Float64(aa_diff_matrix.diff_matrix[labels[a], labels[b]]) for a in 1:n, b in 1:n]
+
+    return function (idx::AbstractVector{<:Integer})
+        vol = zeros(n)    # Σ adjacency rows of the class  (sum(A[v, :]))
+        inner = zeros(n)  # Σ adjacency within the class   (sum(A[v, v]))
+        sz = zeros(Int, n)
+        @inbounds for c in idx
+            sz[c] += 1
+        end
+        @inbounds for k in eachindex(src)
+            a, b = idx[src[k]], idx[dst[k]]
+            x = ef(w[k], D[a, b])
+            vol[a] += x
+            mirror[k] && (vol[b] += x)
+            a == b && (inner[a] += mirror[k] ? 2x : x)
+        end
+        num = 0.0
+        den = 0.0
+        @inbounds for a in 1:n
+            sz[a] == 0 && continue # class absent: not part of the partition
+            φ = (vol[a] - inner[a]) / vol[a]
+            ω = weighted ? sz[a] : 1
+            num += ω * (robustness ? 1 - φ : φ)
+            den += ω
+        end
+        return num / den
+    end
+end
+
+
+"""
+    $(TYPEDSIGNATURES)
+
 Low-level optimizer that uses the Metaheuristics.jl framework to minimize partition
 conductance over genetic codes encoding exactly the amino acids in `aas`.
 
@@ -178,9 +272,11 @@ penalty or constraint handling is needed.
   mutation costs.
 - `fitness=Conductance.partition_conductance`: fitness function to be used.
 - `verbose=false`: Show a progress bar.
-- `parallel=Threads.nthreads() > 1`: Evaluate each generation as a batch on all Julia
-  threads (start Julia with `-t auto` or `JULIA_NUM_THREADS`). Used by `GA` and `ECA`;
-  other algorithms fall back to serial evaluation. A custom `fitness` must be thread-safe.
+- `parallel=nothing`: Evaluate each generation as a batch on all Julia threads (start
+  Julia with `-t auto` or `JULIA_NUM_THREADS`). `nothing` chooses automatically: threads
+  are used only if `Threads.nthreads() > 1` *and* `fitness` has no fast path in
+  [`label_evaluator`](@ref). The built-in metrics take ≈0.5 µs per code, so thread
+  scheduling would cost more than it saves. A custom `fitness` must be thread-safe.
 - `kwargs...`: Additional keyword arguments forwarded to the algorithm constructor.
 
 # Returns
@@ -199,9 +295,11 @@ function optimizeMetaheuristics(
     aa_diff_matrix=AminoAcids.ZERO,
     fitness::Function=Conductance.partition_conductance,
     verbose=false,
-    parallel::Bool=Threads.nthreads() > 1,
+    parallel::Union{Nothing,Bool}=nothing,
     kwargs...
 )
+    use_threads = something(parallel,
+        Threads.nthreads() > 1 && isnothing(fast_fitness_mode(fitness)))
     # AA_Term at index 1 enables (and enforces) stop codons; `unique` avoids a doubled
     # sampling weight if the caller already included it. A new name is used instead of
     # reassigning `aas`, which would box the captured variable in the closures below.
@@ -223,12 +321,9 @@ function optimizeMetaheuristics(
         return repair_assignment!(idx, n, Xoshiro(hash(idx)))
     end
     make_gc(idx::AbstractVector{Int}) = BioCodes.GeneticCode(ref_l, ref_Σ, labels[idx])
+    evaluate = label_evaluator(pmg, labels, aa_diff_matrix, fitness)
 
-    function f(x::AbstractVector)
-        gc = make_gc(decode(x))
-        pm = MutationGraphs.OverwrittenDistPointMutationGraph(gc.label_order, pmg, aa_diff_matrix)
-        return Float64(fitness(pm))
-    end
+    f(x::AbstractVector) = evaluate(decode(x))
 
     # Batch method used by Metaheuristics when `parallel_evaluation=true` (one row per
     # individual). Rows are evaluated on separate threads; this is safe because `pmg`,
@@ -236,7 +331,7 @@ function optimizeMetaheuristics(
     # Algorithms without batch support keep calling the vector method above.
     function f(X::AbstractMatrix)
         fX = Vector{Float64}(undef, size(X, 1))
-        if parallel
+        if use_threads
             Threads.@threads for i in axes(X, 1)
                 fX[i] = f(view(X, i, :))
             end
@@ -257,7 +352,7 @@ function optimizeMetaheuristics(
     information = Information()
     # f_tol: stop once the best value changes by less than this (can stop ECA/DE/PSO early
     # on conductance plateaus; set f_tol=-1.0 via a custom Options to disable it).
-    options = Options(; iterations, f_tol=1E-10, parallel_evaluation=parallel, verbose=false)
+    options = Options(; iterations, f_tol=1E-10, parallel_evaluation=use_threads, verbose=false)
 
     alg = if is_ga
         GA(;
@@ -279,7 +374,7 @@ function optimizeMetaheuristics(
     else
         reduce(vcat, ((random_feasible_assignment(n, m) .+ 0.999 .* rand(m))' for _ in 1:population))
     end
-    set_user_solutions!(alg, X0, f(X0)) # batch method → threaded when `parallel`
+    set_user_solutions!(alg, X0, f(X0)) # batch method → threaded when `use_threads`
 
     res = if verbose
         progress = Progress(iterations; desc="Optimizing: ", showspeed=true)
@@ -356,12 +451,8 @@ function optimizeSA(
     # so Vector{Int} would cause InexactError when storing Float64 conductance into T=Int64.
     x0 = Float64[mod1(i, n) for i in 1:m]
 
-    function f(x::Vector{Float64})
-        idx = round.(Int, x)
-        gc = BioCodes.GeneticCode(ref_l, ref_Σ, labels[idx])
-        pm = MutationGraphs.OverwrittenDistPointMutationGraph(gc.label_order, pmg, aa_diff_matrix)
-        fitness(pm)
-    end
+    evaluate = label_evaluator(pmg, labels, aa_diff_matrix, fitness)
+    f(x::Vector{Float64}) = evaluate(round.(Int, x))
 
     # Neighbor: reassign a random codon; fall back to a swap if the reassignment would
     # remove the last occurrence of an amino acid (which would break feasibility).
