@@ -2,10 +2,10 @@ module Optimizer
 
 export optimize, optimizeSA, optimizeMetaheuristics, optimizeLabelAssignment
 
-using ..GeneticCodes, ..Conductance, ..AminoAcids, ..PointMutations, ..MutationGraphs,
-    ..GeneticAlgorithms
-using Metaheuristics, Optim, BioSymbols, BioCodes, ProgressMeter
-using DocStringExtensions
+using ..GeneticCodes, ..Conductance, ..AminoAcids, ..PointMutations,
+    ..MutationGraphs, ..GeneticAlgorithms
+using Metaheuristics, Optim, BioSymbols, BioCodes
+using DocStringExtensions, Random, ProgressMeter
 
 """
     $(TYPEDSIGNATURES)
@@ -80,18 +80,18 @@ function optimize(
     end
 end
 
-
+# TODO somewhat redundant in GeneticAlgorithms, please analyse.
 """
     $(TYPEDSIGNATURES)
 
 Repair a codon-to-amino-acid index assignment in place so that every index `1:n` occurs at
 least once. For each missing index, a codon is taken over from an amino acid that occurs
-more than once (chosen uniformly at random among all such codons). Such a donor always
+more than once (chosen uniformly at random among all such codons, using `rng`). Such a donor always
 exists as long as `length(idx) ≥ n`.
 
 Returns `idx`.
 """
-function repair_assignment!(idx::AbstractVector{<:Integer}, n::Int)
+function repair_assignment!(idx::AbstractVector{<:Integer}, n::Int, rng::AbstractRNG=Random.default_rng())
     length(idx) ≥ n || throw(ArgumentError("cannot place $n labels on $(length(idx)) codons"))
     counts = zeros(Int, n)
     for k in idx
@@ -100,7 +100,7 @@ function repair_assignment!(idx::AbstractVector{<:Integer}, n::Int)
     for aa in 1:n
         counts[aa] > 0 && continue
         donors = [c for c in eachindex(idx) if counts[idx[c]] > 1]
-        c = rand(donors)
+        c = rand(rng, donors)
         counts[idx[c]] -= 1
         idx[c] = aa
         counts[aa] = 1
@@ -178,6 +178,9 @@ penalty or constraint handling is needed.
   mutation costs.
 - `fitness=Conductance.partition_conductance`: fitness function to be used.
 - `verbose=false`: Show a progress bar.
+- `parallel=Threads.nthreads() > 1`: Evaluate each generation as a batch on all Julia
+  threads (start Julia with `-t auto` or `JULIA_NUM_THREADS`). Used by `GA` and `ECA`;
+  other algorithms fall back to serial evaluation. A custom `fitness` must be thread-safe.
 - `kwargs...`: Additional keyword arguments forwarded to the algorithm constructor.
 
 # Returns
@@ -196,6 +199,7 @@ function optimizeMetaheuristics(
     aa_diff_matrix=AminoAcids.ZERO,
     fitness::Function=Conductance.partition_conductance,
     verbose=false,
+    parallel::Bool=Threads.nthreads() > 1,
     kwargs...
 )
     # AA_Term at index 1 enables (and enforces) stop codons; `unique` avoids a doubled
@@ -212,13 +216,36 @@ function optimizeMetaheuristics(
 
     # Decision vector → feasible label indices. Integer vectors (GA) pass through floor
     # unchanged; continuous vectors map each cell [k, k+1) to label k.
-    decode(x::AbstractVector) = repair_assignment!(clamp.(floor.(Int, x), 1, n), n)
+    # The repair RNG is seeded from the vector itself, so decoding is a pure function: the
+    # same x always gives the same code (needed to rebuild the scored best code at the end).
+    function decode(x::AbstractVector)
+        idx = clamp.(floor.(Int, x), 1, n)
+        return repair_assignment!(idx, n, Xoshiro(hash(idx)))
+    end
     make_gc(idx::AbstractVector{Int}) = BioCodes.GeneticCode(ref_l, ref_Σ, labels[idx])
 
     function f(x::AbstractVector)
         gc = make_gc(decode(x))
         pm = MutationGraphs.OverwrittenDistPointMutationGraph(gc.label_order, pmg, aa_diff_matrix)
         return Float64(fitness(pm))
+    end
+
+    # Batch method used by Metaheuristics when `parallel_evaluation=true` (one row per
+    # individual). Rows are evaluated on separate threads; this is safe because `pmg`,
+    # `labels` and `aa_diff_matrix` are only read and every call builds its own graph.
+    # Algorithms without batch support keep calling the vector method above.
+    function f(X::AbstractMatrix)
+        fX = Vector{Float64}(undef, size(X, 1))
+        if parallel
+            Threads.@threads for i in axes(X, 1)
+                fX[i] = f(view(X, i, :))
+            end
+        else
+            for i in axes(X, 1)
+                fX[i] = f(view(X, i, :))
+            end
+        end
+        return fX
     end
 
     bounds = if is_ga
@@ -230,7 +257,7 @@ function optimizeMetaheuristics(
     information = Information()
     # f_tol: stop once the best value changes by less than this (can stop ECA/DE/PSO early
     # on conductance plateaus; set f_tol=-1.0 via a custom Options to disable it).
-    options = Options(; iterations, f_tol=1E-10, parallel_evaluation=false, verbose=false)
+    options = Options(; iterations, f_tol=1E-10, parallel_evaluation=parallel, verbose=false)
 
     alg = if is_ga
         GA(;
@@ -252,7 +279,7 @@ function optimizeMetaheuristics(
     else
         reduce(vcat, ((random_feasible_assignment(n, m) .+ 0.999 .* rand(m))' for _ in 1:population))
     end
-    set_user_solutions!(alg, X0, f)
+    set_user_solutions!(alg, X0, f(X0)) # batch method → threaded when `parallel`
 
     res = if verbose
         progress = Progress(iterations; desc="Optimizing: ", showspeed=true)
