@@ -126,6 +126,24 @@ opt_evolalg_weights = Weights(
     "optimized"
 )
 
+const transivers = begin
+    A = [
+        0 3 1 1;
+        3 0 1 1;
+        1 1 0 3;
+        1 1 3 0
+    ]
+
+    Weights(
+        NamedArray(
+            cat(A, A, 2 .* A; dims=3),
+            ([RNA_U, RNA_C, RNA_A, RNA_G], [RNA_U, RNA_C, RNA_A, RNA_G], [1, 2, 3]),
+            ("from", "to", "position")
+        ),
+        "Transitions and transversions"
+    )
+end
+
 alphamissense_weights = Weights(
     NamedArray(
         cat(
@@ -256,7 +274,7 @@ function distance_of_codons(;
     for position in eachindex(codon_1)
         codon_distance =
             codon_distance +
-            point_mutation_weight(codon_1[position], codon_2[position], position, weights)
+                point_mutation_weight(codon_1[position], codon_2[position], position, weights)
     end
     codon_distance
 
