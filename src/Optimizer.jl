@@ -12,15 +12,24 @@ import Graphs, SimpleWeightedGraphs
     $(TYPEDSIGNATURES)
 
 Find a genetic code that minimizes the partition conductance for the given amino acid
-assignment by searching over genetic codes that encode exactly the amino acids in `aas`.
+assignment by searching over genetic codes that encode exactly the amino acids in `aas`
+(plus those already in `ref_gc`).
+
+`ref_gc` is the starting point of the search. Its codons may be taken over by the *new*
+amino acids from `aas` (those not yet in `ref_gc`), but never by another existing amino
+acid, and every amino acid (and stop signal) of `ref_gc` keeps at least one codon. For the
+empty code (all codons `AA_Term`) this is the unconstrained search over codes encoding
+`aas` and at least one stop codon.
 
 # Arguments
 - `aas::Vector{AminoAcid}`: The set of amino acids that must each appear at least once in
-  the optimized genetic code.
+  the optimized genetic code. Amino acids already present in `ref_gc` are allowed and
+  change nothing.
 
 # Keyword Arguments
-- `ref_gc`: Reference genetic code defining the codon table structure (alphabet and tuple
-  length). Defaults to `EmptyGeneticCode()`.
+- `ref_gc`: Reference genetic code: defines the codon table structure (alphabet and tuple
+  length) and the existing codon assignment to be extended. Defaults to
+  `EmptyGeneticCode()`.
 - `iterations=1000`: Iteration budget. For Metaheuristics algorithms this is the number of
   generations (≈ `iterations * population` evaluations); for SA it is the number of steps.
 - `algorithm=GA`: Optimization algorithm. Use `GA`, `ECA`, `DE`, or `PSO` from Metaheuristics,
@@ -48,8 +57,12 @@ function optimize(
     kwargs...)
 
     if algorithm == GeneticAlgorithms.GCEvolAlgorithm # own implementation
+        # Only amino acids missing from ref_gc are new (GCEvolAlgorithm expects
+        # #existing + #new distinct labels and would never reach that otherwise).
+        new_aas = setdiff(unique(aas), unique(ref_gc.label_order.array))
+        isempty(new_aas) && return ref_gc
         opt_gc, _nearest_sgc, _gc_evolution, deg = full_genetic_code_evolution(
-            [aas];
+            [new_aas];
             start_gc=deepcopy(ref_gc),
             save_codes=false,
             iterations,
@@ -83,59 +96,164 @@ end
 
 # TODO somewhat redundant in GeneticAlgorithms, please analyse.
 """
-    $(TYPEDSIGNATURES)
+Search space for extending a reference genetic code by new amino acids.
 
-Repair a codon-to-amino-acid index assignment in place so that every index `1:n` occurs at
-least once. For each missing index, a codon is taken over from an amino acid that occurs
-more than once (chosen uniformly at random among all such codons, using `rng`). Such a donor always
-exists as long as `length(idx) ≥ n`.
+Every codon carries a *gene* `g ∈ 1:ngenes(s)`:
+- `g == 1`: the codon keeps its label from the reference code (`base[c]`),
+- `g == 1 + j`: the codon is overwritten by the `j`-th new label (`fresh[j]`).
 
-Returns `idx`.
+Codons can therefore only be taken over by new amino acids; one existing label is never
+replaced by another existing label. A gene vector is *feasible* if every label in
+`labels` occurs at least once, i.e. no existing amino acid (or stop signal) disappears and
+every new amino acid is placed.
+
+For the empty reference code (all codons `AA_Term`) we have `base == ones(m)` and
+`fresh == 2:n`, so the gene is just the label index (the original encoding).
+
+# Fields
+- `labels::Vector{AminoAcid}`: all labels; existing ones first (in order of appearance in
+  the reference code), then the new ones.
+- `base::Vector{Int}`: label index of every codon in the reference code.
+- `fresh::Vector{Int}`: label indices of the new amino acids.
 """
-function repair_assignment!(idx::AbstractVector{<:Integer}, n::Int, rng::AbstractRNG=Random.default_rng())
-    length(idx) ≥ n || throw(ArgumentError("cannot place $n labels on $(length(idx)) codons"))
-    counts = zeros(Int, n)
-    for k in idx
-        counts[k] += 1
-    end
-    for aa in 1:n
-        counts[aa] > 0 && continue
-        donors = [c for c in eachindex(idx) if counts[idx[c]] > 1]
-        c = rand(rng, donors)
-        counts[idx[c]] -= 1
-        idx[c] = aa
-        counts[aa] = 1
-    end
-    return idx
+struct AssignmentSpace
+    labels::Vector{AminoAcid}
+    base::Vector{Int}
+    fresh::Vector{Int}
 end
 
 """
     $(TYPEDSIGNATURES)
 
-Random feasible assignment of `m` codons to the indices `1:n`: uniform random draw followed
-by [`repair_assignment!`](@ref). Count distributions therefore vary between samples
+Search space for extending `ref_gc` by the amino acids `aas`. Amino acids already present in
+`ref_gc` are not new. `AA_Term` is always required: if `ref_gc` has no stop codon, it is
+added as a new label.
+"""
+function AssignmentSpace(ref_gc::GeneticCode, aas::Vector{AminoAcid})
+    ref = collect(ref_gc.label_order.array)
+    existing = unique(ref)
+    new = setdiff(unique([AA_Term; aas]), existing) # keeps the order of `aas`
+    labels = [existing; new]
+    base = Int[findfirst(==(aa), labels) for aa in ref]
+    return AssignmentSpace(labels, base, collect(length(existing)+1:length(labels)))
+end
+
+"""
+    $(TYPEDSIGNATURES)
+
+Assignment space of the empty reference code: `m` codons, labels `1:n`, label 1 is
+`AA_Term` (gene == label index).
+"""
+AssignmentSpace(n::Int, m::Int) =
+    AssignmentSpace(fill(AA_Term, n), ones(Int, m), collect(2:n))
+
+nlabels(s::AssignmentSpace) = length(s.labels)
+ngenes(s::AssignmentSpace) = length(s.fresh) + 1
+ncodons(s::AssignmentSpace) = length(s.base)
+
+"Label index of codon `c` carrying gene `g`."
+@inline genelabel(s::AssignmentSpace, c::Integer, g::Integer) =
+    g == 1 ? s.base[c] : s.fresh[g-1]
+
+"""
+    $(TYPEDSIGNATURES)
+
+Label indices (into `s.labels`) for the gene vector `genes`.
+"""
+decode_labels(s::AssignmentSpace, genes::AbstractVector{<:Integer}) =
+    Int[genelabel(s, c, g) for (c, g) in zip(eachindex(s.base), genes)]
+
+function label_counts(s::AssignmentSpace, genes::AbstractVector{<:Integer})
+    counts = zeros(Int, nlabels(s))
+    @inbounds for (c, g) in zip(eachindex(s.base), genes)
+        counts[genelabel(s, c, g)] += 1
+    end
+    return counts
+end
+
+"`true` if every label of `s` occurs at least once in `genes`."
+isfeasible(s::AssignmentSpace, genes::AbstractVector{<:Integer}) =
+    all(>(0), label_counts(s, genes))
+
+"""
+    $(TYPEDSIGNATURES)
+
+Repair a gene vector in place so that every label of `s` occurs at least once.
+
+1. A missing existing label `L` is restored by resetting one codon with `base[c] == L` to
+   gene 1 (preferring codons whose current label occurs more than once).
+2. A missing new label is placed on a codon whose current label occurs more than once
+   (chosen uniformly at random among all such codons, using `rng`). Such a donor always
+   exists as long as `length(genes) ≥ nlabels(s)`.
+
+For the empty reference code this is identical to the original repair of plain label
+indices. Returns `genes`.
+"""
+function repair_assignment!(
+    genes::AbstractVector{<:Integer}, s::AssignmentSpace,
+    rng::AbstractRNG=Random.default_rng()
+)
+    n = nlabels(s)
+    length(genes) ≥ n || throw(ArgumentError("cannot place $n labels on $(length(genes)) codons"))
+    cs = eachindex(s.base)
+    counts = label_counts(s, genes)
+    setgene!(c, g) = (counts[genelabel(s, c, genes[c])] -= 1;
+                      genes[c] = g; counts[genelabel(s, c, g)] += 1)
+    # 1. existing labels: only their own codons can bring them back.
+    for L in 1:n
+        (counts[L] > 0 || L in s.fresh) && continue
+        own = [c for c in cs if s.base[c] == L]
+        donors = filter(c -> counts[genelabel(s, c, genes[c])] > 1, own)
+        setgene!(rand(rng, isempty(donors) ? own : donors), 1)
+    end
+    # 2. new labels: any codon whose label occurs more than once can donate.
+    for (j, L) in enumerate(s.fresh)
+        counts[L] > 0 && continue
+        donors = [c for c in cs if counts[genelabel(s, c, genes[c])] > 1]
+        setgene!(rand(rng, donors), j + 1)
+    end
+    return genes
+end
+
+"""
+    $(TYPEDSIGNATURES)
+
+Repair plain label indices `1:n` (empty reference code), see
+[`repair_assignment!`](@ref).
+"""
+repair_assignment!(idx::AbstractVector{<:Integer}, n::Int, rng::AbstractRNG=Random.default_rng()) =
+    repair_assignment!(idx, AssignmentSpace(n, length(idx)), rng)
+
+"""
+    $(TYPEDSIGNATURES)
+
+Random feasible gene vector: uniform random draw followed by
+[`repair_assignment!`](@ref). Count distributions therefore vary between samples
 (unlike a shuffled round-robin assignment).
 """
-random_feasible_assignment(n::Int, m::Int) = repair_assignment!(rand(1:n, m), n)
+random_feasible_assignment(s::AssignmentSpace) =
+    repair_assignment!(rand(1:ngenes(s), ncodons(s)), s)
+random_feasible_assignment(n::Int, m::Int) = random_feasible_assignment(AssignmentSpace(n, m))
 
 """
 Random-reset mutation for categorical integer encodings: each gene is replaced by a
-uniformly drawn label from `1:n` with probability `p`. Unlike polynomial mutation, the new
-label does not depend on the numeric distance between label indices, which carries no
-meaning for amino acids. Each mutated individual is repaired afterwards (Lamarckian
-repair), so the population stays feasible.
+uniformly drawn gene from `1:ngenes(space)` with probability `p`. Unlike polynomial
+mutation, the new gene does not depend on the numeric distance between gene values, which
+carries no meaning for amino acids. Each mutated individual is repaired afterwards
+(Lamarckian repair), so the population stays feasible.
 """
 struct CategoricalMutation
     p::Float64
-    n::Int
+    space::AssignmentSpace
 end
 
 function Metaheuristics.mutation!(Q::AbstractMatrix{<:Integer}, m::CategoricalMutation)
+    k = ngenes(m.space)
     @inbounds for i in axes(Q, 1)
         for j in axes(Q, 2)
-            rand() < m.p && (Q[i, j] = rand(1:m.n))
+            rand() < m.p && (Q[i, j] = rand(1:k))
         end
-        repair_assignment!(view(Q, i, :), m.n)
+        repair_assignment!(view(Q, i, :), m.space)
     end
     return Q
 end
@@ -238,26 +356,31 @@ end
     $(TYPEDSIGNATURES)
 
 Low-level optimizer that uses the Metaheuristics.jl framework to minimize partition
-conductance over genetic codes encoding exactly the amino acids in `aas`.
+conductance over genetic codes encoding exactly the amino acids in `aas` (plus those of
+`ref_gc`).
 
 # Encoding
-- `GA`: integer encoding (one label index per codon) with categorical operators:
+Each codon carries a gene (see [`AssignmentSpace`](@ref)): gene 1 keeps the codon's
+amino acid from `ref_gc`, gene `1+j` overwrites it with the `j`-th new amino acid. For the
+empty reference code the gene is the label index.
+- `GA`: integer encoding (one gene per codon) with categorical operators:
   `UniformCrossover` and random-reset [`CategoricalMutation`](@ref). Offspring are
   repaired after mutation, so every individual in the population is feasible.
-- `ECA`, `DE`, `PSO`, …: continuous box `[1, n+1)` per codon, floored to label indices.
-  Every index has a cell of width 1. Decoded codes are repaired before evaluation
+- `ECA`, `DE`, `PSO`, …: continuous box `[1, k+1)` per codon (`k` genes), floored to
+  genes. Every gene has a cell of width 1. Decoded codes are repaired before evaluation
   (Baldwinian repair: the stored vector is not changed).
 
 In both cases the initial population consists of random feasible assignments, and every
-evaluated code contains each amino acid in `aas` (plus `AA_Term`) at least once. No
-penalty or constraint handling is needed.
+evaluated code contains each amino acid in `aas` and in `ref_gc` (plus `AA_Term`) at least
+once. No penalty or constraint handling is needed.
 
 # Arguments
 - `aas::Vector{AminoAcid}`: Amino acids that must each be assigned to at least one codon.
-  `AA_Term` is always added (at index 1), so every code has at least one stop codon.
+  `AA_Term` is always added, so every code has at least one stop codon.
 
 # Keyword Arguments
-- `ref_gc`: Reference genetic code defining alphabet and tuple length. Defaults to
+- `ref_gc`: Reference genetic code defining alphabet, tuple length and the existing codon
+  assignment, which may only be overwritten by new amino acids. Defaults to
   `EmptyGeneticCode()`.
 - `iterations::Int=10000`: Number of generations (not evaluations); the GA evaluates
   `population` codes per generation.
@@ -281,7 +404,8 @@ penalty or constraint handling is needed.
 
 # Returns
 A tuple `(result, opt_gc)` where `result` is the raw `Metaheuristics.OptimizationResult`
-and `opt_gc` is the optimized `GeneticCode`.
+and `opt_gc` is the optimized `GeneticCode`. If `aas` contains no new amino acid, returns
+`(nothing, ref_gc)`.
 """
 function optimizeMetaheuristics(
     aas::Vector{AminoAcid};
@@ -300,25 +424,31 @@ function optimizeMetaheuristics(
 )
     use_threads = something(parallel,
         Threads.nthreads() > 1 && isnothing(fast_fitness_mode(fitness)))
-    # AA_Term at index 1 enables (and enforces) stop codons; `unique` avoids a doubled
-    # sampling weight if the caller already included it. A new name is used instead of
-    # reassigning `aas`, which would box the captured variable in the closures below.
-    labels = unique([AA_Term; aas])
+    # Labels: amino acids of `ref_gc` (kept unless overwritten by a new one) plus the new
+    # ones from `aas`; AA_Term is always included (it enforces stop codons). For the empty
+    # code, labels == unique([AA_Term; aas]) and genes == label indices.
+    # A new name is used instead of reassigning `aas`, which would box the captured
+    # variable in the closures below.
+    space = AssignmentSpace(ref_gc, aas)
+    labels = space.labels
     ref_l = BioCodes.tuple_length(ref_gc)
     ref_Σ = BioCodes.alphabet(ref_gc)
     n = length(labels)
+    k = ngenes(space)
     m = length(ref_gc)
     m ≥ n || throw(ArgumentError("$n amino acids (incl. stop) do not fit on $m codons"))
+    isempty(space.fresh) && return nothing, ref_gc # nothing new to place
     pmg = PointMutationGraph(ref_gc; weights)
     is_ga = algorithm == Metaheuristics.GA
 
     # Decision vector → feasible label indices. Integer vectors (GA) pass through floor
-    # unchanged; continuous vectors map each cell [k, k+1) to label k.
+    # unchanged; continuous vectors map each cell [g, g+1) to gene g.
     # The repair RNG is seeded from the vector itself, so decoding is a pure function: the
     # same x always gives the same code (needed to rebuild the scored best code at the end).
     function decode(x::AbstractVector)
-        idx = clamp.(floor.(Int, x), 1, n)
-        return repair_assignment!(idx, n, Xoshiro(hash(idx)))
+        genes = clamp.(floor.(Int, x), 1, k)
+        repair_assignment!(genes, space, Xoshiro(hash(genes)))
+        return decode_labels(space, genes)
     end
     make_gc(idx::AbstractVector{Int}) = BioCodes.GeneticCode(ref_l, ref_Σ, labels[idx])
     evaluate = label_evaluator(pmg, labels, aa_diff_matrix, fitness)
@@ -344,9 +474,9 @@ function optimizeMetaheuristics(
     end
 
     bounds = if is_ga
-        boxconstraints(lb=ones(Int, m), ub=fill(n, m))
+        boxconstraints(lb=ones(Int, m), ub=fill(k, m))
     else
-        boxconstraints(lb=ones(m), ub=fill(prevfloat(n + 1.0), m))
+        boxconstraints(lb=ones(m), ub=fill(prevfloat(k + 1.0), m))
     end
 
     information = Information()
@@ -358,7 +488,7 @@ function optimizeMetaheuristics(
         GA(;
             N=population,
             crossover=UniformCrossover(p=p_crossover),
-            mutation=CategoricalMutation(something(p_mutation, 1 / m), n),
+            mutation=CategoricalMutation(something(p_mutation, 1 / m), space),
             environmental_selection=GenerationalReplacement(),
             information,
             options,
@@ -370,9 +500,9 @@ function optimizeMetaheuristics(
 
     # Feasible initial population (replaces the default RandomInBounds sampling).
     X0 = if is_ga
-        reduce(vcat, (random_feasible_assignment(n, m)' for _ in 1:population))
+        reduce(vcat, (random_feasible_assignment(space)' for _ in 1:population))
     else
-        reduce(vcat, ((random_feasible_assignment(n, m) .+ 0.999 .* rand(m))' for _ in 1:population))
+        reduce(vcat, ((random_feasible_assignment(space) .+ 0.999 .* rand(m))' for _ in 1:population))
     end
     set_user_solutions!(alg, X0, f(X0)) # batch method → threaded when `use_threads`
 
@@ -401,9 +531,11 @@ Find a genetic code that minimizes the partition conductance using simulated ann
 (via Optim.jl). Unlike `optimizeMetaheuristics`, the search operates directly on discrete
 codon-to-amino-acid index assignments, avoiding a continuous relaxation.
 
-Each SA step either reassigns a randomly chosen codon to a new amino acid, or — if that
-would remove an amino acid entirely — swaps two codons to preserve feasibility. Every
-amino acid in `aas` is therefore guaranteed to appear at least once throughout the search.
+Each SA step either reassigns a randomly chosen codon (to a new amino acid or back to its
+amino acid in `ref_gc`), or — if that would remove an amino acid entirely — swaps two
+codons to preserve feasibility. Every amino acid in `aas` and in `ref_gc` is therefore
+guaranteed to appear at least once throughout the search; existing amino acids are only
+overwritten by new ones.
 
 Note: Does not work with Int64 as Optimizer.jl only supports Float.
 
@@ -411,8 +543,8 @@ Note: Does not work with Int64 as Optimizer.jl only supports Float.
 - `aas::Vector{AminoAcid}`: Amino acids that must each be assigned to at least one codon.
 
 # Keyword Arguments
-- `ref_gc`: Reference genetic code defining alphabet and tuple length. Defaults to
-  `EmptyGeneticCode()`.
+- `ref_gc`: Reference genetic code defining alphabet, tuple length and the existing codon
+  assignment. Defaults to `EmptyGeneticCode()`.
 - `iterations::Int=10000`: Maximum number of SA steps.
 - `weights::Weights=OneWeights(EmptyGeneticCode())`: Edge weights for the point-mutation
   graph.
@@ -436,39 +568,49 @@ function optimizeSA(
     fitness::Function=Conductance.partition_conductance,
     kwargs...
 )
-    # AA_Term at index 1 enables stop codons; see optimizeMetaheuristics. New name avoids
-    # boxing a reassigned captured variable in the closures below.
-    labels = unique([AA_Term; aas])
+    # Labels and gene encoding as in optimizeMetaheuristics: gene 1 keeps the codon's label
+    # from `ref_gc`, gene 1+j places the j-th new amino acid. For the empty code
+    # genes == label indices. New names avoid boxing captured variables in the closures.
+    space = AssignmentSpace(ref_gc, aas)
+    labels = space.labels
 
     ref_l = BioCodes.tuple_length(ref_gc)
     ref_Σ = BioCodes.alphabet(ref_gc)
     n = length(labels)
+    k = ngenes(space)
     m = length(ref_gc)
+    m ≥ n || throw(ArgumentError("$n amino acids (incl. stop) do not fit on $m codons"))
     pmg = PointMutationGraph(ref_gc; weights)
+    genes(x) = round.(Int, x)
 
-    # Round-robin initial assignment guarantees every amino acid appears at least once.
+    # Round-robin initial genes, repaired so that every label appears at least once (for
+    # the empty code the round-robin assignment is already feasible).
     # Float64 state is required: Optim infers the objective-value type T from eltype(x0),
     # so Vector{Int} would cause InexactError when storing Float64 conductance into T=Int64.
-    x0 = Float64[mod1(i, n) for i in 1:m]
+    x0 = Float64.(repair_assignment!([mod1(i, k) for i in 1:m], space))
 
     evaluate = label_evaluator(pmg, labels, aa_diff_matrix, fitness)
-    f(x::Vector{Float64}) = evaluate(round.(Int, x))
+    f(x::Vector{Float64}) = evaluate(decode_labels(space, genes(x)))
 
     # Neighbor: reassign a random codon; fall back to a swap if the reassignment would
-    # remove the last occurrence of an amino acid (which would break feasibility).
+    # remove the last occurrence of a label (which would break feasibility). With a
+    # non-empty reference code a swap can also be infeasible (gene 1 means a different
+    # label on each codon); then the proposal equals the current state.
     function neighbor!(x_current::Vector{Float64}, x_proposal::Vector{Float64})
         copyto!(x_proposal, x_current) # Copy current to proposal.
         i = rand(1:m) # Select a codon.
-        old_aa = round(Int, x_proposal[i]) # old amino acid of this codon
-        new_aa = rand(1:n) # new amino acid
-        if new_aa != old_aa && count(j -> round(Int, j) == old_aa, x_proposal) ≤ 1
-            # old_aa is the last amino acid or even gone. No replacement.
-            # Just swap two amino acids:
+        old_g = round(Int, x_proposal[i]) # old gene of this codon
+        new_g = rand(1:k) # new gene
+        old_label = genelabel(space, i, old_g)
+        if new_g != old_g && label_counts(space, genes(x_proposal))[old_label] ≤ 1
+            # old label is the last one or even gone. No replacement.
+            # Just swap two genes:
             j = rand(1:m)
             x_proposal[i], x_proposal[j] = x_proposal[j], x_proposal[i]
+            isfeasible(space, genes(x_proposal)) || copyto!(x_proposal, x_current)
         else
-            # Reassign an amino acid to codon:
-            x_proposal[i] = Float64(new_aa)
+            # Reassign the codon:
+            x_proposal[i] = Float64(new_g)
         end
     end
 
@@ -478,7 +620,7 @@ function optimizeSA(
         Optim.Options(; iterations)
     )
 
-    opt_x = round.(Int, Optim.minimizer(result))
+    opt_x = decode_labels(space, genes(Optim.minimizer(result)))
     opt_gc = BioCodes.GeneticCode(ref_l, ref_Σ, labels[opt_x])
     print(result)
     return result, opt_gc

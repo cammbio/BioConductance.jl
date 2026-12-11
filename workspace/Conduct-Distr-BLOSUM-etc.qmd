@@ -40,24 +40,16 @@ n_permutations = 100_000
 ef = MutationGraphs.mult # edge function combining mutation weight and amino acid difference
 show_better = true
 
-weights=normalized_weights
-# weights=OneWeights(sgc)
+# weights=normalized_weights
+weights=OneWeights(sgc)
 aa_diff_matrix = AminoAcids.BLOSUM62
 # aa_diff_matrix = AminoAcids.ZERO
 ```
 
 # Conductance of permuted codes
 
-We compare the SGC with randomly permuted codes. A permutation keeps the codon blocks of the SGC
-(and the stop codons) fixed but reassigns the 20 amino acids to the blocks at random.
-Hence the partition of the codons is the same for all codes; only the amino acid differences
-between neighbouring blocks change. The edges of the point mutation graph are reweighted by the
-BLOSUM62 based amino acid differences.
+We compare the SGC with randomly permuted codes. A permutation keeps the codon blocks of the SGC (and the stop codons) fixed but reassigns the 20 amino acids to the blocks at random. Hence the partition of the codons is the same for all codes; only the amino acid differences between neighbouring blocks change. The edges of the point mutation graph are reweighted by the BLOSUM62 based amino acid differences.
 
-Note: the result depends strongly on the edge function `ef`. With `div` (default) large
-amino acid differences *decrease* the weight of an edge, with `mult` they *increase* it.
-A first test with 1000 permutations: with `div` the SGC is worse than 99.4 % of the permuted
-codes, with `mult` it is better than 99.9 %.
 
 # BLOSUM62
 
@@ -104,8 +96,10 @@ amino_acid_diff = AminoAcids.ZERO
 
 {{< include _Conduct-Distr-BLOSUM-etc-sub.qmd >}}
 
-# Best known code yet (BLOSUM62, mult-method)
+# Best known code yet (BLOSUM62)
 
+The following code is the best which was found by the optimizer yet. It uses normalized weights and the BLOSUM distance.
+ 
 ```{julia}
 using Serialization
 opt_gc = deserialize("../hurz.jser")

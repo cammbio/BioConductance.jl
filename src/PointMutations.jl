@@ -60,6 +60,11 @@ struct Weights
     label::String
 end
 
+function Base.show(io::IO, w::Weights)
+    println(io, w.label)
+    show(io, MIME"text/plain"(), w.weights)
+end
+
 function issymmetric(w::Weights)
     _, _, d = size(w.weights.array)
     for p ∈ 1:d # check every position slice, not just the last one
@@ -74,7 +79,7 @@ function OneWeights(gc::GeneticCode)
     Σ = alphabet(gc)
     l = tuple_length(gc)
     w = [c1 == c2 ? 0 : 1 for c1 in Σ, c2 in Σ, k in 1:l]
-    Weights(NamedArray(w, (Σ, Σ, 1:l)), "ones")
+    Weights(NamedArray(w, (Σ, Σ, 1:l), ("from", "to", "position")), "1 for point mutations, 0 else")
 end
 
 
@@ -99,7 +104,7 @@ normalized_weights = Weights(
         ([RNA_A, RNA_C, RNA_G, RNA_U], [RNA_A, RNA_C, RNA_G, RNA_U], [1, 2, 3]),
         ("from", "to", "position")
     ),
-    "normalized"
+    "Wobble (normalized to sum up to 36)"
 )
 
 """
@@ -123,7 +128,7 @@ opt_evolalg_weights = Weights(
         ([RNA_A, RNA_C, RNA_G, RNA_U], [RNA_A, RNA_C, RNA_G, RNA_U], [1, 2, 3]),
         ("from", "to", "position")
     ),
-    "optimized"
+    "Wobble (optimized and normalized to sum up to 36)"
 )
 
 const transivers = begin
@@ -140,7 +145,7 @@ const transivers = begin
             ([RNA_U, RNA_C, RNA_A, RNA_G], [RNA_U, RNA_C, RNA_A, RNA_G], [1, 2, 3]),
             ("from", "to", "position")
         ),
-        "Transitions and transversions"
+        "Transitions and transversions (work in progress)"
     )
 end
 
@@ -172,7 +177,7 @@ alphamissense_weights = Weights(
         ([RNA_U, RNA_C, RNA_A, RNA_G], [RNA_U, RNA_C, RNA_A, RNA_G], [1, 2, 3]),
         ("from", "to", "position")
     ),
-    "alphamissense"
+    "Alpha-missense (work in progress)"
 )
 
 alphamissense_weights_o1 = Weights(

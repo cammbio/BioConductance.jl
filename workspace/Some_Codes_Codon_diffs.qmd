@@ -25,7 +25,7 @@ aa_diff_matrix = AminoAcids.ZERO
 aas = [stripped_alphabet(AminoAcid)...]
 
 iterations = 400
-population = 250
+population = 5000
 algorithm = Metaheuristics.GA
 
 opt_gc = BioConductance.Optimizer.optimize(aas; weights, aa_diff_matrix, iterations, population, algorithm, verbose=false)
