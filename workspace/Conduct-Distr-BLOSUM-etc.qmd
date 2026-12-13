@@ -9,7 +9,7 @@ execute:
 #| output: false
 using BioConductance, BioConductance.GeneticCodes, BioConductance.Analysis
 using BioConductance.AminoAcids, BioConductance.PointMutations
-using BioConductance.MutationGraphs, BioConductance.Conductance, BioConductance.Gcvis
+using BioConductance.MutationGraphs, BioConductance.Conductance, BioConductance.Visualization
 using BioSequences, Plots
 using Random, Statistics
 

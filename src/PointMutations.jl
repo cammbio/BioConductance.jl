@@ -94,7 +94,7 @@ A `NamedArray` of normalized mutation weights between RNA bases at each codon po
 - Used for weighted mutation graph construction and mutation analyses.
 - The array is indexed by the RNA bases (`RNA_A`, `RNA_C`, `RNA_G`, `RNA_U`) and codon positions (1, 2, 3).
 """
-normalized_weights = Weights(
+wobble_weights = Weights(
     NamedArray(
         [
             0 0.6 0.6 0.6; 0.6 0 0.6 0.6; 0.6 0.6 0 0.6; 0.6 0.6 0.6 0;;;

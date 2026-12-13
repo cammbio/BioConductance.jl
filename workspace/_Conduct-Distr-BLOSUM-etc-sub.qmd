@@ -16,15 +16,15 @@ histogram(Φ_perm;
     xlabel="conductance Φ", ylabel="number of codes",
     title="Conductance of $(n_permutations) permuted codes (BLOSUM62)")
 #xlims=(0, 1))
-vline!([Φ_sgc]; label="SGC (Φ=$(Gcvis.format(Φ_sgc; digits=4)))", lw=3, color=:red)
+vline!([Φ_sgc]; label="SGC (Φ=$(format(Φ_sgc; digits=4)))", lw=3, color=:red)
 ```
 
 ```{julia}
 if show_better
     better = count(≤(Φ_sgc), Φ_perm)
-    println("Conductance SGC:            ", Gcvis.format(Φ_sgc; digits=4))
-    println("Mean conductance permuted:  ", Gcvis.format(mean(Φ_perm); digits=4),
-        " ± ", Gcvis.format(std(Φ_perm); digits=4))
+    println("Conductance SGC:            ", format(Φ_sgc; digits=4))
+    println("Mean conductance permuted:  ", format(mean(Φ_perm); digits=4),
+        " ± ", format(std(Φ_perm); digits=4))
     println("Permuted codes with Φ ≤ Φ_SGC: $(better) of $(n_permutations)")
 
     if better > 0

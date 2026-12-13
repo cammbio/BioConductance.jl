@@ -7,7 +7,7 @@ using BioConductance,
     BioConductance.MutationGraphs,
     BioConductance.Conductance,
     BioConductance.GeneticAlgorithms,
-    BioConductance.Gcvis
+    BioConductance.Visualization
 
 # DocMeta.setdocmeta!(BioConductance, :DocTestSetup, :(using BioConductance); recursive=true)
 
@@ -23,17 +23,18 @@ makedocs(
         BioConductance.Conductance,
         BioConductance.GeneticAlgorithms,
         BioConductance.Optimizer,
-        BioConductance.Gcvis
+        BioConductance.Visualization
     ],
     # Pretty URLs (aminoacids/ instead of aminoacids.html) only work when served
     # by a web server; disable them for local builds opened via file://.
     format=Documenter.HTML(prettyurls=get(ENV, "CI", nothing) == "true"),
     pages=[
         "Overview" => "index.md",
+        "BioConductance" => "BioConductance.md",
         "BioConductance.AminoAcids" => "aminoacids.md",
         "BioConductance.GeneticCodes" => "genetic_codes.md",
         "BioConductance.Conductance" => "conductance.md",
-        "BioConductance.Gcvis" => "gcvis.md",
+        "BioConductance.Visualization" => "gcvis.md",
         "BioConductance.GeneticAlgorithms" => "genetic_algorithm.md",
         "BioConductance.Optimizer" => "optimizer.md",
         "BioConductance.PointMutations" => "pointMutation.md",

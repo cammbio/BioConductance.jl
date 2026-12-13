@@ -16,7 +16,7 @@ using BioConductance,
     BioConductance.GeneticCodes,
     BioConductance.AminoAcids,
     BioConductance.PointMutations,
-    BioConductance.Gcvis
+    BioConductance.Visualization
 
 using SimpleWeightedGraphs
 using Graphs
@@ -79,9 +79,9 @@ end
 
 # Returns a two-column table (keys | values) of `d`, sorted by key.
 # The result is a `Markdown.MD` object, which Quarto renders as a table.
-# Real values are formatted with `Gcvis.format` using `digits` decimal digits.
+# Real values are formatted with `format` using `digits` decimal digits.
 function print_table(d::AbstractDict; header=("Key", "Value"), digits=3)
-    fmt(x) = x isa Real ? Gcvis.format(x; digits) : string(x)
+    fmt(x) = x isa Real ? format(x; digits) : string(x)
     rows = [[string(k), fmt(v)] for (k, v) in sort!(collect(d), by=first)]
     Markdown.MD(Markdown.Table([collect(header), rows...], [:l, :r]))
 end

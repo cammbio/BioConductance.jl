@@ -1,4 +1,4 @@
-# Gcvis Documentation
+# Optimizer Documentation
 
 In this module, you will find functions for optimizations.
 

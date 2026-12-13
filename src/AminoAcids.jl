@@ -1,5 +1,6 @@
 module AminoAcids
 
+using ..BioConductance
 using BioSequences
 using BioSymbols
 using BioAlignments
@@ -466,7 +467,9 @@ function amino_acid_difference(
     ],
     amino_acid_characteristic_values::NamedArray=aa_chemical_characteristics_standardized,
 )
-    if aa_1 == AA_Term || aa_2 == AA_Term
+    if aa_1 == aa_2
+        0.0
+    elseif aa_1 == AA_Term || aa_2 == AA_Term
         STOP_SIGNAL_DIST
     else
         ac = amino_acid_characteristic_values # short version
@@ -521,7 +524,7 @@ description(d::LabelDiff) = string(nameof(typeof(d)))
 
 function Base.show(io::IO, d::LabelDiff)
     println(io, description(d))
-    show(io, MIME"text/plain"(), matrix(d))
+    show(io, MIME"text/plain"(), format.(matrix(d); digits=2))
 end
 
 

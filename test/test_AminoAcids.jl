@@ -37,6 +37,10 @@ using Test, BioSequences, NamedArrays
         @test chem[AA_A, AA_R] == amino_acid_difference(AA_A, AA_R, ["polar", "hydropathy"],
             aa_chemical_characteristics)
         @test chem[AA_A, AA_A] == 0
+        @test chem[AA_Term, AA_Term] == 0
+        @test chem[AA_A, AA_Term] == AminoAcids.STOP_SIGNAL_DIST
+        @test chem[AA_Term, AA_A] == AminoAcids.STOP_SIGNAL_DIST
+        @test amino_acid_difference(AA_Term, AA_Term) == 0
         @test AminoAcids.description(chem) == "chemical: polar, hydropathy; standardized: false"
 
         @test AminoAcids.ZERO isa NamedDiffMatrix

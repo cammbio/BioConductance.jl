@@ -9,7 +9,7 @@ execute:
 This is the standard genetic code in UCAG order.
 
 ```{julia}
-using BioConductance, BioConductance.GeneticCodes, BioConductance.Gcvis
+using BioConductance, BioConductance.GeneticCodes, BioConductance.Visualization
 using Plots, BioSequences
 
 display(plot(GeneticCodes.sgc))

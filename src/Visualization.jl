@@ -1,6 +1,8 @@
-module Gcvis
+module Visualization
+
 export top_visualisations, comparison_scatter_plot, course_of_evolution_line_plot,
-    amino_acid_colors, amino_acid_color_dict, format
+    amino_acid_colors, amino_acid_color_dict
+
 using Plots
 import Plots.plot
 using SimpleWeightedGraphs
@@ -13,7 +15,7 @@ using BioSymbols, BioSequences, BioCodes
 using DataFrames
 using Statistics
 using DocStringExtensions
-using Printf
+using ..BioConductance    
 using ..AminoAcids
 using ..GeneticCodes
 using ..MutationGraphs
@@ -95,7 +97,7 @@ A dictionary mapping each standard amino acid and the stop codon to a distinct c
 
 # Contents
 - Keys: Amino acid objects from [`standard_amino_acids`](@ref)
-- Values: Corresponding colors from [`BioConductance.Gcvis.amino_acid_colors`](@ref)
+- Values: Corresponding colors from [`BioConductance.Visualization.amino_acid_colors`](@ref)
 
 # Returns
 - `Dict{AminoAcid, Color}`: A dictionary assigning a unique color to each amino acid and the stop codon.
@@ -105,7 +107,7 @@ A dictionary mapping each standard amino acid and the stop codon to a distinct c
 - The mapping order corresponds to the order in [`standard_amino_acids`](@ref).
 
 # See also
-[`standard_amino_acids`](@ref), [`BioConductance.Gcvis.amino_acid_colors`](@ref)
+[`standard_amino_acids`](@ref), [`BioConductance.Visualization.amino_acid_colors`](@ref)
 """
 amino_acid_color_dict = Dict(standard_amino_acids .=> amino_acid_colors)
 
@@ -320,28 +322,4 @@ function course_of_evolution_line_plot(
     plot!(x_data, y_mean, label="Mean", lw=2, linestyle=:dash)
 end
 
-"""
-    $(TYPEDSIGNATURES)
-
-Format `x` as a string. Integer-like values (e.g. `3.0`) are shown without
-decimal digits; otherwise `x` is rounded to at most `n` decimal digits and
-trailing zeros are removed. Scientific notation is never used.
-
-# Examples
-```julia
-format(3.0)        # "3"
-format(3.14159)    # "3.14"
-format(2.999)      # "3"
-format(1e-5, 6)    # "0.00001"
-```
-"""
-function format(x::R; digits::Integer=2) where {R<:Real}
-    digits >= 0 || throw(ArgumentError("digits must be non-negative"))
-    s = @sprintf("%.*f", digits, x)
-    if occursin('.', s)
-        s = rstrip(rstrip(s, '0'), '.')   # "3.140" -> "3.14", "3.00" -> "3"
-    end
-    return s == "-0" ? "0" : String(s)
-end
-
-end # module Gcvis
+end # module
