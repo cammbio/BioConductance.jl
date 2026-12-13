@@ -5,7 +5,7 @@ export summary
 using ..GeneticCodes, ..Conductance, ..AminoAcids, 
     ..PointMutations, ..MutationGraphs, ..Optimizer
 
-function summary(gc::GeneticCode, weights::Weights, aa_diff_matrix::AminoacidDiffMatrix;
+function summary(gc::GeneticCode, weights::Weights, aa_diff_matrix::LabelDiff;
     optimize=false)
     isos = weights.label == "ones" ? isomorph_sgc_accordance(gc) : []
 
@@ -17,7 +17,7 @@ function summary(gc::GeneticCode, weights::Weights, aa_diff_matrix::AminoacidDif
 
     println("Summary:")
     println(" Base weights: ", weights.label, "; ", directed)
-    println(" aa diff: ", join(aa_diff_matrix.chemical_characteristics, ", "), "; standardized: ?")
+    println(" aa diff: ", AminoAcids.description(aa_diff_matrix))
     println(" Set conductance Φ(gc) = ", round(Φ, digits=3), "; Set robustness (fitness) ρ(gc) = ", round(ρ, digits=3))
     println(" Distance to SGC       d(gc, SGC): ", sgc_accordance(gc))
     # println(" Degeneration to SGC deg(gc, SGC): ", degeneration_accordance(gc))

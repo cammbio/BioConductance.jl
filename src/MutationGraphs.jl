@@ -15,7 +15,7 @@ using ..GeneticCodes
 
 struct Settings
     weights::Weights
-    aa_diff_matrix::AminoAcids.AminoacidDiffMatrix
+    aa_diff_matrix::AminoAcids.LabelDiff
 end
 
 "Point mutation graphs whose partition into amino acids can be evaluated."
@@ -57,7 +57,7 @@ Constructs a `PointMutationGraph` for all tuples of the underling genetic code `
 with edges representing possible point mutations.
 
 # Keyword Arguments
-- `weights::Weights=opt_evolalg_weights`: The mutation weight table to use.
+- `weights::Weights=wobble_opt_weights`: The mutation weight table to use.
 
 # Returns
 - `PointMutationGraph`: The constructed point mutation graph containing the mutation graph and adjacency matrix.
@@ -68,7 +68,7 @@ with edges representing possible point mutations.
 """
 function PointMutationGraph(
     gc::GeneticCode;
-    weights::Weights=opt_evolalg_weights
+    weights::Weights=wobble_opt_weights
 )
     tuple_list = alltuples(gc)
     n = length(tuple_list)
@@ -119,7 +119,7 @@ $(TYPEDFIELDS)
 - Used for weighted mutation analysis and robustness calculations in genetic code studies.
 - It´s recommended to use the `DistPointMutationGraph` function to create instances of this struct.
 """
-struct DistPointMutationGraph{G<:AbstractSimpleWeightedGraph,H<:AbstractSimpleWeightedGraph} <: AbstractPointMutationGraph
+struct DistPointMutationGraph{G<:AbstractSimpleWeightedGraph,H<:AbstractSimpleWeightedGraph,D<:AminoAcids.LabelDiff} <: AbstractPointMutationGraph
     "The graph object representing mutations between codons."
     graph::G
     "The adjacency matrix of mutation weights."
@@ -129,7 +129,7 @@ struct DistPointMutationGraph{G<:AbstractSimpleWeightedGraph,H<:AbstractSimpleWe
     "The underlying (unweighted by amino acid differences) point mutation graph."
     point_mutation_graph::PointMutationGraph{H}
     "The matrix of amino acid differences used to weight mutation edges."
-    aa_diff_matrix::AminoacidDiffMatrix
+    aa_diff_matrix::D
 end
 
 """
@@ -170,7 +170,7 @@ The function `f` specifies the computation of the amino acid differences.
 
 # Arguments
 - `point_mutation_graph::PointMutationGraph`: The underlying point mutation graph.
-- `aa_diff_matrix::AminoAcids.AminoacidDiffMatrix`: Matrix of differences between amino acids.
+- `aa_diff_matrix::AminoAcids.LabelDiff`: Differences between amino acids.
 
 # Notes
 - Edge weights in the adjacency matrix are adjusted according to amino acid differences.
@@ -178,7 +178,7 @@ The function `f` specifies the computation of the amino acid differences.
 """
 function DistPointMutationGraph(
     point_mutation_graph::PointMutationGraph,
-    aa_diff_matrix::AminoAcids.AminoacidDiffMatrix;
+    aa_diff_matrix::AminoAcids.LabelDiff;
     ef=MutationGraphs.mult
 )
     label_order = point_mutation_graph.gc.label_order
@@ -196,7 +196,7 @@ The function `ef` specifies the computation of the amino acid differences.
 # Arguments
 - `label_order::NamedArray`: The (new) mapping from tuples to amino acids.
 - `point_mutation_graph::PointMutationGraph`: The underlying point mutation graph.
-- `aa_diff_matrix::AminoAcids.AminoacidDiffMatrix`: Matrix of differences between amino acids.
+- `aa_diff_matrix::AminoAcids.LabelDiff`: Differences between amino acids.
 
 # Notes
 - Edge weights in the adjacency matrix are adjusted according to amino acid differences.
@@ -205,7 +205,7 @@ The function `ef` specifies the computation of the amino acid differences.
 function OverwrittenDistPointMutationGraph(
     label_order::NamedVector,
     point_mutation_graph::PointMutationGraph{G},
-    aa_diff_matrix::AminoAcids.AminoacidDiffMatrix;
+    aa_diff_matrix::AminoAcids.LabelDiff;
     ef=MutationGraphs.mult
 ) where {G<:AbstractSimpleWeightedGraph}
     if length(label_order) ≠ length(point_mutation_graph.gc)
@@ -220,7 +220,7 @@ function OverwrittenDistPointMutationGraph(
     undirected = !Graphs.is_directed(g)
     for e in Graphs.edges(g)  # iterate actual edges only, avoids findall over full matrix
         i, j, w = src(e), dst(e), weight(e)
-        d = aa_diff_matrix.diff_matrix[label_order[i], label_order[j]]
+        d = aa_diff_matrix[label_order[i], label_order[j]]
         new_w = ef(w, d)
         raw[i, j] = new_w
         if undirected

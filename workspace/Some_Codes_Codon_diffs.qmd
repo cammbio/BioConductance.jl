@@ -20,7 +20,7 @@ This notebook shows some examples for conductance calculations when codon differ
 ```{julia}
 #| output: false
 # Settings:
-weights=opt_evolalg_weights
+weights=wobble_opt_weights
 aa_diff_matrix = AminoAcids.ZERO
 aas = [stripped_alphabet(AminoAcid)...]
 

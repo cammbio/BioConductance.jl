@@ -58,8 +58,8 @@ mutable struct GCEvolAlgorithm #<: Evolutionary.AbstractOptimizer
     gc::GeneticCode
     "Vector of new amino acids introduced during optimization."
     aa_new::Vector{AminoAcid}
-    "Matrix of amino acid differences used in optimization."
-    aa_diff_matrix::AminoAcids.AminoacidDiffMatrix
+    "Amino acid differences used in optimization."
+    aa_diff_matrix::AminoAcids.LabelDiff
     "Graph representing possible point mutations for codons."
     point_mutation_graph::MutationGraphs.PointMutationGraph
 end
@@ -114,7 +114,7 @@ Note: Should work for all `GeneticCodes`.
 - `iterations::Int`: Number of generations to run the algorithm (default: 100).
 - `chemical_characteristics::Vector{String}`: List of amino acid properties to use (default: ["polar", "hydropathy", "molecularvolume", "isoelectric"]).
 - `standardized_values::Bool`: Whether to use standardized property values (default: `true`).
-- `weights::Weights`: Table of weights for mutations (default: `opt_evolalg_weights`).
+- `weights::Weights`: Table of weights for mutations (default: `wobble_opt_weights`).
 
 # Returns
 - `GCEvolAlgorithm`: A configured evolutionary algorithm object ready for optimization.
@@ -141,8 +141,8 @@ function GCEvolAlgorithm(
     mutation::Function=rangeflip,
     obj_func::Function=gc_evol_alg_fitness_func,
     iterations::Int=100,
-    weights::Weights=opt_evolalg_weights,
-    aa_diff_matrix::AminoacidDiffMatrix
+    weights::Weights=wobble_opt_weights,
+    aa_diff_matrix::LabelDiff
 )
     point_mutation_graph = PointMutationGraph(start_gc; weights)
 
@@ -590,7 +590,7 @@ Evaluates the fitness of a population of genetic codes for use in the evolutiona
 # Arguments
 - `genetic_codes::Vector{GeneticCode}`: The population of genetic codes to evaluate.
 - `point_mutation_graph::PointMutationGraph`: The underlying mutation graph for codon point mutations.
-- `aa_diff_matrix::AminoAcids.AminoacidDiffMatrix`: Matrix of amino acid differences used to weight mutation edges.
+- `aa_diff_matrix::AminoAcids.LabelDiff`: Amino acid differences used to weight mutation edges.
 
 # Returns
 - `Vector{Float64}`: The computed fitness values for each genetic code in the population.
@@ -609,7 +609,7 @@ Evaluates the fitness of a population of genetic codes for use in the evolutiona
 function gc_evol_alg_fitness_func(
     genetic_codes::Vector{GeneticCode},
     pmg::PointMutationGraph,
-    aa_diff_matrix::AminoAcids.AminoacidDiffMatrix;
+    aa_diff_matrix::AminoAcids.LabelDiff;
 )
     fitness::Vector{Float64} = []
     for individual in genetic_codes
@@ -934,7 +934,7 @@ optimizing with an evolutionary algorithm, and (optionally) saving all intermedi
 - `iterations::Int`: Number of generations per evolutionary step (default: 100).
 - `chemical_characteristics::Vector{String}`: Amino acid properties to use (default: `["polar", "hydropathy", "molecularvolume", "isoelectric"]`).
 - `standardized_values::Bool`: Whether to use standardized property values (default: `true`).
-- `weights::Weights`: Table of weights for mutations (default: `opt_evolalg_weights`).
+- `weights::Weights`: Table of weights for mutations (default: `wobble_opt_weights`).
 - `maxiter_with_no_progress`: Maximum consecutive iterations without improvement before stopping (default: 50).
 
 # Returns
@@ -970,8 +970,8 @@ function full_genetic_code_evolution(
     mutation::Function=rangeflip,
     obj_func::Function=gc_evol_alg_fitness_func,
     iterations::Int=100,
-    weights::Weights=opt_evolalg_weights,
-    aa_diff_matrix::AminoacidDiffMatrix=AminoacidDiffMatrix([
+    weights::Weights=wobble_opt_weights,
+    aa_diff_matrix::LabelDiff=AminoacidDiffMatrix([
             "polar",
             "hydropathy",
             "molecularvolume",

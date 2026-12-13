@@ -40,7 +40,7 @@ n_permutations = 100_000
 ef = MutationGraphs.mult # edge function combining mutation weight and amino acid difference
 show_better = true
 
-# weights=normalized_weights
+# weights=wobble_weights
 weights=OneWeights(sgc)
 aa_diff_matrix = AminoAcids.BLOSUM62
 # aa_diff_matrix = AminoAcids.ZERO
@@ -103,7 +103,7 @@ The following code is the best which was found by the optimizer yet. It uses nor
 ```{julia}
 using Serialization
 opt_gc = deserialize("../hurz.jser")
-pm = PointMutationGraph(opt_gc, weights=normalized_weights)
+pm = PointMutationGraph(opt_gc, weights=wobble_weights)
 dm = DistPointMutationGraph(pm, aa_diff_matrix; ef)
 Φ = partition_conductance(dm)
 plot(GeneticCode(dm), title="Good code; Φ = $(format(Φ))")

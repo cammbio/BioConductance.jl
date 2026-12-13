@@ -13,7 +13,9 @@ export standard_amino_acids,
     aa_chemical_characteristics,
     aa_chemical_characteristics_standardized,
     trifonov_order,
+    LabelDiff,
     AminoacidDiffMatrix,
+    NamedDiffMatrix,
     random_aa_adding_order,
     amino_acid_difference
 
@@ -475,29 +477,81 @@ function amino_acid_difference(
 end
 
 """
+    LabelDiff
+
+Abstract supertype of all pairwise difference measures between labels
+(the 20 standard amino acids and the stop signal `AA_Term`).
+
+# Interface
+A subtype `T <: LabelDiff` must implement
+- [`matrix`](@ref)`(d::T)`: the pairwise differences as a matrix indexable by
+  `AminoAcid` pairs, e.g. a `NamedArray` with [`standard_amino_acids`](@ref) as names.
+
+It may override
+- `Base.getindex(d::T, a, b)`: the difference between labels `a` and `b`
+  (default: `matrix(d)[a, b]`),
+- [`description`](@ref)`(d::T)`: a short human-readable description
+  (default: the type name).
+
+# See also
+[`AminoacidDiffMatrix`](@ref), [`NamedDiffMatrix`](@ref)
+"""
+abstract type LabelDiff end
+
+"""
+    matrix(d::LabelDiff)
+
+Returns the pairwise label differences of `d` as a matrix indexable by `AminoAcid` pairs.
+"""
+function matrix end
+
+"""
+    $(TYPEDSIGNATURES)
+
+Difference between labels `a` and `b` (minuend and subtrahend).
+"""
+Base.getindex(d::LabelDiff, a, b) = matrix(d)[a, b]
+
+"""
+    $(TYPEDSIGNATURES)
+
+A short human-readable description of the difference measure `d`.
+"""
+description(d::LabelDiff) = string(nameof(typeof(d)))
+
+function Base.show(io::IO, d::LabelDiff)
+    println(io, description(d))
+    show(io, MIME"text/plain"(), matrix(d))
+end
+
+
+"""
     $(TYPEDEF)
 
-A structure representing a difference matrix for amino acids, based on selected chemical and physical characteristics.
+A difference matrix for amino acids, computed from selected chemical and physical characteristics.
 
 # Fields
 $(TYPEDFIELDS)
 
 # Notes
-- The `diff_matrix` typically stores the sum of absolute differences for each amino acid pair based on the selected characteristics.
-- The order of amino acids in `chemical_values` and `diff_matrix` should match [`standard_amino_acids`](@ref).
+- The order of amino acids in `diff_matrix` matches [`standard_amino_acids`](@ref).
 
 # See also
-[`amino_acid_difference`](@ref), [`aa_chemical_characteristics_standardized`](@ref)
+[`LabelDiff`](@ref), [`amino_acid_difference`](@ref), [`aa_chemical_characteristics_standardized`](@ref)
 """
-struct AminoacidDiffMatrix
+struct AminoacidDiffMatrix{M<:AbstractMatrix} <: LabelDiff
     "The names of the characteristics used to compute the differences (e.g., `\"polar\"`, `\"hydropathy\"`, etc.)."
     chemical_characteristics::Vector{String}
-    "The characteristic values for all amino acids, typically standardized (e.g., [`aa_chemical_characteristics_standardized`](@ref))."
-    chemical_values::NamedArray
+    "Whether standardized (z-score) characteristic values were used."
+    standardized::Bool
     "A matrix containing the pairwise differences between amino acids, computed using the specified characteristics."
-    diff_matrix::NamedArray
+    diff_matrix::M
 end
 
+matrix(d::AminoacidDiffMatrix) = d.diff_matrix
+
+description(d::AminoacidDiffMatrix) =
+    "chemical: " * join(d.chemical_characteristics, ", ") * "; standardized: $(d.standardized)"
 
 """
     $(TYPEDSIGNATURES)
@@ -509,16 +563,12 @@ Constructs an `AminoacidDiffMatrix` object containing the pairwise difference ma
 - `standardized_values::Bool`: If `true`, use standardized (z-score transformed) characteristic values; if `false`, use raw values (default: `true`).
 
 # Returns
-- `AminoacidDiffMatrix`: A struct containing the selected characteristics, the values matrix, and the resulting pairwise difference matrix.
+- `AminoacidDiffMatrix`: A struct containing the selected characteristics, the standardization flag, and the resulting pairwise difference matrix.
 
 # Example
 ```julia
 diff_matrix = AminoacidDiffMatrix(["polar", "hydropathy"], standardized_values=false)
 ```
-
-# Notes
-- The resulting `diff_matrix` field contains the sum of absolute differences for each amino acid pair with respect to the chosen characteristics.
-- Both raw and standardized property values are supported via the `standardized_values` flag.
 
 # See also
 [`AminoacidDiffMatrix`](@ref), [`amino_acid_difference`](@ref), [`aa_chemical_characteristics`](@ref), [`aa_chemical_characteristics_standardized`](@ref)
@@ -532,66 +582,71 @@ function AminoacidDiffMatrix(
     ];
     standardized_values::Bool=true,
 )
-    aa_diff_matrix = NamedArray(
-        zeros(Float64, 21, 21),
-        (standard_amino_acids, standard_amino_acids),
-        ("minuend", "subtrahend"),
-    )
+    amino_acid_characteristic_values = standardized_values ?
+        aa_chemical_characteristics_standardized : aa_chemical_characteristics
 
-    if standardized_values
-        amino_acid_characteristic_values = aa_chemical_characteristics_standardized
-    else
-        amino_acid_characteristic_values = aa_chemical_characteristics
-    end
-
-    for minuend in standard_amino_acids
-        for subtrahend in standard_amino_acids
-            aa_diff_matrix[minuend, subtrahend] = amino_acid_difference(
-                minuend,
-                subtrahend,
-                characteristics,
-                amino_acid_characteristic_values,
-            )
-        end
-    end
-
-    AminoacidDiffMatrix(characteristics, amino_acid_characteristic_values, aa_diff_matrix)
+    M = [
+        Float64(amino_acid_difference(minuend, subtrahend, characteristics,
+            amino_acid_characteristic_values))
+        for minuend in standard_amino_acids, subtrahend in standard_amino_acids
+    ]
+    AminoacidDiffMatrix(characteristics, standardized_values, label_named_matrix(M))
 end
 
 """
-Zero element (neutral element for addition) of AminoacidDiffMatrix:
+    $(TYPEDEF)
+
+A difference measure that is given directly as a named matrix, without further properties.
+
+# Fields
+$(TYPEDFIELDS)
+
+# Example
+```julia
+d = NamedDiffMatrix("my distances", M)  # M: 21×21 NamedArray over standard_amino_acids
+```
+
+# See also
+[`LabelDiff`](@ref), [`ZERO`](@ref), [`BLOSUM62`](@ref)
+"""
+struct NamedDiffMatrix{M<:AbstractMatrix} <: LabelDiff
+    "A short name describing the difference measure."
+    name::String
+    "A matrix containing the pairwise differences, indexable by `AminoAcid` pairs."
+    diff_matrix::M
+end
+
+matrix(d::NamedDiffMatrix) = d.diff_matrix
+
+description(d::NamedDiffMatrix) = d.name
+
+"Wraps a 21×21 matrix as a `NamedArray` over [`standard_amino_acids`](@ref)."
+label_named_matrix(M::AbstractMatrix) =
+    NamedArray(M, (standard_amino_acids, standard_amino_acids), ("minuend", "subtrahend"))
+
+"""
+Zero element (neutral element for addition) of [`LabelDiff`](@ref):
 all pairwise differences are 0.
 """
-const ZERO = AminoacidDiffMatrix(
-    [],
-    NamedArray([]),
-    NamedArray(
-        zeros(Float64, 21, 21),
-        (standard_amino_acids, standard_amino_acids),
-        ("minuend", "subtrahend")
-    )
-)
+const ZERO = NamedDiffMatrix("Zero label distance", label_named_matrix(zeros(Float64, 21, 21)))
 
-const BLOSUM62 = begin
+"""
+Differences derived from the BLOSUM62 substitution matrix:
+_d_(a, b) = (5 - BLOSUM62(a, b)) / 9 for a ≠ b, 0 for a = b and
+`STOP_SIGNAL_DIST` if exactly one of a, b is the stop signal.
+"""
+const BLOSUM62 = let
     function calc(aa1, aa2)
         if aa1 == aa2
-            0
-        elseif aa1 == AA_Term || aa2 == AA_Term            
+            0.0
+        elseif aa1 == AA_Term || aa2 == AA_Term
             STOP_SIGNAL_DIST
         else
-            (5 - BLOSUM62[aa1, aa2]) / 9
+            (5 - BioAlignments.BLOSUM62[aa1, aa2]) / 9
         end
     end
     M = [calc(aa1, aa2) for aa1 ∈ standard_amino_acids, aa2 ∈ standard_amino_acids]
-    AminoacidDiffMatrix(
-        [],
-        NamedArray([]),
-        NamedArray(
-            M,
-            (standard_amino_acids, standard_amino_acids),
-            ("minuend", "subtrahend")
-        )
-    )
+    NamedDiffMatrix("BLOSUM62 distance", label_named_matrix(M))
 end
 
 
@@ -645,7 +700,7 @@ Returns a random order for the addition of amino acids.
 Generates a list of 20 vectors, each containing a single standard amino acid (`AminoAcid`), arranged in a shuffled order. If a seed is provided, the shuffle is reproducible.
 
 # Arguments
-- `seed::Int = Nothing`: *(optional)* Seed for the random number generator. If specified, the output order will be reproducible.
+- `seed::Union{Int,Nothing} = nothing`: *(optional)* Seed for the random number generator. If specified, the output order will be reproducible.
 
 # Returns
 - `Vector{Vector{AminoAcid}}`: A vector of length 20, where each element is a single-element vector containing a standard amino acid in random order.
@@ -661,8 +716,8 @@ println(order)
 - The global random number generator state is reset after the function call to ensure that subsequent random operations are not affected by the seed used in this function.
 - standard_amino_acids is used as the source list for shuffling.
 """
-function random_aa_adding_order(; seed::Int=Nothing)
-    if seed !== Nothing
+function random_aa_adding_order(; seed::Union{Int,Nothing}=nothing)
+    if seed !== nothing
         Random.seed!(seed)
     end
     aa_list = copy(standard_amino_acids[1:20])

@@ -12,8 +12,8 @@ export is_point_mutation,
     distance_of_codons,
     distance_of_amino_acids,
     codons_of_amino_acid,
-    normalized_weights,
-    opt_evolalg_weights,
+    wobble_weights,
+    wobble_opt_weights,
     Weights,
     OneWeights,
     issymmetric
@@ -104,7 +104,7 @@ normalized_weights = Weights(
         ([RNA_A, RNA_C, RNA_G, RNA_U], [RNA_A, RNA_C, RNA_G, RNA_U], [1, 2, 3]),
         ("from", "to", "position")
     ),
-    "Wobble (normalized to sum up to 36)"
+    "Wobble effect (normalized to sum up to 36)"
 )
 
 """
@@ -118,7 +118,7 @@ A `NamedArray` containing optimized mutation weights between RNA bases for use i
 - Typically used as the weight table in genetic code evolution simulations.
 - The array is indexed by the RNA bases (`RNA_A`, `RNA_C`, `RNA_G`, `RNA_U`) and codon positions (1, 2, 3).
 """
-opt_evolalg_weights = Weights(
+wobble_opt_weights = Weights(
     NamedArray(
         [
             0 0.003 0.005 0.002; 0.003 0 0.003 0.006; 0.005 0.003 0 0.003; 0.002 0.006 0.003 0;;;
@@ -128,10 +128,28 @@ opt_evolalg_weights = Weights(
         ([RNA_A, RNA_C, RNA_G, RNA_U], [RNA_A, RNA_C, RNA_G, RNA_U], [1, 2, 3]),
         ("from", "to", "position")
     ),
-    "Wobble (optimized and normalized to sum up to 36)"
+    "Wobble effect (optimized and normalized to sum up to 36)"
 )
 
-const transivers = begin
+const transivers_weights = begin
+    A = [
+        0 3 1 1;
+        3 0 1 1;
+        1 1 0 3;
+        1 1 3 0
+    ]
+
+    Weights(
+        NamedArray(
+            cat(A, A, A; dims=3),
+            ([RNA_U, RNA_C, RNA_A, RNA_G], [RNA_U, RNA_C, RNA_A, RNA_G], [1, 2, 3]),
+            ("from", "to", "position")
+        ),
+        "Transitions and transversions (work in progress)"
+    )
+end
+
+const transivers_wobble_weights = begin
     A = [
         0 3 1 1;
         3 0 1 1;
@@ -145,7 +163,7 @@ const transivers = begin
             ([RNA_U, RNA_C, RNA_A, RNA_G], [RNA_U, RNA_C, RNA_A, RNA_G], [1, 2, 3]),
             ("from", "to", "position")
         ),
-        "Transitions and transversions (work in progress)"
+        "Transitions and transversions with wobble effect (work in progress)"
     )
 end
 
@@ -260,7 +278,7 @@ Calculates the total mutation distance between two codons, summing the weights o
 # Keyword Arguments
 - `codon_1::S`: The first codon, any `S<:LongSequence{<:NucleicAcidAlphabet}` (e.g. `LongRNA{4}` or `LongDNA{4}`).
 - `codon_2::S`: The second codon, of the same type as `codon_1`.
-- `weights::Weights = opt_evolalg_weights`: The weight table to use for mutation costs.
+- `weights::Weights = wobble_opt_weights`: The weight table to use for mutation costs.
 
 # Returns
 - `Float64`: The total weighted distance between the two codons.
@@ -271,7 +289,7 @@ Calculates the total mutation distance between two codons, summing the weights o
 function distance_of_codons(;
     codon_1::S,
     codon_2::S,
-    weights::Weights=opt_evolalg_weights,
+    weights::Weights=wobble_opt_weights,
 ) where {S<:LongSequence{<:NucleicAcidAlphabet}}
 
     #TODO Exception handling falls Codons verschieden lang
@@ -293,7 +311,7 @@ Computes the distance between two amino acids as the minimum (or other aggregate
 # Keyword Arguments
 - `aa_1::AminoAcid`: The first amino acid.
 - `aa_2::AminoAcid`: The second amino acid.
-- `weights::Weights = opt_evolalg_weights`: The weight table for point mutations.
+- `weights::Weights = wobble_opt_weights`: The weight table for point mutations.
 - `label_order::NamedArray = sgc.label_order`: The codon-to-amino acid mapping.
 - `dist_art`: Aggregation function for distances (default: `minimum`).
 - `diff_between_same_aa_0`: If `true`, returns 0 if `aa_1 == aa_2`.
@@ -308,7 +326,7 @@ Computes the distance between two amino acids as the minimum (or other aggregate
 function distance_of_amino_acids(;
     aa_1::AminoAcid,
     aa_2::AminoAcid,
-    weights::Weights=opt_evolalg_weights,
+    weights::Weights=wobble_opt_weights,
     label_order::NamedArray=sgc.label_order,
     dist_art=minimum,
     diff_between_same_aa_0=true,

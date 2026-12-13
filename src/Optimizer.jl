@@ -294,7 +294,7 @@ fast_fitness_mode(fitness::Function) =
 function label_evaluator(
     pmg::PointMutationGraph,
     labels::Vector{AminoAcid},
-    aa_diff_matrix::AminoAcids.AminoacidDiffMatrix,
+    aa_diff_matrix::AminoAcids.LabelDiff,
     fitness::Function;
     ef=MutationGraphs.mult
 )
@@ -322,7 +322,7 @@ function label_evaluator(
     # the weight counts towards both endpoint rows. Self-loops occupy a single entry.
     mirror = Bool[undirected && s ≠ d for (s, d) in zip(src, dst)]
     n = length(labels)
-    D = [Float64(aa_diff_matrix.diff_matrix[labels[a], labels[b]]) for a in 1:n, b in 1:n]
+    D = [Float64(aa_diff_matrix[labels[a], labels[b]]) for a in 1:n, b in 1:n]
 
     return function (idx::AbstractVector{<:Integer})
         vol = zeros(n)    # Σ adjacency rows of the class  (sum(A[v, :]))
