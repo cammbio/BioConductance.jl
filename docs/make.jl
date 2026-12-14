@@ -44,6 +44,6 @@ makedocs(
 
 deploydocs(
     repo="github.com/cammbio/BioConductance.jl.git",
-    devbranch="main",
-    push_preview=false,
+    # devbranch="main",
+    push_preview=true, # false
 )
