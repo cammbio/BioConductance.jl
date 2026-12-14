@@ -41,3 +41,9 @@ makedocs(
         "BioConductance.MutationGraphs" => "mutation_graphs.md",
     ]
 )
+
+deploydocs(
+    repo="github.com/cammbio/BioConductance.jl.git",
+    devbranch="main",
+    push_preview=false,
+)
